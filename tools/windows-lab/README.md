@@ -113,6 +113,17 @@ Registre o SHA do commit, a revisão do pacote, o ramo/campanha e os resultados.
 
 O manifesto bruto fica fora do repositório (contém hashes da sua instalação, nada sensível, mas também nada que precise ser público). No relatório da PR, cite apenas fingerprint, modpack hash, versões, ambiente e resultado. **Nunca** suba saves, `chitin.key`, `.tlk`, `.bif` ou capturas com conteúdo do jogo.
 
+## Anexo — SPEC-015 P1: relatório WMP detalhado (somente leitura)
+
+Na cópia P1 do BG2:EE, com a VM acessível por SSH:
+
+```bash
+export INFINITY_LAB_SSH='ssh -i ~/.ssh/<chave> -o IdentitiesOnly=yes -o BatchMode=yes -l "<usuario>" <ip-da-vm>'
+python tools/windows-lab/build_area_inventory.py --language pt_BR --worldmaps
+```
+
+Além do inventário de áreas, `--worldmaps` grava os metadados WMP em `~/.infinity-ai/knowledge/install-<fingerprint>/worldmaps.pt_BR.json`, fora do repositório. O relatório inclui SHA-256, origem relativa KEY/BIF ou override, dimensões, MOS/BAM resrefs, posições em pixels, flags, captions/tooltips e links. Nenhum WMP, MOS, BAM, BIF ou TLK é copiado. Não publique esse relatório nem altere a instalação.
+
 ## Anexo — S1c: inventário de áreas da instalação (SPEC-005)
 
 ```bash

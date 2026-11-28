@@ -18,9 +18,10 @@
 - [x] Documentar os campos WMP V1.0 em docs/gamedata/wmp-v1-readonly.md.
 - [x] Ampliar parser WMP V1.0 com metadados de mapa/área/links, fixtures sintéticas e bounds checks.
 - [x] Gerar relatório WMP por build/fingerprint com hashes e metadados derivados, sem copiar assets para o repositório.
-- [x] Disponibilizar coleta read-only do relatório pelo comandos `build_area_inventory.py --worldmaps` e `--worldmaps-only`.
+- [x] Disponibilizar coleta read-only do relatório pelos comandos `build_area_inventory.py --worldmaps` e `--worldmaps-only`.
 - [x] Fixar suporte estrito em WMP V1.0; versões/variantes diferentes (incluindo V2.0) exigem parser e fixtures próprios.
 - [x] Não criar writer WMP nem alterar a instalação nesta fase.
+- [x] Validar CI: compileall, 772 testes Python (42 skips), 922 testes de cronologia, proteção de ADRs históricos e arquivos protegidos.
 
 ## Registry geográfico
 

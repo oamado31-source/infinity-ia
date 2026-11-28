@@ -314,7 +314,8 @@ def parse_wmp(data: bytes) -> tuple[WorldMap, ...]:
                 ('south', 0x60, 0x64),
                 ('east', 0x68, 0x6C),
             ):
-                first, count = struct.unpack_from('<2I', data, ab + first_offset)
+                first, = struct.unpack_from('<I', data, ab + first_offset)
+                count, = struct.unpack_from('<I', data, ab + count_offset)
                 if first + count > n_links:
                     raise GameDataError(
                         f'WMP {direction} link range out of bounds '

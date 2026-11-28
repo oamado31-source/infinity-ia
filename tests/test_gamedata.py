@@ -69,7 +69,7 @@ def build_wmp(maps):
         out_maps += bytes(m)
         for resref, caption, tooltip in areas:
             a = bytearray(0xF0)
-            a[0:8] = resref.encode('latin-1').ljust(8, b'\\0')
+            a[0:8] = resref.encode('latin-1').ljust(8, bytes(1))
             struct.pack_into('<2I', a, 0x40, caption, tooltip)
             out_areas += bytes(a)
     return b'WMAPV1.0' + struct.pack('<2I', len(maps), 16) + out_maps + out_areas

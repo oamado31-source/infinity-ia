@@ -1,6 +1,6 @@
 # Tarefas — SPEC-015 Atlas Global de Faerûn
 
-**Status:** P2.1 merged no PR #86; P2.2 em execução, sem homologação de área.
+**Status:** P2.1 merged no PR #86; P2.2: execução real e CI do código aprovadas; revisão e merge pendentes, sem homologação de área.
 
 ## Governança e auditoria
 
@@ -40,7 +40,8 @@
 - [ ] Separar estado técnico de cobertura da descoberta por personagem/campanha.
 
 - [x] P2.2: implementar papéis geográficos, subáreas estáveis, pais explícitos e evidências canônicas; schema v2 opcional e piloto Athkatla.
-- [ ] P2.2: validar CI e execução real, revisar curadoria do piloto.
+- [x] P2.2: validar CI e execução real (11 nós, 9 subáreas e 9 referências listadas; zero homologações).
+- [ ] P2.2: revisar curadoria do piloto e aprovar merge.
 - [ ] P2.3: verificar presença efetiva de ARE e criar bindings por build, sem promover jogabilidade.
 
 ## Mapa e navegação

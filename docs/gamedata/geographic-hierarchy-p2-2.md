@@ -1,6 +1,6 @@
 # SPEC-015 — P2.2: hierarquia geográfica e subáreas
 
-**Estado:** implementação proposta para revisão no PR P2.2; validação na build real pendente.
+**Estado:** execução local e CI do código aprovadas; curadoria proposta para revisão no PR #87.
 **Baseline:** PR #86 merged; registry v1 permanece disponível e inalterado no modo padrão.
 
 ## Contrato
@@ -23,6 +23,10 @@ python3 tools/windows-lab/build_geographic_registry.py \
 ```
 
 Esperado na build P1 já coletada: 75 nós, 429 candidatos, 45 observações WMP, 11 nós com papel explicitamente curado, 9 subáreas, 9 referências de subárea listadas, zero bindings e zero homologações. Se houver divergência, não promover. O arquivo v2 tem revisão própria e permanece fora do Git. Não é necessário SSH.
+
+## Evidência de execução
+
+Evidência local fornecida pelo mantenedor em 2026-11-28: execução do CLI com manifesto Athkatla na worktree exclusiva do Atlas. Resultado: 75 nós canônicos, 429 candidatos, 45 observações WMP, 14 candidatos com referências canônicas, 11 nós curados, 9 subáreas declaradas, 9 referências de subárea e 9 candidatas listadas; zero IDs canônicos não resolvidos, zero referências canônicas não observadas e zero subáreas homologadas. Revisão: `sha256:fbb95500e5a02a51a1b55ccbf9ebf9e172ad749b0ba5ab6fa27c734d9c429c4e`. Relatório gravado localmente. CI do head `8a4bd30be60a363de08fc7096e112a96da2da98f` aprovada (run 46193456470). A saída confirma os totais esperados e a execução real; não inclui inspeção independente do JSON, nova prova de determinismo na build real ou inspeção dos AREs no motor. Curadoria do piloto e merge sujeitos à aprovação do mantenedor.
 
 ## Próximos gates
 

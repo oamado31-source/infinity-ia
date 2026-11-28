@@ -350,14 +350,15 @@ def write_worldmap_report(report: dict, base_dir: Path = DEFAULT_LOCAL_DIR, *,
     if report.get('schema') != WORLD_MAPS_SCHEMA:
         raise GameDataError('unsupported world-map report schema')
     fingerprint, language = report.get('build_fingerprint'), report.get('language')
-    if not isinstance(fingerprint, str) or not isinstance(language, str) or not language:
+    if (not isinstance(fingerprint, str) or not isinstance(language, str) or not language
+            or not language.replace('_', '').replace('-', '').isalnum()):
         raise GameDataError('world-map report needs build fingerprint and language')
     target = _install_dir(Path(base_dir), fingerprint) / f'worldmaps.{language}.json'
     resolved, repo = target.resolve(), repo_root.resolve()
     if resolved == repo or repo in resolved.parents:
         raise GameDataError('refusing to write game-derived data inside the repository')
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\\n',
+    target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n',
                       encoding='utf-8')
     return target
 

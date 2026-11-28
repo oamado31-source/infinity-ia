@@ -27,4 +27,6 @@ O resultado fica no mesmo diretório local, em arquivo atlas-registry.<ano>.<idi
 
 ## Testes
 
-Fixtures sintéticas verificam correspondência por ID, ausência de promoção, discrepâncias entre inventários, limites de pixels, schema e armazenamento fora do Git. O teste da execução sobre os relatórios P1 reais permanece pendente.
+Fixtures sintéticas verificam correspondência por ID, ausência de promoção, discrepâncias entre inventários, limites de pixels, schema e armazenamento fora do Git. Execução local informada pelo mantenedor em 2026-11-28: 75 nós canônicos, 429 registros candidatos, 45 observações WMP, 14 candidatos com referências canônicas, 415 sem vínculo canônico direto, zero IDs canônicos não resolvidos, zero referências canônicas de área não observadas e zero subáreas homologadas (esperado). Revisão do registro: `sha256:685dc1dc802b506318d25d79b6fc5fc78f0a9295574d74f4a9533a45fb1898c1`. O comando concluiu e gravou o relatório fora do Git. Evidência baseada na saída do terminal, não em auditoria independente do JSON. O checkout local apresentava alterações não commitadas em arquivos de outros módulos; repetir em worktree limpa para atribuir a evidência exclusivamente ao código versionado.
+
+A CI do commit `e7d064543068981166bb5aaa4ab67860cb11b01b` passou (run 46192254035). A confirmação da mesma revisão em worktree limpa continua pendente.

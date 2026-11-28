@@ -1,6 +1,6 @@
 # CR-2026-038 — Mapa global de Faerûn, integração geográfica e localidade inicial
 
-**Status:** PROPOSTA — aguardando revisão e aprovação do mantenedor.  
+**Status:** APROVADA pelo mantenedor em 2026-11-28; escopo documental e gates de P1 read-only.  
 **Data:** 2026-11-28  
 **Escopo:** documentação SDD; nenhuma alteração de código, instalação ou asset nesta CR.
 

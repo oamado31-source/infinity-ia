@@ -199,6 +199,169 @@ def build_inventory(source: ByteSource, *, language: str, build_fingerprint: str
                          tuple(sorted(worldmap_numbers)), stamp)
 
 
+WORLD_MAPS_SCHEMA = 'infinity-ai.worldmap-inventory.v1'
+
+
+def build_worldmap_report(source: ByteSource, *, language: str, build_fingerprint: str,
+                          now: str | None = None) -> dict:
+    """Read WMP resources and return local metadata only (no images, BAMs or game binaries).
+
+    Coordinates remain map-image pixels. The report is tied to the exact build fingerprint and
+    records the WMP resource hash and its KEY/BIF or override origin.
+    """
+    resources = _Resources(source)
+    override_wmps = {n.rsplit('.', 1)[0].upper() for n in source.list_dir('override', '.wmp')}
+    names = {r.resref for r in resources.key.of_type(WMP_TYPE)} | override_wmps
+    raw_records = []
+    wanted_strrefs: set[int] = set()
+
+    for name in sorted(names):
+        located = resources.locate(name, WMP_TYPE, 'wmp', override_wmps)
+        data = resources.get(name, WMP_TYPE, 'wmp')
+        if data is None:
+            raw_records.append(({
+                'resource_resref': name, 'status': 'MISSING',
+                'source_path': located[0] if located else None,
+                'source_offset': located[1] if located else None,
+                'source_kind': ('OVERRIDE' if located and located[0].lower().startswith('override/')
+                                else 'KEY_BIF' if located else 'UNKNOWN'),
+                'source_size': None, 'sha256': None, 'error': 'resource could not be read',
+            }, ()))
+            continue
+
+        origin = located[0] if located else None
+        try:
+            maps = parse_wmp(data)
+        except GameDataError as exc:
+            raw_records.append(({
+                'resource_resref': name, 'status': 'UNSUPPORTED_OR_INVALID',
+                'source_path': origin, 'source_offset': located[1] if located else None,
+                'source_kind': ('OVERRIDE' if origin and origin.lower().startswith('override/')
+                                else 'KEY_BIF' if origin else 'UNKNOWN'),
+                'source_size': len(data), 'sha256': hashlib.sha256(data).hexdigest(),
+                'error': str(exc),
+            }, ()))
+            continue
+
+        for worldmap in maps:
+            if worldmap.name_strref is not None:
+                wanted_strrefs.add(worldmap.name_strref)
+            for area in worldmap.areas:
+                if area.caption_strref is not None:
+                    wanted_strrefs.add(area.caption_strref)
+                if area.tooltip_strref is not None:
+                    wanted_strrefs.add(area.tooltip_strref)
+        raw_records.append(({
+            'resource_resref': name, 'status': 'PARSED',
+            'source_path': origin, 'source_offset': located[1] if located else None,
+            'source_kind': ('OVERRIDE' if origin and origin.lower().startswith('override/')
+                            else 'KEY_BIF' if origin else 'UNKNOWN'),
+            'source_size': len(data), 'sha256': hashlib.sha256(data).hexdigest(),
+        }, maps))
+
+    strings = resolve_strings(source, f'lang/{language}/dialog.tlk', wanted_strrefs)
+    records = []
+    map_count = area_count = link_count = 0
+    for source_record, maps in raw_records:
+        if source_record['status'] != 'PARSED':
+            records.append(dict(source_record, maps=[]))
+            continue
+        map_docs = []
+        for worldmap in maps:
+            area_docs = []
+            for area in worldmap.areas:
+                area_docs.append({
+                    'resref': area.resref,
+                    'short_name_resref': area.short_name_resref,
+                    'long_name': area.long_name,
+                    'flags': area.flags,
+                    'flag_meanings': {
+                        'visible': bool(area.flags & 0x01),
+                        'visible_from_adjacent': bool(area.flags & 0x02),
+                        'reachable': bool(area.flags & 0x04),
+                        'visited': bool(area.flags & 0x08),
+                    },
+                    'icon_index': area.icon_index, 'x': area.x, 'y': area.y,
+                    'caption_strref': area.caption_strref,
+                    'caption': strings.get(area.caption_strref)
+                    if area.caption_strref is not None else None,
+                    'tooltip_strref': area.tooltip_strref,
+                    'tooltip': strings.get(area.tooltip_strref)
+                    if area.tooltip_strref is not None else None,
+                    'loading_screen_resref': area.loading_screen_resref,
+                    'link_ranges': {
+                        item.direction: {'first_index': item.first_index, 'count': item.count}
+                        for item in area.link_ranges
+                    },
+                })
+            link_docs = [{
+                'target_area_index': link.target_area_index,
+                'target_area_resref': worldmap.areas[link.target_area_index].resref,
+                'target_entrance': link.target_entrance,
+                'travel_time_div4': link.travel_time_div4,
+                'default_entrance': link.default_entrance,
+                'random_encounter_resrefs': list(link.random_encounter_resrefs),
+                'random_encounter_probability': link.random_encounter_probability,
+            } for link in worldmap.links]
+            map_docs.append({
+                'number': worldmap.number,
+                'name_strref': worldmap.name_strref,
+                'name': strings.get(worldmap.name_strref)
+                if worldmap.name_strref is not None else None,
+                'background_mos_resref': worldmap.background_mos_resref,
+                'width': worldmap.width, 'height': worldmap.height,
+                'start_center_x': worldmap.start_center_x,
+                'start_center_y': worldmap.start_center_y,
+                'map_icons_bam_resref': worldmap.map_icons_bam_resref,
+                'flags': worldmap.flags,
+                'flag_meanings': {
+                    'colored_icons': bool(worldmap.flags & 0x01),
+                    'ignore_palette': bool(worldmap.flags & 0x02),
+                },
+                'areas': area_docs, 'links': link_docs,
+            })
+            map_count += 1
+            area_count += len(area_docs)
+            link_count += len(link_docs)
+        records.append(dict(source_record, maps=map_docs))
+
+    stamp = now or datetime.now(timezone.utc).isoformat(timespec='seconds').replace('+00:00', 'Z')
+    return {
+        'schema': WORLD_MAPS_SCHEMA, 'build_fingerprint': build_fingerprint,
+        'language': language, 'generated_at': stamp,
+        'source': {
+            'class': 'S0_PRIMARY', 'kind': 'GAME_DATA_LOCAL', 'read_only': True,
+            'resources': ['chitin.key', 'WMP resources from KEY/BIF or override',
+                          f'lang/{language}/dialog.tlk'],
+            'binary_assets_copied': False,
+        },
+        'summary': {
+            'resource_count': len(records), 'parsed_resource_count':
+                sum(1 for item in records if item['status'] == 'PARSED'),
+            'map_count': map_count, 'area_count': area_count, 'link_count': link_count,
+        },
+        'resources': records,
+    }
+
+
+def write_worldmap_report(report: dict, base_dir: Path = DEFAULT_LOCAL_DIR, *,
+                          repo_root: Path = REPO_ROOT) -> Path:
+    """Persist only the derived WMP metadata outside the repository."""
+    if report.get('schema') != WORLD_MAPS_SCHEMA:
+        raise GameDataError('unsupported world-map report schema')
+    fingerprint, language = report.get('build_fingerprint'), report.get('language')
+    if not isinstance(fingerprint, str) or not isinstance(language, str) or not language:
+        raise GameDataError('world-map report needs build fingerprint and language')
+    target = _install_dir(Path(base_dir), fingerprint) / f'worldmaps.{language}.json'
+    resolved, repo = target.resolve(), repo_root.resolve()
+    if resolved == repo or repo in resolved.parents:
+        raise GameDataError('refusing to write game-derived data inside the repository')
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\\n',
+                      encoding='utf-8')
+    return target
+
+
 @dataclass(frozen=True)
 class Resident:
     """A creature the game places in an area (S0 evidence for ADR-0116 established residents)."""

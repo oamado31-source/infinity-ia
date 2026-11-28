@@ -210,13 +210,16 @@ def build_worldmap_report(source: ByteSource, *, language: str, build_fingerprin
     records the WMP resource hash and its KEY/BIF or override origin.
     """
     resources = _Resources(source)
-    override_wmps = {n.rsplit('.', 1)[0].upper() for n in source.list_dir('override', '.wmp')}
+    override_files = {n.rsplit('.', 1)[0].upper(): n
+                      for n in source.list_dir('override', '.wmp')}
+    override_wmps = set(override_files)
     names = {r.resref for r in resources.key.of_type(WMP_TYPE)} | override_wmps
     raw_records = []
     wanted_strrefs: set[int] = set()
 
     for name in sorted(names):
-        located = resources.locate(name, WMP_TYPE, 'wmp', override_wmps)
+        located = ((f'override/{override_files[name]}', 0, None) if name in override_files
+                   else resources.locate(name, WMP_TYPE, 'wmp', override_wmps))
         data = resources.get(name, WMP_TYPE, 'wmp')
         if data is None:
             raw_records.append(({

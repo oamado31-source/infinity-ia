@@ -249,7 +249,7 @@ def _strref(value: int) -> int | None:
 
 
 def _fixed_text(raw: bytes) -> str:
-    return raw.split(b'\\0', 1)[0].decode('latin-1').strip()
+    return raw.split(bytes(1), 1)[0].decode('latin-1').strip()
 
 
 def parse_wmp(data: bytes) -> tuple[WorldMap, ...]:

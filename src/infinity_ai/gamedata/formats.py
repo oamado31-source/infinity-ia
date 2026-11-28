@@ -206,7 +206,7 @@ class WorldMapLinkRange:
 class WorldMapLink:
     target_area_index: int
     target_entrance: str
-    travel_time_quarters: int
+    travel_time_div4: int
     default_entrance: int
     random_encounter_resrefs: tuple[str, ...]
     random_encounter_probability: int

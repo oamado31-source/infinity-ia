@@ -37,11 +37,24 @@ def main() -> int:
     ap.add_argument('--stores', action='store_true',
                     help='also list what the residents sell (needs the residents inventory)')
     ap.add_argument('--worldmaps', action='store_true',
-                    help='also write a detailed read-only WMP metadata report outside the repository')
+                    help='also write a detailed read-only WMP metadata report with the area inventory')
+    ap.add_argument('--worldmaps-only', action='store_true',
+                    help='inspect WMP resources only; skip the area inventory and resident/store scans')
     ap.add_argument('--year', type=int, default=1369, help='canon pack partition (DR year)')
     args = ap.parse_args()
     ssh = ssh_from_env('INFINITY_LAB_SSH')
     fingerprint = build_fingerprint(live_manifest(ssh, args.game_root, 'inventory-manifest.json'))
+    if args.worldmaps_only:
+        if args.residents or args.stores:
+            ap.error('--worldmaps-only cannot be combined with --residents or --stores')
+        report = build_worldmap_report(SshByteSource(ssh, args.game_root),
+                                       language=args.language, build_fingerprint=fingerprint)
+        report_path = write_worldmap_report(report)
+        summary = report['summary']
+        print(f\"worldmaps={summary['map_count']} areas={summary['area_count']} \"
+              f\"links={summary['link_count']} recursos={summary['resource_count']}\")
+        print(f'relatório WMP gravado em {report_path}')
+        return 0
     if args.residents:
         areas = {a for e in load_partition(args.year).entries.values() for a in e.area_resrefs}
         residents = build_residents(SshByteSource(ssh, args.game_root), language=args.language,

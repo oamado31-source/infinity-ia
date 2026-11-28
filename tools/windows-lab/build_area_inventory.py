@@ -7,7 +7,7 @@ creatures the game places in the areas of the pinned canon pack (ADR-0116 establ
 `--stores` lists what each of those residents sells, from the stores its dialogue opens (ADR-0132).
 
   export INFINITY_LAB_SSH='ssh -i ~/.ssh/<key> -o IdentitiesOnly=yes -o BatchMode=yes -l "<user>" <vm-ip>'
-  python tools/windows-lab/build_area_inventory.py --language pt_BR [--residents] [--stores] [--worldmaps]
+  python tools/windows-lab/build_area_inventory.py --language pt_BR [--residents] [--stores] [--worldmaps] [--worldmaps-only]
 """
 from __future__ import annotations
 
@@ -37,9 +37,9 @@ def main() -> int:
     ap.add_argument('--stores', action='store_true',
                     help='also list what the residents sell (needs the residents inventory)')
     ap.add_argument('--worldmaps', action='store_true',
-                    help='also write a detailed read-only WMP metadata report with the area inventory')
+                    help='also write a read-only WMP report with the area inventory')
     ap.add_argument('--worldmaps-only', action='store_true',
-                    help='inspect WMP resources only; skip the area inventory and resident/store scans')
+                    help='inspect WMP only; skip area, resident and store inventories')
     ap.add_argument('--year', type=int, default=1369, help='canon pack partition (DR year)')
     args = ap.parse_args()
     ssh = ssh_from_env('INFINITY_LAB_SSH')
@@ -51,8 +51,8 @@ def main() -> int:
                                        language=args.language, build_fingerprint=fingerprint)
         report_path = write_worldmap_report(report)
         summary = report['summary']
-        print(f\"worldmaps={summary['map_count']} areas={summary['area_count']} \"
-              f\"links={summary['link_count']} recursos={summary['resource_count']}\")
+        print(f"worldmaps={summary['map_count']} areas={summary['area_count']} "
+              f"links={summary['link_count']} recursos={summary['resource_count']}")
         print(f'relatório WMP gravado em {report_path}')
         return 0
     if args.residents:

@@ -1,6 +1,6 @@
 # Tarefas — SPEC-015 Atlas Global de Faerûn
 
-**Status:** P2.2 merged no PR #87; P2.3a implementada em branch, CI e execução real pendentes.
+**Status:** P2.2 merged no PR #87; P2.3a: coleta real e CI do código aprovadas; revisão/merge pendentes.
 
 ## Governança e auditoria
 
@@ -43,7 +43,8 @@
 - [x] P2.2: validar CI e execução real (11 nós, 9 subáreas e 9 referências listadas; zero homologações).
 - [x] P2.2: revisão/continuidade aprovada pelo mantenedor, PR #87 merged após CI verde.
 - [x] P2.3a: implementar auditoria de presença, origem e hash de ARE, metadados selecionados e cruzamento de regiões de viagem/entradas, com testes sintéticos.
-- [ ] P2.3a: validar CI, executar coleta real e reconciliar os 429 candidatos.
+- [x] P2.3a: validar CI, executar coleta real e reconciliar os 429 candidatos (429 lidos e interpretados nos campos selecionados; 423 KEY/BIF, 6 override, 763 regiões estáticas de viagem; evidência agregada de terminal).
+- [ ] P2.3a: revisão e merge após CI final; inspeção detalhada das conexões permanece pendente.
 - [ ] P2.3b: auditar WED/TIS/PVRZ e dependências ambientais, definir bindings explícitos por build com evidência SPEC-010/012, sem promover jogabilidade.
 
 ## Mapa e navegação

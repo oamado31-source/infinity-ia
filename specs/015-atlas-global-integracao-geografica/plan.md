@@ -20,7 +20,7 @@ Manter pipelines separados:
 | Fase | Trabalho | Saída | Gate |
 |---|---|---|---|
 | P0 — Auditoria e contratos | Auditoria estática concluída; SPEC-015, SPEC-016 e CR-038 aprovadas pelo PR #84; ADR-0152/0153 ratificadas sem reescrita pela ADR-0154 | Baseline e contratos consistentes | G0: APROVADO em 2026-11-28 |
-| P1 — WMP read-only | Parser WMP V1.0 ampliado com metadados nomeados, links e bounds checks; testes sintéticos, documentação e comando `--worldmaps` para relatório local por fingerprint adicionados. Falta executar na build real, registrar fingerprint e comparar com leitor independente | Parser documentado + relatório local por build | G1: fixtures CI + evidência real da build |
+| P1 — WMP read-only | Parser WMP V1.0 ampliado com metadados nomeados, links e bounds checks; testes sintéticos, documentação e comando `--worldmaps` para relatório local por fingerprint adicionados. Coleta real e comparação independente dos campos binários/hashes aprovadas; falta atualizar o inventário geral da mesma build | Parser documentado + relatório local por build | G1: fixtures CI + evidência real da build |
 | P2 — Registry geográfico | Schema versionado de atlas, referenciando region/place e inventário local; coordenadas com fonte, projeção e incerteza | Registry sem catálogo duplicado | G2: integridade referencial e proveniência |
 | P3 — POC visual | Testar WMP/UI nativa; provar mapa-base, marcadores e estados PLANNED/PARTIAL/ACTIVE; se necessário, protótipo de UI própria | POC visual em ambiente controlado | G3: mantenedor aprova direção visual |
 | P4 — Integração de áreas existentes na build | Vincular áreas BG2:EE já presentes a localidades e entradas; usar preview/load e transições já comprovadas | Primeiro atlas com áreas nativas da build | G4: testes e evidência no jogo |
@@ -30,7 +30,7 @@ Manter pipelines separados:
 
 
 
-**Estado de execução P1 (2026-11-28):** concluída a ampliação estática do parser WMP V1.0, do relatório local por fingerprint, do comando `--worldmaps` e dos testes sintéticos nesta branch. A inspeção do WMP real permanece pendente porque o recurso binário da instalação BG2:EE não está disponível nesta sessão. Não foi executado inventário atualizado nem houve acesso/escrita na instalação.
+**Estado de execução P1 (2026-11-28):** coleta WMP real realizada pelo mantenedor via SSH e auditoria estrutural do relatório local concluída. O verificador independente, sem importar o parser do projeto, foi executado pelo mantenedor: 9.796 comparações de campos binários e hashes, zero divergências, dois recursos aprovados. Fingerprint informado pelo relatório: sha256:c05b2b973695b622de21a4ada502e862f1ec079c09f53c184cfe7dc2de10d94e. O verificador não recalcula o fingerprint integral da build, não valida tradução TLK nem navegação no motor. Falta inventário geral atualizado e revisão/CI final do PR #85. Nenhum asset foi publicado nem houve alteração da instalação.
 
 ## 3. POCs obrigatórias
 

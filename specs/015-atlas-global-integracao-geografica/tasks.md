@@ -6,7 +6,7 @@
 
 - [x] Executar auditoria estática inicial do repositório.
 - [x] Registrar achados em docs/audits/AUDIT-2026-11-28-atlas-global-baseline.md.
-- [x] Aprovar CR-2026-038, ADR-0152 e SPEC-015 pelo mantenedor (PR #84 merged).
+- [x] Registrar aprovação de CR-2026-038, SPEC-015 e SPEC-016 no PR #84 e ratificação de ADR-0152/0153 pela ADR-0154.
 - [x] Confirmar SPEC-010 e SPEC-014 como contratos compatíveis, sem ampliar o escopo da SPEC-014.
 - [ ] Confirmar baseline BG2:EE/EEex, build fingerprint e instalações locais legitimamente adquiridas.
 

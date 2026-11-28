@@ -19,7 +19,7 @@ Manter pipelines separados:
 
 | Fase | Trabalho | Saída | Gate |
 |---|---|---|---|
-| P0 — Auditoria e contratos | Auditoria estática concluída; SPEC-015, ADR-0152, CR-038, SPEC-016 e ADR-0153 aprovadas e registradas na main pelo PR #84 | Baseline e contratos consistentes | G0: APROVADO em 2026-11-28 |
+| P0 — Auditoria e contratos | Auditoria estática concluída; SPEC-015, SPEC-016 e CR-038 aprovadas pelo PR #84; ADR-0152/0153 ratificadas sem reescrita pela ADR-0154 | Baseline e contratos consistentes | G0: APROVADO em 2026-11-28 |
 | P1 — WMP read-only | Parser WMP V1.0 ampliado com metadados nomeados, links e bounds checks; testes sintéticos, documentação e comando `--worldmaps` para relatório local por fingerprint adicionados. Falta executar na build real, registrar fingerprint e comparar com leitor independente | Parser documentado + relatório local por build | G1: fixtures CI + evidência real da build |
 | P2 — Registry geográfico | Schema versionado de atlas, referenciando region/place e inventário local; coordenadas com fonte, projeção e incerteza | Registry sem catálogo duplicado | G2: integridade referencial e proveniência |
 | P3 — POC visual | Testar WMP/UI nativa; provar mapa-base, marcadores e estados PLANNED/PARTIAL/ACTIVE; se necessário, protótipo de UI própria | POC visual em ambiente controlado | G3: mantenedor aprova direção visual |

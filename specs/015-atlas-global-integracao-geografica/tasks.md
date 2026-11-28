@@ -1,6 +1,6 @@
 # Tarefas — SPEC-015 Atlas Global de Faerûn
 
-**Status:** P0 aprovado pelo mantenedor; P1 em execução. Parser e testes sintéticos ampliados; inspeção da instalação real pendente.
+**Status:** P0 aprovado pelo mantenedor; P1 em execução. Parser, testes sintéticos e comparação binária independente aprovados na build real; inventário geral atualizado e revisão final pendentes.
 
 ## Governança e auditoria
 
@@ -14,7 +14,8 @@
 
 - [ ] Executar inventário atualizado da build BG2:EE via tools/windows-lab/build_area_inventory.py.
 - [ ] Preservar o inventário gerado em ~/.infinity-ai/knowledge/install-<fingerprint>/, fora do repositório.
-- [ ] Obter/inspecionar WMP real da build em modo read-only no laboratório e comparar estrutura/contagens com um leitor independente.
+- [x] Obter/inspecionar WMP real da build em modo read-only e comparar campos brutos, contagens e hashes com leitor independente (9.796 comparações, zero divergências, 2026-11-28).
+- [ ] Confirmar inventário geral atualizado da mesma build e sua persistência local; a coleta `--worldmaps-only` não inclui o inventário geral.
 - [x] Documentar os campos WMP V1.0 em docs/gamedata/wmp-v1-readonly.md.
 - [x] Ampliar parser WMP V1.0 com metadados de mapa/área/links, fixtures sintéticas e bounds checks.
 - [x] Gerar relatório WMP por build/fingerprint com hashes e metadados derivados, sem copiar assets para o repositório.

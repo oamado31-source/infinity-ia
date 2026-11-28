@@ -311,6 +311,17 @@ class InventoryTests(FakeInstall):
         self.assertIn('worldmaps.pt_BR.json', str(path))
         self.assertFalse(ROOT in path.parents)
 
+    def test_worldmap_report_records_unsupported_override_without_copying_it(self):
+        (self.root / 'override' / 'WORLDMAP.WMP').write_bytes(b'WMAPV2.0' + bytes(8))
+        report = build_worldmap_report(
+            self.source, language='pt_BR', build_fingerprint='sha256:' + 'ab' * 32)
+        resource, = report['resources']
+        self.assertEqual(resource['status'], 'UNSUPPORTED_OR_INVALID')
+        self.assertEqual(resource['source_kind'], 'OVERRIDE')
+        self.assertEqual(resource['source_path'], 'override/WORLDMAP.WMP')
+        self.assertEqual(report['summary']['parsed_resource_count'], 0)
+        self.assertEqual(report['summary']['map_count'], 0)
+
     def test_worldmap_report_refuses_repository_output(self):
         report = build_worldmap_report(
             self.source, language='pt_BR', build_fingerprint='sha256:' + 'ab' * 32)

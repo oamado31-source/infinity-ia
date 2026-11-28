@@ -1,6 +1,6 @@
 # Plano — SPEC-015 Atlas Global de Faerûn
 
-**Status:** escopo P0 aprovado pelo mantenedor em 2026-11-28; P1 concluída; P2.1 validada em worktree limpa e merged; P2.2 com execução real e CI do código aprovadas; revisão pendente.  
+**Status:** escopo P0 aprovado pelo mantenedor em 2026-11-28; P1 concluída; P2.1 validada em worktree limpa e merged; P2.2 concluída e merged no PR #87; P2.3a em validação.  
 **Baseline main:** `40e1495a560c1ea2cb42b1e7cfc1528e19ea63b6` (merge do PR #84).  
 **Branch P1:** `feat/spec-015-wmp-readonly-p1`, criada a partir do merge aprovado do PR #84.  
 **Primeiro alvo:** BG2:EE em laboratório isolado; single-player. Nenhuma build cumulativa é presumida.
@@ -41,6 +41,8 @@ Próximo incremento P2.2: contrato de subáreas com IDs estáveis independentes 
 **P2.2:** CR-2026-039, hierarquia v2 opcional, manifesto Athkatla com 11 papéis e 9 subáreas candidatas; sem bindings ou áreas homologadas. CI e execução local aprovadas. Ver docs/gamedata/geographic-hierarchy-p2-2.md.
 
 Evidência local fornecida pelo mantenedor em 2026-11-28: execução do CLI com manifesto Athkatla na worktree exclusiva do Atlas. Resultado: 75 nós canônicos, 429 candidatos, 45 observações WMP, 14 candidatos com referências canônicas, 11 nós curados, 9 subáreas declaradas, 9 referências de subárea e 9 candidatas listadas; zero IDs canônicos não resolvidos, zero referências canônicas não observadas e zero subáreas homologadas. Revisão: `sha256:fbb95500e5a02a51a1b55ccbf9ebf9e172ad749b0ba5ab6fa27c734d9c429c4e`. Relatório gravado localmente. CI do head `8a4bd30be60a363de08fc7096e112a96da2da98f` aprovada (run 46193456470). A saída confirma os totais esperados e a execução real; não inclui inspeção independente do JSON, nova prova de determinismo na build real ou inspeção dos AREs no motor. Curadoria do piloto e merge sujeitos à aprovação do mantenedor.
+
+**P2.3a — CR-2026-040:** auditoria read-only dos AREs por build (origem KEY/BIF/override, leitura, hash, campos selecionados, WED referenciado, entradas e regiões estáticas de viagem). CI e coleta real pendentes. P2.3b tratará as dependências visuais/ambientais e bindings com evidência, sem inferir disponibilidade. Ver docs/gamedata/area-resource-audit-p2-3.md.
 
 ## 3. POCs obrigatórias
 

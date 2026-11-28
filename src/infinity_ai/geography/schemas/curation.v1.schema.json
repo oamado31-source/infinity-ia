@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SPEC-015 explicit geographic curation v1",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "infinity-ai.geographic-curation.v1"
+    },
+    "year_dr": {
+      "type": "integer"
+    },
+    "curation_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]{1,64}$"
+    },
+    "roles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "canonical_id": {
+            "type": "string",
+            "pattern": "^(region|place):[a-z0-9-]+$"
+          },
+          "role": {
+            "enum": [
+              "REGION",
+              "LOCALITY",
+              "DISTRICT",
+              "SITE"
+            ]
+          },
+          "geographic_parent_id": {
+            "type": "string",
+            "pattern": "^(region|place):[a-z0-9-]+$"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "canonical_id": {
+                  "type": "string",
+                  "pattern": "^(region|place):[a-z0-9-]+$"
+                },
+                "source_id": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "canonical_id",
+                "source_id"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "canonical_id",
+          "role",
+          "geographic_parent_id",
+          "evidence"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "subareas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^subarea:[a-z][a-z0-9-]{1,95}$"
+          },
+          "parent_id": {
+            "type": "string",
+            "pattern": "^(region|place):[a-z0-9-]+$"
+          },
+          "kind": {
+            "enum": [
+              "EXTERIOR",
+              "INTERIOR",
+              "DUNGEON",
+              "FLOOR",
+              "DISTRICT"
+            ]
+          },
+          "candidate_resrefs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z0-9_#-]{1,8}$"
+            },
+            "uniqueItems": true
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "canonical_id": {
+                  "type": "string",
+                  "pattern": "^(region|place):[a-z0-9-]+$"
+                },
+                "source_id": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "canonical_id",
+                "source_id"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "id",
+          "parent_id",
+          "kind",
+          "candidate_resrefs",
+          "evidence"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "year_dr",
+    "curation_id",
+    "roles",
+    "subareas"
+  ],
+  "additionalProperties": false
+}

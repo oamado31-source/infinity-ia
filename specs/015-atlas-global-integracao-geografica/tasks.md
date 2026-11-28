@@ -1,6 +1,6 @@
 # Tarefas — SPEC-015 Atlas Global de Faerûn
 
-**Status:** P1 validada no escopo read-only e merged no PR #85; P2.1: execução local reproduzida em worktree limpa e CI do head testado aprovada; revisão/merge pendentes. Sem homologação de área.
+**Status:** P2.1 merged no PR #86; P2.2 em execução, sem homologação de área.
 
 ## Governança e auditoria
 
@@ -38,6 +38,10 @@
 - [ ] Preservar UNKNOWN quando coordenadas ou associações não tiverem evidência.
 - [ ] Definir estado visual derivado PLANNED/PARTIAL/ACTIVE/RESTRICTED/UNKNOWN, sem substituir estados da SPEC-010.
 - [ ] Separar estado técnico de cobertura da descoberta por personagem/campanha.
+
+- [x] P2.2: implementar papéis geográficos, subáreas estáveis, pais explícitos e evidências canônicas; schema v2 opcional e piloto Athkatla.
+- [ ] P2.2: validar CI e execução real, revisar curadoria do piloto.
+- [ ] P2.3: verificar presença efetiva de ARE e criar bindings por build, sem promover jogabilidade.
 
 ## Mapa e navegação
 

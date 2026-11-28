@@ -1,0 +1,503 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SPEC-015 private geographic hierarchy projection v2",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "infinity-ai.geographic-registry.v2"
+    },
+    "year_dr": {
+      "type": "integer"
+    },
+    "canon_revision": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "build_fingerprint": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "language": {
+      "type": "string"
+    },
+    "inputs": {
+      "type": "object",
+      "properties": {
+        "area_inventory_digest": {
+          "type": "string",
+          "pattern": "^sha256:[a-f0-9]{64}$"
+        },
+        "worldmap_inventory_digest": {
+          "type": "string",
+          "pattern": "^sha256:[a-f0-9]{64}$"
+        },
+        "base_registry_revision": {
+          "type": "string",
+          "pattern": "^sha256:[a-f0-9]{64}$"
+        },
+        "curation_digest": {
+          "type": "string",
+          "pattern": "^sha256:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "area_inventory_digest",
+        "worldmap_inventory_digest",
+        "base_registry_revision",
+        "curation_digest"
+      ],
+      "additionalProperties": false
+    },
+    "root_id": {
+      "const": "region:faerun"
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "canonical_id": {
+            "type": "string",
+            "pattern": "^(region|place):[a-z0-9-]+$"
+          },
+          "canonical_kind": {
+            "enum": [
+              "REGION",
+              "PLACE"
+            ]
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(region|place):[a-z0-9-]+$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "role": {
+            "enum": [
+              "WORLD",
+              "UNCLASSIFIED",
+              "REGION",
+              "LOCALITY",
+              "DISTRICT",
+              "SITE"
+            ]
+          },
+          "valid_from_dr": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "valid_to_dr": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "access_scope": {
+            "type": "string"
+          },
+          "talk_only": {
+            "type": "boolean"
+          },
+          "atlas_position": {
+            "type": "null"
+          },
+          "position_status": {
+            "const": "UNKNOWN"
+          },
+          "coverage_status": {
+            "enum": [
+              "UNKNOWN",
+              "PLANNED"
+            ]
+          },
+          "playable": {
+            "const": false
+          },
+          "geographic_parent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(region|place):[a-z0-9-]+$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "role_evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "canonical_id": {
+                  "type": "string",
+                  "pattern": "^(region|place):[a-z0-9-]+$"
+                },
+                "source_id": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "canonical_id",
+                "source_id"
+              ],
+              "additionalProperties": false
+            },
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "canonical_id",
+          "canonical_kind",
+          "parent_id",
+          "role",
+          "valid_from_dr",
+          "valid_to_dr",
+          "access_scope",
+          "talk_only",
+          "atlas_position",
+          "position_status",
+          "coverage_status",
+          "playable",
+          "geographic_parent_id",
+          "role_evidence"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "unresolved_canon_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^(region|place):[a-z0-9-]+$"
+      }
+    },
+    "candidates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "resref": {
+            "type": "string"
+          },
+          "inventory_listed": {
+            "const": true
+          },
+          "on_worldmap": {
+            "type": "boolean"
+          },
+          "are_presence": {
+            "const": "UNKNOWN"
+          },
+          "canon_candidate_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(region|place):[a-z0-9-]+$"
+            }
+          },
+          "wmp_observations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "resource_resref": {
+                  "type": "string"
+                },
+                "resource_sha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "map_index": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "map_number": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "area_index": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "coordinate_space": {
+                  "const": "WMP_IMAGE_PIXELS"
+                },
+                "width": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "height": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "x": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "y": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "resource_resref",
+                "resource_sha256",
+                "map_index",
+                "map_number",
+                "area_index",
+                "coordinate_space",
+                "width",
+                "height",
+                "x",
+                "y"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "subarea_id": {
+            "type": "null"
+          },
+          "homologated": {
+            "const": false
+          }
+        },
+        "required": [
+          "resref",
+          "inventory_listed",
+          "on_worldmap",
+          "are_presence",
+          "canon_candidate_ids",
+          "wmp_observations",
+          "subarea_id",
+          "homologated"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "unobserved_canon_area_refs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "resref": {
+            "type": "string"
+          },
+          "canon_candidate_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(region|place):[a-z0-9-]+$"
+            }
+          }
+        },
+        "required": [
+          "resref",
+          "canon_candidate_ids"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "subareas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^subarea:[a-z][a-z0-9-]{1,95}$"
+          },
+          "parent_id": {
+            "type": "string",
+            "pattern": "^(region|place):[a-z0-9-]+$"
+          },
+          "kind": {
+            "enum": [
+              "EXTERIOR",
+              "INTERIOR",
+              "DUNGEON",
+              "FLOOR",
+              "DISTRICT"
+            ]
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "canonical_id": {
+                  "type": "string",
+                  "pattern": "^(region|place):[a-z0-9-]+$"
+                },
+                "source_id": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "canonical_id",
+                "source_id"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "candidate_refs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "resref": {
+                  "type": "string",
+                  "pattern": "^[A-Z0-9_#-]{1,8}$"
+                },
+                "status": {
+                  "enum": [
+                    "LISTED",
+                    "NOT_LISTED"
+                  ]
+                },
+                "evidence_status": {
+                  "const": "CANON_REFERENCE_ONLY"
+                }
+              },
+              "required": [
+                "resref",
+                "status",
+                "evidence_status"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "atlas_position": {
+            "type": "null"
+          },
+          "position_status": {
+            "const": "UNKNOWN"
+          },
+          "coverage_status": {
+            "enum": [
+              "UNKNOWN",
+              "PLANNED"
+            ]
+          },
+          "playable": {
+            "const": false
+          }
+        },
+        "required": [
+          "id",
+          "parent_id",
+          "kind",
+          "evidence",
+          "candidate_refs",
+          "atlas_position",
+          "position_status",
+          "coverage_status",
+          "playable"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "bindings": {
+      "type": "array",
+      "maxItems": 0
+    },
+    "summary": {
+      "type": "object",
+      "properties": {
+        "canon_nodes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "inventory_candidates": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "wmp_observations": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "candidates_with_canon_refs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "homologated_subareas": {
+          "const": 0
+        },
+        "curated_nodes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "declared_subareas": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "subarea_candidate_refs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "listed_subarea_candidates": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "canon_nodes",
+        "inventory_candidates",
+        "wmp_observations",
+        "candidates_with_canon_refs",
+        "homologated_subareas",
+        "curated_nodes",
+        "declared_subareas",
+        "subarea_candidate_refs",
+        "listed_subarea_candidates"
+      ],
+      "additionalProperties": false
+    },
+    "registry_revision": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "curation_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]{1,64}$"
+    }
+  },
+  "required": [
+    "schema",
+    "year_dr",
+    "canon_revision",
+    "build_fingerprint",
+    "language",
+    "inputs",
+    "root_id",
+    "nodes",
+    "unresolved_canon_ids",
+    "candidates",
+    "unobserved_canon_area_refs",
+    "subareas",
+    "bindings",
+    "summary",
+    "registry_revision",
+    "curation_id"
+  ],
+  "additionalProperties": false
+}

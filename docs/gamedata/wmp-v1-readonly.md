@@ -109,7 +109,25 @@ Os limites de contagem são guardrails do parser, não uma afirmação sobre lim
 
 Esses testes usam bytes sintéticos criados no próprio teste. Eles não substituem a inspeção de um WMP extraído da instalação BG2:EE real.
 
-## 8. Limites e próximo gate
+## 8. Relatório local por instalação
+
+O comando do laboratório `tools/windows-lab/build_area_inventory.py` aceita `--worldmaps`:
+
+```bash
+export INFINITY_LAB_SSH='ssh -i ~/.ssh/<chave> -o IdentitiesOnly=yes -o BatchMode=yes -l "<usuario>" <ip-da-vm>'
+python tools/windows-lab/build_area_inventory.py --language pt_BR --worldmaps
+```
+
+O comando usa o fingerprint da cópia de laboratório e grava `worldmaps.pt_BR.json` em `~/.infinity-ai/knowledge/install-<fingerprint>/`, fora do repositório. O relatório contém:
+- origem relativa do WMP (override ou BIF), offset/tamanho e SHA-256 do recurso;
+- mapas, metadados de imagem, dimensões, centro inicial, BAM e flags;
+- áreas, posições locais, ícones, nomes/strrefs, flags e intervalos de links;
+- links de destino, entrada, valor bruto travel-time/4 e referências de encontros;
+- resumo de quantidades e status por recurso (PARSED, MISSING ou UNSUPPORTED_OR_INVALID).
+
+O relatório guarda metadados derivados; não copia MOS, BAM, WMP, BIF, TLK nem outros assets. O comando é somente leitura na instalação. Não publique o relatório: ele fica associado ao fingerprint da cópia local.
+
+## 9. Limites e próximo gate
 
 1. Obter o WMP efetivamente usado pela build BG2:EE/EEex selecionada.
 2. Registrar fingerprint, versão, origem do recurso (KEY/BIF ou override) e SHA-256 local.

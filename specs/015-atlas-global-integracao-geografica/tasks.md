@@ -1,6 +1,6 @@
 # Tarefas — SPEC-015 Atlas Global de Faerûn
 
-**Status:** P0 aprovado pelo mantenedor; P1 em execução. Parser, testes sintéticos e comparação binária independente aprovados na build real; inventário geral atualizado e revisão final pendentes.
+**Status:** P0 aprovado pelo mantenedor; P1 em execução. Parser, testes sintéticos, comparação binária independente e execução do inventário geral aprovados no laboratório. Revisão e CI do head final pendentes.
 
 ## Governança e auditoria
 
@@ -12,10 +12,10 @@
 
 ## WMP e inventário read-only
 
-- [ ] Executar inventário atualizado da build BG2:EE via tools/windows-lab/build_area_inventory.py.
-- [ ] Preservar o inventário gerado em ~/.infinity-ai/knowledge/install-<fingerprint>/, fora do repositório.
+- [x] Executar inventário atualizado da build BG2:EE via tools/windows-lab/build_area_inventory.py (2026-11-28: 429 áreas, 45 no mapa-múndi, 45 com nome; evidência de terminal do mantenedor).
+- [x] Preservar o inventário gerado em ~/.infinity-ai/knowledge/install-<fingerprint>/, fora do repositório (caminho local confirmado pela saída do comando).
 - [x] Obter/inspecionar WMP real da build em modo read-only e comparar campos brutos, contagens e hashes com leitor independente (9.796 comparações, zero divergências, 2026-11-28).
-- [ ] Confirmar inventário geral atualizado da mesma build e sua persistência local; a coleta `--worldmaps-only` não inclui o inventário geral.
+- [x] Confirmar execução do inventário geral e persistência local conforme saída do comando, com prefixo de fingerprint c05b2b973695b622 coincidente com o relatório WMP. O JSON integral de áreas e seu hash não foram inspecionados nesta etapa.
 - [x] Documentar os campos WMP V1.0 em docs/gamedata/wmp-v1-readonly.md.
 - [x] Ampliar parser WMP V1.0 com metadados de mapa/área/links, fixtures sintéticas e bounds checks.
 - [x] Gerar relatório WMP por build/fingerprint com hashes e metadados derivados, sem copiar assets para o repositório.

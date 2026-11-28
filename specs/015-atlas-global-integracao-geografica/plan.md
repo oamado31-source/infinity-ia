@@ -1,6 +1,6 @@
 # Plano — SPEC-015 Atlas Global de Faerûn
 
-**Status:** escopo P0 aprovado pelo mantenedor em 2026-11-28; P1 concluída; P2.1 em validação.  
+**Status:** escopo P0 aprovado pelo mantenedor em 2026-11-28; P1 concluída; P2.1 validada em worktree limpa, revisão/merge pendentes.  
 **Baseline main:** `40e1495a560c1ea2cb42b1e7cfc1528e19ea63b6` (merge do PR #84).  
 **Branch P1:** `feat/spec-015-wmp-readonly-p1`, criada a partir do merge aprovado do PR #84.  
 **Primeiro alvo:** BG2:EE em laboratório isolado; single-player. Nenhuma build cumulativa é presumida.
@@ -34,7 +34,7 @@ Manter pipelines separados:
 
 **P2.1:** primeira projeção geográfica privada implementada em `src/infinity_ai/geography/registry.py`, com schema v1, CLI local e testes sintéticos. Reutiliza os IDs canônicos e correlaciona os inventários por fingerprint completo; referências por resref são candidatas, não vínculos homologados. Papéis geográficos, subáreas, bindings curados, coordenadas globais e estados de promoção ainda pendentes. Ver `docs/gamedata/geographic-registry-p2.md`.
 
-Execução local informada pelo mantenedor em 2026-11-28: 75 nós canônicos, 429 registros candidatos, 45 observações WMP, 14 candidatos com referências canônicas, 415 sem vínculo canônico direto, zero IDs canônicos não resolvidos, zero referências canônicas de área não observadas e zero subáreas homologadas (esperado). Revisão do registro: `sha256:685dc1dc802b506318d25d79b6fc5fc78f0a9295574d74f4a9533a45fb1898c1`. O comando concluiu e gravou o relatório fora do Git. Evidência baseada na saída do terminal, não em auditoria independente do JSON. O checkout local apresentava alterações não commitadas em arquivos de outros módulos; repetir em worktree limpa para atribuir a evidência exclusivamente ao código versionado.
+Execução local informada pelo mantenedor em 2026-11-28: 75 nós canônicos, 429 registros candidatos, 45 observações WMP, 14 candidatos com referências canônicas, 415 sem vínculo canônico direto, zero IDs canônicos não resolvidos, zero referências canônicas de área não observadas e zero subáreas homologadas (esperado). Revisão do registro: `sha256:685dc1dc802b506318d25d79b6fc5fc78f0a9295574d74f4a9533a45fb1898c1`. O comando concluiu e gravou o relatório fora do Git. Evidência baseada na saída do terminal, não em auditoria independente do JSON. O primeiro checkout local apresentava alterações não commitadas em outros módulos. Confirmação em worktree isolada (detached HEAD `bda88b2`, `git status --short` sem saída): a execução local repetiu integralmente os totais anteriores e a revisão `sha256:685dc1dc802b506318d25d79b6fc5fc78f0a9295574d74f4a9533a45fb1898c1`. CI do mesmo head aprovada (run 46192668752). Evidência de terminal do mantenedor; não constitui auditoria independente do JSON ou homologação de áreas no motor. Os arquivos de quests do checkout original não foram alterados nesta operação.
 
 Próximo incremento P2.2: contrato de subáreas com IDs estáveis independentes de resref, vínculos explícitos por build, evidência de presença de ARE separada de WMP, papéis e variantes curados. Não inferir associações por nome ou proximidade. A promoção e coordenadas globais permanecem bloqueadas até evidência.
 

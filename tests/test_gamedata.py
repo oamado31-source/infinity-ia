@@ -89,19 +89,19 @@ def build_wmp_full():
     struct.pack_into('<I', worldmap, 0x38, 0x03)
 
     area_a = bytearray(0xF0)
-    area_a[0:8] = b'AR0001'
-    area_a[0x08:0x10] = b'AR0001'
+    area_a[0:8] = b'AR0001'.ljust(8, bytes(1))
+    area_a[0x08:0x10] = b'AR0001'.ljust(8, bytes(1))
     area_a[0x10:0x10 + len(b'First Area')] = b'First Area'
     struct.pack_into('<6I', area_a, 0x30, 0x0F, 4, 123, 234, 101, 102)
-    area_a[0x48:0x50] = b'LOADMOS'
+    area_a[0x48:0x50] = b'LOADMOS'.ljust(8, bytes(1))
     struct.pack_into('<2I', area_a, 0x50, 0, 1)  # north: link 0
     struct.pack_into('<2I', area_a, 0x58, 0, 0)  # west
     struct.pack_into('<2I', area_a, 0x60, 0, 0)  # south
     struct.pack_into('<2I', area_a, 0x68, 0, 0)  # east
 
     area_b = bytearray(0xF0)
-    area_b[0:8] = b'AR0002'
-    area_b[0x08:0x10] = b'AR0002'
+    area_b[0:8] = b'AR0002'.ljust(8, bytes(1))
+    area_b[0x08:0x10] = b'AR0002'.ljust(8, bytes(1))
     area_b[0x10:0x10 + len(b'Second Area')] = b'Second Area'
     struct.pack_into('<6I', area_b, 0x30, 0x05, 7, 456, 567, NO_STRREF, 202)
 
@@ -110,7 +110,7 @@ def build_wmp_full():
     link[0x04:0x04 + len(b'FromNorth')] = b'FromNorth'
     struct.pack_into('<2I', link, 0x24, 9, 0x02)
     for i, resref in enumerate((b'RENC001', b'RENC002', b'RENC003', b'RENC004', b'RENC005')):
-        link[0x2C + 8 * i:0x34 + 8 * i] = resref
+        link[0x2C + 8 * i:0x34 + 8 * i] = resref.ljust(8, bytes(1))
     struct.pack_into('<I', link, 0x54, 35)
 
     return (b'WMAPV1.0' + struct.pack('<2I', 1, map_off) + bytes(worldmap)

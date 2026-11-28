@@ -1,6 +1,6 @@
 # ADR-0153 — Escolha da localidade inicial do personagem
 
-**Estado:** APROVADA como decisão de arquitetura em 2026-11-28; implementação depende da SPEC-015 e de POCs no motor.  
+**Estado:** PROPOSTA — aguardando aprovação do mantenedor.  
 **Data:** 2026-11-28  
 **Relaciona-se com:** SPEC-005, SPEC-002, SPEC-003, SPEC-010, SPEC-015, CR-2026-004, CR-2026-012, CR-2026-038, ADR-0111 e ADR-0113.
 
@@ -10,7 +10,7 @@ Após a criação do atlas geográfico, o jogador deverá poder escolher onde se
 
 A escolha também não deve ser confundida com a origem e residência de NPCs tratadas por CR-2026-004, nem com o conhecimento regional de NPCs.
 
-## Decisão
+## Decisão proposta
 
 1. **Separar conceitos:** birthplace, upbringing, residence, travel_history e starting_location são atributos distintos. A localidade inicial não é inferida automaticamente a partir do local de nascimento ou de uma fala gerada por LLM.
 2. **Escolha do jogador:** o jogador seleciona a localidade inicial entre as localidades START_READY do atlas. O histórico pode gerar recomendações justificadas, mas não restringe a escolha sem regra explícita da campanha.

@@ -111,14 +111,14 @@ Esses testes usam bytes sintéticos criados no próprio teste. Eles não substit
 
 ## 8. Relatório local por instalação
 
-O comando do laboratório `tools/windows-lab/build_area_inventory.py` aceita `--worldmaps`:
+O comando do laboratório `tools/windows-lab/build_area_inventory.py` aceita `--worldmaps` (junto do inventário) e `--worldmaps-only` (somente WMP):
 
 ```bash
 export INFINITY_LAB_SSH='ssh -i ~/.ssh/<chave> -o IdentitiesOnly=yes -o BatchMode=yes -l "<usuario>" <ip-da-vm>'
-python tools/windows-lab/build_area_inventory.py --language pt_BR --worldmaps
+python tools/windows-lab/build_area_inventory.py --language pt_BR --worldmaps-only
 ```
 
-O comando usa o fingerprint da cópia de laboratório e grava `worldmaps.pt_BR.json` em `~/.infinity-ai/knowledge/install-<fingerprint>/`, fora do repositório. O relatório contém:
+O modo `--worldmaps-only` não executa o parser de inventário de áreas; isso permite registrar recursos WMP não suportados sem mascarar o erro. O comando usa o fingerprint da cópia de laboratório e grava `worldmaps.pt_BR.json` em `~/.infinity-ai/knowledge/install-<fingerprint>/`, fora do repositório. O relatório contém:
 - origem relativa do WMP (override ou BIF), offset/tamanho e SHA-256 do recurso;
 - mapas, metadados de imagem, dimensões, centro inicial, BAM e flags;
 - áreas, posições locais, ícones, nomes/strrefs, flags e intervalos de links;

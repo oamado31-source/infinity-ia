@@ -1,6 +1,6 @@
 # Plano — SPEC-015 Atlas Global de Faerûn
 
-**Status:** escopo P0 aprovado pelo mantenedor em 2026-11-28; P1 em execução faseada.  
+**Status:** escopo P0 aprovado pelo mantenedor em 2026-11-28; P1 concluída; P2.1 em validação.  
 **Baseline main:** `40e1495a560c1ea2cb42b1e7cfc1528e19ea63b6` (merge do PR #84).  
 **Branch P1:** `feat/spec-015-wmp-readonly-p1`, criada a partir do merge aprovado do PR #84.  
 **Primeiro alvo:** BG2:EE em laboratório isolado; single-player. Nenhuma build cumulativa é presumida.
@@ -32,7 +32,11 @@ Manter pipelines separados:
 
 **Estado de execução P1 (2026-11-28):** coleta WMP real realizada pelo mantenedor via SSH e auditoria estrutural do relatório local concluída. O verificador independente, sem importar o parser do projeto, foi executado pelo mantenedor: 9.796 comparações de campos binários e hashes, zero divergências, dois recursos aprovados. Fingerprint informado pelo relatório: sha256:c05b2b973695b622de21a4ada502e862f1ec079c09f53c184cfe7dc2de10d94e. O verificador não recalcula o fingerprint integral da build, não valida tradução TLK nem navegação no motor. O mantenedor também executou `build_area_inventory.py --language pt_BR`: 429 áreas, 45 no mapa-múndi, 45 com nome, saída local fora do repositório e prefixo de fingerprint c05b2b973695b622 coincidente com a coleta WMP. Os 384 registros restantes não estão marcados no mapa-múndi; não se infere sua classificação nem jogabilidade. O inventário JSON integral não foi inspecionado nesta etapa. Execução local prevista para P1 concluída, CI final aprovada e PR #85 merged (c12d00a6c585febdfd04d770e2d69b0121cd127d). Nenhum asset foi publicado nem houve alteração da instalação.
 
-**P2.1:** primeira projeção geográfica privada implementada em `src/infinity_ai/geography/registry.py`, com schema v1, CLI local e testes sintéticos. Reutiliza os IDs canônicos e correlaciona os inventários por fingerprint completo; referências por resref são candidatas, não vínculos homologados. Papéis geográficos, subáreas, bindings curados, coordenadas globais, estados de promoção e validação local ainda pendentes. Ver `docs/gamedata/geographic-registry-p2.md`.
+**P2.1:** primeira projeção geográfica privada implementada em `src/infinity_ai/geography/registry.py`, com schema v1, CLI local e testes sintéticos. Reutiliza os IDs canônicos e correlaciona os inventários por fingerprint completo; referências por resref são candidatas, não vínculos homologados. Papéis geográficos, subáreas, bindings curados, coordenadas globais e estados de promoção ainda pendentes. Ver `docs/gamedata/geographic-registry-p2.md`.
+
+Execução local informada pelo mantenedor em 2026-11-28: 75 nós canônicos, 429 registros candidatos, 45 observações WMP, 14 candidatos com referências canônicas, 415 sem vínculo canônico direto, zero IDs canônicos não resolvidos, zero referências canônicas de área não observadas e zero subáreas homologadas (esperado). Revisão do registro: `sha256:685dc1dc802b506318d25d79b6fc5fc78f0a9295574d74f4a9533a45fb1898c1`. O comando concluiu e gravou o relatório fora do Git. Evidência baseada na saída do terminal, não em auditoria independente do JSON. O checkout local apresentava alterações não commitadas em arquivos de outros módulos; repetir em worktree limpa para atribuir a evidência exclusivamente ao código versionado.
+
+Próximo incremento P2.2: contrato de subáreas com IDs estáveis independentes de resref, vínculos explícitos por build, evidência de presença de ARE separada de WMP, papéis e variantes curados. Não inferir associações por nome ou proximidade. A promoção e coordenadas globais permanecem bloqueadas até evidência.
 
 ## 3. POCs obrigatórias
 

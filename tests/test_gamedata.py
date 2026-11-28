@@ -116,6 +116,7 @@ def build_wmp_full():
     return (b'WMAPV1.0' + struct.pack('<2I', 1, map_off) + bytes(worldmap)
             + bytes(area_a) + bytes(area_b) + bytes(link))
 
+
 def build_cre(name_strref, script, ea=128, general=1, race=0, klass=0, gender=0, alignment=0,
               wisdom=0, intelligence=0, charisma=0, morale=0, morale_break=0):
     c = bytearray(0x2D4)
@@ -210,7 +211,7 @@ class FormatTests(FakeInstall):
 
         link, = worldmap.links
         self.assertEqual((link.target_area_index, link.target_entrance), (1, 'FromNorth'))
-        self.assertEqual((link.travel_time_quarters, link.default_entrance), (9, 2))
+        self.assertEqual((link.travel_time_div4, link.default_entrance), (9, 2))
         self.assertEqual(link.random_encounter_resrefs,
                          ('RENC001', 'RENC002', 'RENC003', 'RENC004', 'RENC005'))
         self.assertEqual(link.random_encounter_probability, 35)

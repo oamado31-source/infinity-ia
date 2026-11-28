@@ -189,51 +189,145 @@ def decode_tlk_string(raw: bytes) -> str:
 
 WMP_MAP_SIZE = 0xB8
 WMP_AREA_SIZE = 0xF0
+WMP_LINK_SIZE = 0xD8
+WMP_MAX_MAPS = 64
+WMP_MAX_AREAS = 10_000
+WMP_MAX_LINKS = 100_000
+
+
+@dataclass(frozen=True)
+class WorldMapLinkRange:
+    direction: str
+    first_index: int
+    count: int
+
+
+@dataclass(frozen=True)
+class WorldMapLink:
+    target_area_index: int
+    target_entrance: str
+    travel_time_quarters: int
+    default_entrance: int
+    random_encounter_resrefs: tuple[str, ...]
+    random_encounter_probability: int
 
 
 @dataclass(frozen=True)
 class WorldMapArea:
+    # The first four fields are kept in their original order for existing inventory callers.
     resref: str
     caption_strref: int | None
     tooltip_strref: int | None
     flags: int
+    short_name_resref: str = ''
+    long_name: str = ''
+    icon_index: int = 0
+    x: int = 0
+    y: int = 0
+    loading_screen_resref: str = ''
+    link_ranges: tuple[WorldMapLinkRange, ...] = ()
 
 
 @dataclass(frozen=True)
 class WorldMap:
+    # The first three fields are kept in their original order for existing inventory callers.
     number: int
     name_strref: int | None
     areas: tuple[WorldMapArea, ...]
+    background_mos_resref: str = ''
+    width: int = 0
+    height: int = 0
+    start_center_x: int = 0
+    start_center_y: int = 0
+    map_icons_bam_resref: str = ''
+    flags: int = 0
+    links: tuple[WorldMapLink, ...] = ()
 
 
 def _strref(value: int) -> int | None:
     return None if value in (NO_STRREF, 0xFFFFFFFE) else value
 
 
+def _fixed_text(raw: bytes) -> str:
+    return raw.split(b'\\0', 1)[0].decode('latin-1').strip()
+
+
 def parse_wmp(data: bytes) -> tuple[WorldMap, ...]:
+    """Read all named WMP V1.0 map, area and travel-link fields without mutating source bytes.
+
+    Link ranges are stored on each area and index the map-level links tuple. Coordinates are
+    pixel positions in that map's own image, not Faerûn/geographic coordinates.
+    """
     _need(data, 0, 16, 'WMP header')
     if data[:8] != b'WMAPV1.0':
         raise GameDataError('not a WMP V1.0 file')
     n_maps, off_maps = struct.unpack_from('<2I', data, 8)
-    if n_maps > 64:
+    if n_maps > WMP_MAX_MAPS:
         raise GameDataError('implausible WMP map count')
     _need(data, off_maps, WMP_MAP_SIZE * n_maps, 'WMP map table')
+
     maps = []
     for m in range(n_maps):
         base = off_maps + WMP_MAP_SIZE * m
-        number, name_strref = struct.unpack_from('<2I', data, base + 0x10)
-        n_areas, off_areas = struct.unpack_from('<2I', data, base + 0x20)
-        if n_areas > 10_000:
+        background = _resref(data[base:base + 8])
+        (width, height, number, name_strref, center_x, center_y, n_areas, off_areas,
+         off_links, n_links) = struct.unpack_from('<10I', data, base + 0x08)
+        icons = _resref(data[base + 0x30:base + 0x38])
+        map_flags, = struct.unpack_from('<I', data, base + 0x38)
+
+        if n_areas > WMP_MAX_AREAS:
             raise GameDataError('implausible WMP area count')
+        if n_links > WMP_MAX_LINKS:
+            raise GameDataError('implausible WMP area link count')
         _need(data, off_areas, WMP_AREA_SIZE * n_areas, 'WMP area table')
+        _need(data, off_links, WMP_LINK_SIZE * n_links, 'WMP area link table')
+
+        links = []
+        for link_index in range(n_links):
+            lb = off_links + WMP_LINK_SIZE * link_index
+            target, = struct.unpack_from('<I', data, lb)
+            if target >= n_areas:
+                raise GameDataError(
+                    f'WMP link target area index out of range ({target} >= {n_areas})')
+            entrance = _fixed_text(data[lb + 0x04:lb + 0x24])
+            travel_time, default_entrance = struct.unpack_from('<2I', data, lb + 0x24)
+            encounters = tuple(
+                _resref(data[lb + 0x2C + 8 * i:lb + 0x34 + 8 * i]) for i in range(5))
+            probability, = struct.unpack_from('<I', data, lb + 0x54)
+            links.append(WorldMapLink(target, entrance, travel_time, default_entrance,
+                                      encounters, probability))
+
         areas = []
-        for a in range(n_areas):
-            ab = off_areas + WMP_AREA_SIZE * a
+        for area_index in range(n_areas):
+            ab = off_areas + WMP_AREA_SIZE * area_index
             resref = _resref(data[ab:ab + 8])
-            flags, = struct.unpack_from('<I', data, ab + 0x30)
-            caption, tooltip = struct.unpack_from('<2I', data, ab + 0x40)
-            areas.append(WorldMapArea(resref, _strref(caption), _strref(tooltip), flags))
-        maps.append(WorldMap(number, _strref(name_strref), tuple(areas)))
+            short_name = _resref(data[ab + 0x08:ab + 0x10])
+            long_name = _fixed_text(data[ab + 0x10:ab + 0x30])
+            (area_flags, icon_index, x, y, caption, tooltip) = struct.unpack_from(
+                '<6I', data, ab + 0x30)
+            loading_screen = _resref(data[ab + 0x48:ab + 0x50])
+
+            ranges = []
+            for direction, first_offset, count_offset in (
+                ('north', 0x50, 0x54),
+                ('west', 0x58, 0x5C),
+                ('south', 0x60, 0x64),
+                ('east', 0x68, 0x6C),
+            ):
+                first, count = struct.unpack_from('<2I', data, ab + first_offset)
+                if first + count > n_links:
+                    raise GameDataError(
+                        f'WMP {direction} link range out of bounds '
+                        f'({first}+{count} > {n_links})')
+                ranges.append(WorldMapLinkRange(direction, first, count))
+
+            areas.append(WorldMapArea(
+                resref, _strref(caption), _strref(tooltip), area_flags,
+                short_name, long_name, icon_index, x, y, loading_screen, tuple(ranges)))
+
+        maps.append(WorldMap(
+            number, _strref(name_strref), tuple(areas), background, width, height,
+            center_x, center_y, icons, map_flags, tuple(links)))
     return tuple(maps)
 
 

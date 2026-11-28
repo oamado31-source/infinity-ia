@@ -20,7 +20,7 @@ Manter pipelines separados:
 | Fase | Trabalho | Saída | Gate |
 |---|---|---|---|
 | P0 — Auditoria e contratos | Auditoria estática concluída; SPEC-015, ADR-0152, CR-038, SPEC-016 e ADR-0153 aprovadas e registradas na main pelo PR #84 | Baseline e contratos consistentes | G0: APROVADO em 2026-11-28 |
-| P1 — WMP read-only | Parser WMP V1.0 ampliado com metadados nomeados, links e bounds checks; testes sintéticos e documentação adicionados. Falta ler WMP real da build, registrar fingerprint e comparar com leitor independente | Parser documentado + relatório local por build | G1: fixtures CI + evidência real da build |
+| P1 — WMP read-only | Parser WMP V1.0 ampliado com metadados nomeados, links e bounds checks; testes sintéticos, documentação e comando `--worldmaps` para relatório local por fingerprint adicionados. Falta executar na build real, registrar fingerprint e comparar com leitor independente | Parser documentado + relatório local por build | G1: fixtures CI + evidência real da build |
 | P2 — Registry geográfico | Schema versionado de atlas, referenciando region/place e inventário local; coordenadas com fonte, projeção e incerteza | Registry sem catálogo duplicado | G2: integridade referencial e proveniência |
 | P3 — POC visual | Testar WMP/UI nativa; provar mapa-base, marcadores e estados PLANNED/PARTIAL/ACTIVE; se necessário, protótipo de UI própria | POC visual em ambiente controlado | G3: mantenedor aprova direção visual |
 | P4 — Integração de áreas existentes na build | Vincular áreas BG2:EE já presentes a localidades e entradas; usar preview/load e transições já comprovadas | Primeiro atlas com áreas nativas da build | G4: testes e evidência no jogo |
@@ -30,7 +30,7 @@ Manter pipelines separados:
 
 
 
-**Estado de execução P1 (2026-11-28):** concluída a ampliação estática do parser WMP V1.0 e dos testes sintéticos nesta branch. A inspeção do WMP real permanece pendente porque o recurso binário da instalação BG2:EE não está disponível nesta sessão. Não foi executado inventário atualizado nem houve acesso/escrita na instalação.
+**Estado de execução P1 (2026-11-28):** concluída a ampliação estática do parser WMP V1.0, do relatório local por fingerprint, do comando `--worldmaps` e dos testes sintéticos nesta branch. A inspeção do WMP real permanece pendente porque o recurso binário da instalação BG2:EE não está disponível nesta sessão. Não foi executado inventário atualizado nem houve acesso/escrita na instalação.
 
 ## 3. POCs obrigatórias
 

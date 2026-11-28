@@ -1,9 +1,9 @@
 # SPEC-015 — Atlas Global de Faerûn e Integração Geográfica de Áreas
 
-**Versão:** 0.1 — proposta para revisão.  
+**Versão:** 0.1 — aprovada pelo mantenedor.  
 **Data:** 2026-11-28.  
-**Status:** PROPOSTA; não autoriza implementação, instalação ou importação de assets.  
-**Rastreabilidade:** CR-2026-038; ADR-0152 (proposta); SPEC-005, SPEC-010, SPEC-012, SPEC-014; ADR-0094, ADR-0111, ADR-0113, ADR-0146, ADR-0149, ADR-0150 e ADR-0151; CR-2026-012, CR-2026-030 e CR-2026-032.
+**Status:** APROVADA como especificação; não autoriza instalação/importação de assets externos nem escrita de WMP.  
+**Rastreabilidade:** CR-2026-038; ADR-0152 (aprovada); SPEC-005, SPEC-010, SPEC-012, SPEC-014; ADR-0094, ADR-0111, ADR-0113, ADR-0146, ADR-0149, ADR-0150 e ADR-0151; CR-2026-012, CR-2026-030 e CR-2026-032.
 
 ## 1. Objetivo
 

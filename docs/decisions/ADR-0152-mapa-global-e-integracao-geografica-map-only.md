@@ -1,6 +1,6 @@
 # ADR-0152 — Mapa global de Faerûn e integração geográfica map-only
 
-**Estado:** APROVADA pelo mantenedor em 2026-11-28.  
+**Estado:** PROPOSTA — aguardando aprovação do mantenedor.  
 **Data:** 2026-11-28  
 **Relaciona-se com:** SPEC-005, SPEC-010, SPEC-012, SPEC-014; CR-2026-012, CR-2026-030, CR-2026-032, CR-2026-038; ADR-0094, ADR-0111, ADR-0113, ADR-0146, ADR-0149, ADR-0150 e ADR-0151.
 
@@ -10,7 +10,7 @@ O repositório já possui um inventário de áreas multijogo proposto (SPEC-010)
 
 O objetivo do mantenedor é um único mapa de Faerûn, com áreas disponíveis acessíveis e regiões ainda não construídas visualmente cinzentas. O jogador não precisa executar a campanha original de cada jogo-fonte. O primeiro vertical slice deve reutilizar a build BG2:EE já suportada e seus dados locais, sem instalação/importação externa.
 
-## Decisão
+## Decisão proposta
 
 1. **Um atlas global:** o produto terá um único mapa geográfico de Faerûn como ponto de navegação. O escopo inicial é Faerûn; Toril inteiro não é pressuposto.
 2. **Fontes externas como candidatas:** BG1/SoD, IWD1/IWD2, NWN e conversões/mods podem ser avaliados como fontes de áreas para uma build BG2:EE, mas a lista de candidatos não autoriza download, instalação, conversão ou integração. Cada projeto/pacote exige auditoria de conteúdo e direitos, CR/ADR própria, aceite explícito do mantenedor e homologação em cópia isolada. A compatibilidade de conversões comunitárias não é presumida.

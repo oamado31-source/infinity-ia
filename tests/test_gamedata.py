@@ -15,8 +15,9 @@ from infinity_ai.gamedata.formats import (  # noqa: E402
     parse_cre_identity, parse_key, parse_tlk_header, parse_wmp,
 )
 from infinity_ai.gamedata.inventory import (  # noqa: E402
-    INVENTORY_SCHEMA, RESIDENTS_SCHEMA, build_inventory, build_residents, load_local_names,
-    load_local_residents, write_inventory,
+    INVENTORY_SCHEMA, RESIDENTS_SCHEMA, WORLD_MAPS_SCHEMA, build_inventory, build_residents,
+    build_worldmap_report, load_local_names, load_local_residents, write_inventory,
+    write_worldmap_report,
 )
 from infinity_ai.gamedata.source import FileSystemSource, GameDataError  # noqa: E402
 
@@ -69,10 +70,52 @@ def build_wmp(maps):
         out_maps += bytes(m)
         for resref, caption, tooltip in areas:
             a = bytearray(0xF0)
-            a[0:8] = resref.encode('latin-1').ljust(8, b'\0')
+            a[0:8] = resref.encode('latin-1').ljust(8, bytes(1))
             struct.pack_into('<2I', a, 0x40, caption, tooltip)
             out_areas += bytes(a)
     return b'WMAPV1.0' + struct.pack('<2I', len(maps), 16) + out_maps + out_areas
+
+
+def build_wmp_full():
+    """One map, two areas and one directed link, with all named WMP fields populated."""
+    map_off = 16
+    area_off = map_off + 0xB8
+    links_off = area_off + 2 * 0xF0
+
+    worldmap = bytearray(0xB8)
+    worldmap[0:8] = b'WORLDMAP'
+    struct.pack_into('<10I', worldmap, 0x08,
+                     1024, 768, 2, 77, 320, 240, 2, area_off, links_off, 1)
+    worldmap[0x30:0x38] = b'MAPICONS'
+    struct.pack_into('<I', worldmap, 0x38, 0x03)
+
+    area_a = bytearray(0xF0)
+    area_a[0:8] = b'AR0001'.ljust(8, bytes(1))
+    area_a[0x08:0x10] = b'AR0001'.ljust(8, bytes(1))
+    area_a[0x10:0x10 + len(b'First Area')] = b'First Area'
+    struct.pack_into('<6I', area_a, 0x30, 0x0F, 4, 123, 234, 101, 102)
+    area_a[0x48:0x50] = b'LOADMOS'.ljust(8, bytes(1))
+    struct.pack_into('<2I', area_a, 0x50, 0, 1)  # north: link 0
+    struct.pack_into('<2I', area_a, 0x58, 0, 0)  # west
+    struct.pack_into('<2I', area_a, 0x60, 0, 0)  # south
+    struct.pack_into('<2I', area_a, 0x68, 0, 0)  # east
+
+    area_b = bytearray(0xF0)
+    area_b[0:8] = b'AR0002'.ljust(8, bytes(1))
+    area_b[0x08:0x10] = b'AR0002'.ljust(8, bytes(1))
+    area_b[0x10:0x10 + len(b'Second Area')] = b'Second Area'
+    struct.pack_into('<6I', area_b, 0x30, 0x05, 7, 456, 567, NO_STRREF, 202)
+
+    link = bytearray(0xD8)
+    struct.pack_into('<I', link, 0x00, 1)
+    link[0x04:0x04 + len(b'FromNorth')] = b'FromNorth'
+    struct.pack_into('<2I', link, 0x24, 9, 0x02)
+    for i, resref in enumerate((b'RENC001', b'RENC002', b'RENC003', b'RENC004', b'RENC005')):
+        link[0x2C + 8 * i:0x34 + 8 * i] = resref.ljust(8, bytes(1))
+    struct.pack_into('<I', link, 0x54, 35)
+
+    return (b'WMAPV1.0' + struct.pack('<2I', 1, map_off) + bytes(worldmap)
+            + bytes(area_a) + bytes(area_b) + bytes(link))
 
 
 def build_cre(name_strref, script, ea=128, general=1, race=0, klass=0, gender=0, alignment=0,
@@ -146,6 +189,60 @@ class FormatTests(FakeInstall):
         maps = parse_wmp(build_wmp([(2, NO_STRREF, [('AR0300', 5, 6)])]))
         self.assertEqual((maps[0].number, maps[0].name_strref), (2, None))
         self.assertEqual((maps[0].areas[0].resref, maps[0].areas[0].caption_strref), ('AR0300', 5))
+        self.assertEqual(maps[0].links, ())
+
+    def test_wmp_full_metadata(self):
+        worldmap, = parse_wmp(build_wmp_full())
+        self.assertEqual((worldmap.number, worldmap.name_strref), (2, 77))
+        self.assertEqual((worldmap.background_mos_resref, worldmap.width, worldmap.height),
+                         ('WORLDMAP', 1024, 768))
+        self.assertEqual((worldmap.start_center_x, worldmap.start_center_y), (320, 240))
+        self.assertEqual((worldmap.map_icons_bam_resref, worldmap.flags), ('MAPICONS', 3))
+
+        first, second = worldmap.areas
+        self.assertEqual((first.resref, first.short_name_resref, first.long_name),
+                         ('AR0001', 'AR0001', 'First Area'))
+        self.assertEqual((first.flags, first.icon_index, first.x, first.y), (0x0F, 4, 123, 234))
+        self.assertEqual((first.caption_strref, first.tooltip_strref), (101, 102))
+        self.assertEqual(first.loading_screen_resref, 'LOADMOS')
+        self.assertEqual(first.link_ranges[0].direction, 'north')
+        self.assertEqual((first.link_ranges[0].first_index, first.link_ranges[0].count), (0, 1))
+        self.assertEqual((second.resref, second.caption_strref, second.tooltip_strref),
+                         ('AR0002', None, 202))
+
+        link, = worldmap.links
+        self.assertEqual((link.target_area_index, link.target_entrance), (1, 'FromNorth'))
+        self.assertEqual((link.travel_time_div4, link.default_entrance), (9, 2))
+        self.assertEqual(link.random_encounter_resrefs,
+                         ('RENC001', 'RENC002', 'RENC003', 'RENC004', 'RENC005'))
+        self.assertEqual(link.random_encounter_probability, 35)
+
+    def test_wmp_rejects_invalid_link_tables_and_references(self):
+        valid = bytearray(build_wmp_full())
+        map_off = 16
+        area_off = map_off + 0xB8
+        links_off = area_off + 2 * 0xF0
+
+        bad_link_table = bytearray(valid)
+        struct.pack_into('<I', bad_link_table, map_off + 0x28, len(bad_link_table) + 1)
+        with self.assertRaises(GameDataError):
+            parse_wmp(bytes(bad_link_table))
+
+        bad_area_range = bytearray(valid)
+        struct.pack_into('<2I', bad_area_range, area_off + 0x50, 1, 1)
+        with self.assertRaises(GameDataError):
+            parse_wmp(bytes(bad_area_range))
+
+        bad_target = bytearray(valid)
+        struct.pack_into('<I', bad_target, links_off, 2)
+        with self.assertRaises(GameDataError):
+            parse_wmp(bytes(bad_target))
+
+        unused_range = bytearray(valid)
+        struct.pack_into('<2I', unused_range, area_off + 0x58, 999, 0)
+        parsed, = parse_wmp(bytes(unused_range))
+        self.assertEqual((parsed.areas[0].link_ranges[1].first_index,
+                          parsed.areas[0].link_ranges[1].count), (999, 0))
 
     def test_bad_signatures_and_bounds(self):
         for parser, data in ((parse_key, b'KEY V2  ' + bytes(16)), (parse_tlk_header, b'x' * 18),
@@ -187,6 +284,56 @@ class InventoryTests(FakeInstall):
             build_wmp([(0, 2, [('AR0602', 2, NO_STRREF)])]))
         names = self.inventory().names()
         self.assertEqual(names, {'AR0602': 'Mapa do mundo'})
+
+    def test_worldmap_report_contains_only_derived_metadata(self):
+        fingerprint = 'sha256:' + 'ab' * 32
+        report = build_worldmap_report(self.source, language='pt_BR',
+                                       build_fingerprint=fingerprint,
+                                       now='2026-11-28T00:00:00Z')
+        self.assertEqual(report['schema'], WORLD_MAPS_SCHEMA)
+        self.assertEqual(report['build_fingerprint'], fingerprint)
+        self.assertEqual(report['summary'], {
+            'resource_count': 1, 'parsed_resource_count': 1,
+            'map_count': 1, 'area_count': 2, 'link_count': 0,
+        })
+        resource, = report['resources']
+        self.assertEqual((resource['resource_resref'], resource['status']),
+                         ('WORLDMAP', 'PARSED'))
+        self.assertEqual(resource['source_kind'], 'KEY_BIF')
+        self.assertEqual(resource['source_path'], 'data/AREAS.bif')
+        self.assertEqual(len(resource['sha256']), 64)
+        worldmap, = resource['maps']
+        self.assertEqual((worldmap['number'], worldmap['name']), (0, 'Mapa do mundo'))
+        areas = {area['resref']: area for area in worldmap['areas']}
+        self.assertEqual(areas['AR0300']['caption'], 'Docas')
+        self.assertEqual(areas['AR0700']['tooltip'], 'Passeio')
+        self.assertFalse(report['source']['binary_assets_copied'])
+        self.assertTrue(report['source']['read_only'])
+
+        base = Path(self.tmp.name) / 'local-worldmaps'
+        path = write_worldmap_report(report, base)
+        saved = json.loads(path.read_text(encoding='utf-8'))
+        self.assertEqual(saved['schema'], WORLD_MAPS_SCHEMA)
+        self.assertIn('worldmaps.pt_BR.json', str(path))
+        self.assertFalse(ROOT in path.parents)
+
+    def test_worldmap_report_records_unsupported_override_without_copying_it(self):
+        (self.root / 'override' / 'WORLDMAP.WMP').write_bytes(b'WMAPV2.0' + bytes(8))
+        report = build_worldmap_report(
+            self.source, language='pt_BR', build_fingerprint='sha256:' + 'ab' * 32)
+        resource, = report['resources']
+        self.assertEqual(resource['status'], 'UNSUPPORTED_OR_INVALID')
+        self.assertEqual(resource['source_kind'], 'OVERRIDE')
+        self.assertEqual(resource['source_path'], 'override/WORLDMAP.WMP')
+        self.assertEqual(report['summary']['parsed_resource_count'], 0)
+        self.assertEqual(report['summary']['map_count'], 0)
+
+    def test_worldmap_report_refuses_repository_output(self):
+        report = build_worldmap_report(
+            self.source, language='pt_BR', build_fingerprint='sha256:' + 'ab' * 32)
+        with self.assertRaises(GameDataError):
+            write_worldmap_report(report, ROOT / 'knowledge' / 'tmp-worldmaps')
+        self.assertFalse((ROOT / 'knowledge' / 'tmp-worldmaps').exists())
 
     def test_write_outside_repo_and_load_by_fingerprint(self):
         inv = self.inventory()

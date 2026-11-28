@@ -1,6 +1,6 @@
 # CR-2026-038 — Mapa global de Faerûn, integração geográfica e localidade inicial
 
-**Status:** PROPOSTA — aguardando revisão e aprovação do mantenedor.  
+**Status:** APROVADA pelo mantenedor em 2026-11-28; escopo documental e gates de P1 read-only.  
 **Data:** 2026-11-28  
 **Escopo:** documentação SDD; nenhuma alteração de código, instalação ou asset nesta CR.
 
@@ -57,6 +57,7 @@ A semântica de início individual de cada PC em multiplayer permanece uma quest
 - **ADR-0152:** mapa global de Faerûn e integração geográfica de áreas sem campanhas.
 - **SPEC-015:** Atlas Global e Integração Geográfica de Áreas.
 - **ADR-0153:** seleção de localidade inicial separada da origem do personagem.
+- **ADR-0154:** ratificação das decisões de ADR-0152/0153, sem reescrever os registros históricos append-only.
 - **SPEC-016:** Escolha da Localidade Inicial do Personagem.
 
 Nenhum ADR histórico será reescrito. SPEC-010, SPEC-012 e SPEC-014 permanecem com suas responsabilidades próprias.

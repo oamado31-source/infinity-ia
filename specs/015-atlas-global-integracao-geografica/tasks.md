@@ -1,24 +1,28 @@
 # Tarefas — SPEC-015 Atlas Global de Faerûn
 
-**Status:** todas pendentes, exceto auditoria estática P0 já registrada; implementação bloqueada até aprovação da CR/ADR/SPEC.
+**Status:** P0 aprovado pelo mantenedor; P1 em execução. Parser, testes sintéticos, comparação binária independente e execução do inventário geral aprovados no laboratório. Revisão e CI do head final pendentes.
 
 ## Governança e auditoria
 
 - [x] Executar auditoria estática inicial do repositório.
 - [x] Registrar achados em docs/audits/AUDIT-2026-11-28-atlas-global-baseline.md.
-- [ ] Aprovar CR-2026-038, ADR-0152 e SPEC-015.
-- [ ] Confirmar SPEC-010 e SPEC-014 como contratos compatíveis, sem ampliar o escopo da SPEC-014.
+- [x] Registrar aprovação de CR-2026-038, SPEC-015 e SPEC-016 no PR #84 e ratificação de ADR-0152/0153 pela ADR-0154.
+- [x] Confirmar SPEC-010 e SPEC-014 como contratos compatíveis, sem ampliar o escopo da SPEC-014.
 - [ ] Confirmar baseline BG2:EE/EEex, build fingerprint e instalações locais legitimamente adquiridas.
 
 ## WMP e inventário read-only
 
-- [ ] Executar inventário atualizado da build BG2:EE via tools/windows-lab/build_area_inventory.py.
-- [ ] Preservar o inventário gerado em ~/.infinity-ai/knowledge/install-<fingerprint>/, fora do repositório.
-- [ ] Obter/inspecionar WMP real da build em modo read-only no laboratório.
-- [ ] Documentar os campos WMP ainda não expostos por parse_wmp.
-- [ ] Ampliar parser WMP V1.0 somente com fixtures e bounds checks.
-- [ ] Avaliar variantes de WMP e compatibilidade de versão; não aceitar WMP V2.0 sem parser próprio.
-- [ ] Não criar writer WMP nem alterar a instalação nesta fase.
+- [x] Executar inventário atualizado da build BG2:EE via tools/windows-lab/build_area_inventory.py (2026-11-28: 429 áreas, 45 no mapa-múndi, 45 com nome; evidência de terminal do mantenedor).
+- [x] Preservar o inventário gerado em ~/.infinity-ai/knowledge/install-<fingerprint>/, fora do repositório (caminho local confirmado pela saída do comando).
+- [x] Obter/inspecionar WMP real da build em modo read-only e comparar campos brutos, contagens e hashes com leitor independente (9.796 comparações, zero divergências, 2026-11-28).
+- [x] Confirmar execução do inventário geral e persistência local conforme saída do comando, com prefixo de fingerprint c05b2b973695b622 coincidente com o relatório WMP. O JSON integral de áreas e seu hash não foram inspecionados nesta etapa.
+- [x] Documentar os campos WMP V1.0 em docs/gamedata/wmp-v1-readonly.md.
+- [x] Ampliar parser WMP V1.0 com metadados de mapa/área/links, fixtures sintéticas e bounds checks.
+- [x] Gerar relatório WMP por build/fingerprint com hashes e metadados derivados, sem copiar assets para o repositório.
+- [x] Disponibilizar coleta read-only do relatório pelos comandos `build_area_inventory.py --worldmaps` e `--worldmaps-only`.
+- [x] Fixar suporte estrito em WMP V1.0; versões/variantes diferentes (incluindo V2.0) exigem parser e fixtures próprios.
+- [x] Não criar writer WMP nem alterar a instalação nesta fase.
+- [x] Validar CI: compileall, 772 testes Python (42 skips), 922 testes de cronologia, proteção de ADRs históricos e arquivos protegidos.
 
 ## Registry geográfico
 

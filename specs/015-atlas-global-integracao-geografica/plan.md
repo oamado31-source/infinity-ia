@@ -1,8 +1,8 @@
 # Plano — SPEC-015 Atlas Global de Faerûn
 
-**Status:** plano proposto; bloqueado até aprovação de CR-2026-038, ADR-0152 e SPEC-015.  
-**Baseline main:** `9e1aa548fb3679a8330a18dc6abc45ed86e8336f`.  
-**Branch de trabalho:** `work/spec-015-global-atlas`, iniciada no head do PR #83 e atualizada com a auditoria P0.  
+**Status:** escopo P0 aprovado pelo mantenedor em 2026-11-28; P1 em execução faseada.  
+**Baseline main:** `40e1495a560c1ea2cb42b1e7cfc1528e19ea63b6` (merge do PR #84).  
+**Branch P1:** `feat/spec-015-wmp-readonly-p1`, criada a partir do merge aprovado do PR #84.  
 **Primeiro alvo:** BG2:EE em laboratório isolado; single-player. Nenhuma build cumulativa é presumida.
 
 ## 1. Estratégia
@@ -19,14 +19,18 @@ Manter pipelines separados:
 
 | Fase | Trabalho | Saída | Gate |
 |---|---|---|---|
-| P0 — Auditoria e contratos | Auditoria estática concluída em `docs/audits/AUDIT-2026-11-28-atlas-global-baseline.md`; reconciliar SPEC-015/ADR-0152/CR-038 com SPEC-010/014 e CR-030/032 | Baseline e contratos consistentes | G0: aprovação documental |
-| P1 — WMP read-only | Ler WMP real da build; mapear todos os campos relevantes; ampliar parser e testes sintéticos sem escrever no jogo | Relatório local por build + parser documentado | G1: evidência real e fixtures |
+| P0 — Auditoria e contratos | Auditoria estática concluída; SPEC-015, SPEC-016 e CR-038 aprovadas pelo PR #84; ADR-0152/0153 ratificadas sem reescrita pela ADR-0154 | Baseline e contratos consistentes | G0: APROVADO em 2026-11-28 |
+| P1 — WMP read-only | Parser WMP V1.0 ampliado com metadados nomeados, links e bounds checks; testes sintéticos, documentação e comando `--worldmaps` para relatório local por fingerprint adicionados. Coleta real, comparação independente dos campos binários/hashes e execução do inventário geral aprovadas; 429 áreas, 45 no mapa-múndi e 45 com nome | Parser documentado + relatório local por build | G1: fixtures CI + evidência real da build |
 | P2 — Registry geográfico | Schema versionado de atlas, referenciando region/place e inventário local; coordenadas com fonte, projeção e incerteza | Registry sem catálogo duplicado | G2: integridade referencial e proveniência |
 | P3 — POC visual | Testar WMP/UI nativa; provar mapa-base, marcadores e estados PLANNED/PARTIAL/ACTIVE; se necessário, protótipo de UI própria | POC visual em ambiente controlado | G3: mantenedor aprova direção visual |
 | P4 — Integração de áreas existentes na build | Vincular áreas BG2:EE já presentes a localidades e entradas; usar preview/load e transições já comprovadas | Primeiro atlas com áreas nativas da build | G4: testes e evidência no jogo |
 | P5 — Pacotes externos map-only | Avaliar um pacote por vez (BG1/EET, IWD1_EET, IWD2_EET, NWNForBG); cada fonte exige CR/ADR, aceite, direitos, build isolada e adaptador | Pacote aprovado e homologado por fonte | G5: aprovação por pacote |
 | P6 — Viagem mecânica de PCs | Especificar rotas e provar transições; não reutilizar automaticamente itinerários de NPCs nem TRAVEL de áreas próprias | Navegação single-player | G6: POC de motor e save/load |
 | P7 — Homologação | Regressão, colisões, dependências, cronologia, direitos, rollback e evidência | Release candidate do atlas | G7: revisão do mantenedor |
+
+
+
+**Estado de execução P1 (2026-11-28):** coleta WMP real realizada pelo mantenedor via SSH e auditoria estrutural do relatório local concluída. O verificador independente, sem importar o parser do projeto, foi executado pelo mantenedor: 9.796 comparações de campos binários e hashes, zero divergências, dois recursos aprovados. Fingerprint informado pelo relatório: sha256:c05b2b973695b622de21a4ada502e862f1ec079c09f53c184cfe7dc2de10d94e. O verificador não recalcula o fingerprint integral da build, não valida tradução TLK nem navegação no motor. O mantenedor também executou `build_area_inventory.py --language pt_BR`: 429 áreas, 45 no mapa-múndi, 45 com nome, saída local fora do repositório e prefixo de fingerprint c05b2b973695b622 coincidente com a coleta WMP. Os 384 registros restantes não estão marcados no mapa-múndi; não se infere sua classificação nem jogabilidade. O inventário JSON integral não foi inspecionado nesta etapa. Execução local prevista para P1 concluída; revisão/CI do head final e merge do PR #85 pendentes. Nenhum asset foi publicado nem houve alteração da instalação.
 
 ## 3. POCs obrigatórias
 

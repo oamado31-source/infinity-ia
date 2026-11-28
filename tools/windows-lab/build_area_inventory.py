@@ -7,7 +7,7 @@ creatures the game places in the areas of the pinned canon pack (ADR-0116 establ
 `--stores` lists what each of those residents sells, from the stores its dialogue opens (ADR-0132).
 
   export INFINITY_LAB_SSH='ssh -i ~/.ssh/<key> -o IdentitiesOnly=yes -o BatchMode=yes -l "<user>" <vm-ip>'
-  python tools/windows-lab/build_area_inventory.py --language pt_BR [--residents] [--stores]
+  python tools/windows-lab/build_area_inventory.py --language pt_BR [--residents] [--stores] [--worldmaps] [--worldmaps-only]
 """
 from __future__ import annotations
 
@@ -22,7 +22,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from infinity_ai.bridge.manifest import build_fingerprint  # noqa: E402
 from infinity_ai.canon.pack import load_partition  # noqa: E402
 from infinity_ai.gamedata.inventory import (  # noqa: E402
-    build_inventory, build_residents, build_stores, load_local_residents, write_inventory,
+    build_inventory, build_residents, build_stores, build_worldmap_report, load_local_residents,
+    write_inventory, write_worldmap_report,
 )
 from lab_ssh import SshByteSource, live_manifest, ssh_from_env  # noqa: E402
 
@@ -35,10 +36,25 @@ def main() -> int:
                     help='also list creatures placed in the canon pack areas')
     ap.add_argument('--stores', action='store_true',
                     help='also list what the residents sell (needs the residents inventory)')
+    ap.add_argument('--worldmaps', action='store_true',
+                    help='also write a read-only WMP report with the area inventory')
+    ap.add_argument('--worldmaps-only', action='store_true',
+                    help='inspect WMP only; skip area, resident and store inventories')
     ap.add_argument('--year', type=int, default=1369, help='canon pack partition (DR year)')
     args = ap.parse_args()
     ssh = ssh_from_env('INFINITY_LAB_SSH')
     fingerprint = build_fingerprint(live_manifest(ssh, args.game_root, 'inventory-manifest.json'))
+    if args.worldmaps_only:
+        if args.residents or args.stores:
+            ap.error('--worldmaps-only cannot be combined with --residents or --stores')
+        report = build_worldmap_report(SshByteSource(ssh, args.game_root),
+                                       language=args.language, build_fingerprint=fingerprint)
+        report_path = write_worldmap_report(report)
+        summary = report['summary']
+        print(f"worldmaps={summary['map_count']} areas={summary['area_count']} "
+              f"links={summary['link_count']} recursos={summary['resource_count']}")
+        print(f'relatório WMP gravado em {report_path}')
+        return 0
     if args.residents:
         areas = {a for e in load_partition(args.year).entries.values() for a in e.area_resrefs}
         residents = build_residents(SshByteSource(ssh, args.game_root), language=args.language,
@@ -64,6 +80,14 @@ def main() -> int:
     print(f'build {fingerprint[:19]}… areas={len(inventory.areas)} '
           f'no_mapa={sum(a.on_worldmap for a in inventory.areas)} com_nome={named}')
     print(f'gravado em {path}')
+    if args.worldmaps:
+        report = build_worldmap_report(SshByteSource(ssh, args.game_root),
+                                       language=args.language, build_fingerprint=fingerprint)
+        report_path = write_worldmap_report(report)
+        summary = report['summary']
+        print(f"worldmaps={summary['map_count']} areas={summary['area_count']} "
+              f"links={summary['link_count']} recursos={summary['resource_count']}")
+        print(f'relatório WMP gravado em {report_path}')
     return 0
 
 

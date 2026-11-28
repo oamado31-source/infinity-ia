@@ -14,9 +14,11 @@
 
 - [ ] Executar inventário atualizado da build BG2:EE via tools/windows-lab/build_area_inventory.py.
 - [ ] Preservar o inventário gerado em ~/.infinity-ai/knowledge/install-<fingerprint>/, fora do repositório.
-- [ ] Obter/inspecionar WMP real da build em modo read-only no laboratório.
+- [ ] Obter/inspecionar WMP real da build em modo read-only no laboratório e comparar estrutura/contagens com um leitor independente.
 - [x] Documentar os campos WMP V1.0 em docs/gamedata/wmp-v1-readonly.md.
 - [x] Ampliar parser WMP V1.0 com metadados de mapa/área/links, fixtures sintéticas e bounds checks.
+- [x] Gerar relatório WMP por build/fingerprint com hashes e metadados derivados, sem copiar assets para o repositório.
+- [x] Disponibilizar coleta read-only do relatório pelo comando `build_area_inventory.py --worldmaps`.
 - [x] Fixar suporte estrito em WMP V1.0; versões/variantes diferentes (incluindo V2.0) exigem parser e fixtures próprios.
 - [x] Não criar writer WMP nem alterar a instalação nesta fase.
 

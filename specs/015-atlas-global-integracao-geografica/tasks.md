@@ -1,6 +1,6 @@
 # Tarefas — SPEC-015 Atlas Global de Faerûn
 
-**Status:** P1 validada no escopo read-only e merged no PR #85; P2.1 em execução, sem homologação de área.
+**Status:** P1 validada no escopo read-only e merged no PR #85; P2.1: execução local e CI do incremento de código aprovadas; confirmação em checkout limpo e revisão final pendentes. Sem homologação de área.
 
 ## Governança e auditoria
 
@@ -27,8 +27,10 @@
 ## Registry geográfico
 
 - [x] Implementar projeção inicial privada dos IDs canônicos, referências candidatas por resref, posições WMP locais e hashes dos inventários; sem criar subáreas ou bindings homologados.
-- [x] Criar schema v1 inicial e CLI local, com testes sintéticos (CI do novo PR pendente).
-- [ ] Executar a projeção com os dois inventários reais e revisar a integridade referencial.
+- [x] Criar schema v1 inicial e CLI local, com testes sintéticos (CI do head de código e7d0645 aprovada).
+- [x] Executar a projeção com os dois inventários reais (75 nós, 429 candidatos, 45 observações WMP, 14 candidatos com referência canônica, zero IDs não resolvidos e zero referências não observadas; evidência de terminal).
+- [ ] Repetir a execução em worktree limpa e conferir a revisão determinística, sem alterar as mudanças locais de quests.
+- [ ] Revisar integridade referencial detalhada e curadoria de vínculos; a saída agregada não é auditoria independente de todos os registros.
 
 - [ ] Definir schema versionado para revisão do atlas, região, localidade, subárea e binding de área.
 - [ ] Referenciar IDs de SPEC-010, SPEC-012 e knowledge/periods sem duplicar registros.

@@ -6,7 +6,7 @@
 
 ## 1. Motivo
 
-O objetivo aprovado em conversa é construir primeiro um único mapa global de Faerûn, reunindo localidades e áreas exploráveis já existentes em Baldur's Gate, Icewind Dale, Neverwinter Nights e conversões comunitárias. O conteúdo deve aparecer em um único ambiente de BG2:EE, sem exigir que o jogador execute as campanhas originais dos jogos-fonte.
+O objetivo aprovado em conversa é construir primeiro um único mapa global de Faerûn, reunindo localidades e áreas exploráveis. O primeiro vertical slice reutiliza o inventário e os recursos da build BG2:EE já suportada. BG1, IWD1/IWD2, NWN e conversões comunitárias são fontes candidatas para etapas posteriores; a menção dessas fontes não autoriza download, instalação ou importação. Cada pacote externo exigirá auditoria de conteúdo/direitos, CR/ADR própria e aceite explícito do mantenedor antes de qualquer ação. O conteúdo final deve aparecer em um único ambiente BG2:EE, sem exigir que o jogador execute as campanhas originais dos jogos-fonte.
 
 A interface deve distinguir localidades com áreas integradas, parcialmente integradas e ainda não construídas. As localidades sem mapas jogáveis permanecem visíveis em cinza escuro, mas não podem ser acessadas como se estivessem implementadas.
 
@@ -35,10 +35,12 @@ Criar duas features sequenciais:
 
 - Um mapa global de Faerûn.
 - Registro geográfico que consome identificadores e evidências da SPEC-010, SPEC-012 e do pacote canônico, sem duplicar esses catálogos.
-- Integração de áreas e dependências estritamente necessárias para desenhar, navegar e carregar cada área.
-- Estados de desenvolvimento: planejada/cinza, parcial, ativa, restrita ou desconhecida.
-- Grafo de rotas e acesso às localidades efetivamente homologadas.
-- Um único perfil de execução baseado em BG2:EE, sujeito a testes isolados por combinação de mods.
+- Registro geográfico que consome os IDs e evidências existentes, sem duplicar SPEC-010/SPEC-012.
+- Primeiro vertical slice sobre os recursos já presentes na build BG2:EE; leitura do WMP real em modo read-only e POC da camada visual.
+- Estados de desenvolvimento: planejada/cinza, parcial, ativa, restrita ou desconhecida, derivados das evidências da SPEC-010.
+- Grafo de rotas de PCs, separado dos itinerários de NPCs, após prova de transição no motor.
+- Integração map-only de pacotes externos em etapas posteriores, cada um com CR/ADR e aceite próprios.
+- Um perfil-alvo de execução baseado em BG2:EE; compatibilidade cumulativa depende de testes por combinação de mods.
 
 **Fora desta fase:** quests, diálogos, flags de campanha, progressão, scripts narrativos e campanhas originais de BG1, IWD ou NWN. Scripts ambientais indispensáveis à área são exceção controlada, não uma autorização geral de scripts.
 
@@ -65,11 +67,12 @@ Nenhum ADR histórico será reescrito. SPEC-010, SPEC-012 e SPEC-014 permanecem 
 | Risco | Tratamento exigido |
 |---|---|
 | Colisões de RESREF entre jogos/mods | Mapeamento de IDs de origem para IDs de destino, sem sobrescrita silenciosa |
-| Combinações EET/IWD1/IWD2/NWN incompatíveis | Build isolada, ordem pinada e validação incremental por combinação |
+| Combinações EET/IWD1/IWD2/NWN incompatíveis | Build isolada, ordem pinada, CR/ADR e aceite por pacote, validação incremental por combinação |
 | Diferença cronológica entre os jogos | Registrar era/validade da área; não assumir que mapa de 1281, 1312 ou 1372 representa automaticamente 1369 DR |
 | Quests/scripts importados por dependência | Classificar e excluir conteúdo narrativo; qualquer exceção requer autorização própria |
 | Licenças e arte de terceiros | Assets protegidos apenas no laboratório local, com direitos e proveniência registrados |
-| Mapa visual sem suporte dinâmico no WMP | POC para WMP e overlay; não declarar capacidade antes de testar |
+| WMP parcialmente suportado no código atual | POC read-only com WMP real; não escrever/alterar WMP antes de mapear campos e obter aprovação específica |
+| Importação externa sem direitos/escopo aprovados | CR/ADR e aceite do mantenedor por projeto/pacote; manter LAB_ONLY/RESTRICTED quando aplicável |
 | Início em localidade não suportada pela build | Exigir ponto de entrada homologado e receipt/capability do host |
 | Multiplayer em localidades distintas | Adiar até POC específica e gate da SPEC-002/ADR-0113 |
 
@@ -81,4 +84,4 @@ Rollback documental: fechar/reverter esta proposta sem alterar o baseline de exe
 
 ## 7. Critério de aprovação
 
-Aprovar esta CR significa aprovar a delimitação e permitir que SPEC-015 e SPEC-016 avancem para revisão formal. **Não significa autorizar instalação cumulativa, importação de assets, alteração do BG2:EE, implementação de viagem ou execução de Codex.**
+Aprovar esta CR significa aprovar a delimitação e permitir que SPEC-015 e SPEC-016 avancem para revisão formal. **Não significa autorizar download, instalação, importação de pacotes externos, escrita/alteração de WMP, modificação do BG2:EE ou implementação de viagem.** Cada pacote externo e cada etapa de instalação exige CR/ADR e aceite explícitos próprios, conforme SPEC-010 §11, SPEC-014, CR-2026-030/032 e ADR-0111.

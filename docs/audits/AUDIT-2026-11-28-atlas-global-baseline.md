@@ -154,7 +154,7 @@ As quatro áreas da Estrela de Waukeen demonstram áreas novas e transições pr
 Contagem estática no branch analisado:
 - 57 arquivos JSON em `knowledge/periods/1369-DR/regions/`;
 - 18 arquivos JSON em `knowledge/periods/1369-DR/places/`;
-- 7 receitas JSON de áreas em `knowledge/areas/` (excluindo cenas e schema);
+- 5 receitas JSON de áreas em `knowledge/areas/` (quatro pavimentos da Estrela de Waukeen e a sala de teste; excluindo cenas, schema e arquivo auxiliar);
 - 4 cenas JSON em `knowledge/areas/scenes/`.
 
 Os registros canônicos de região/localidade já têm IDs estáveis, parent region, resumo, período, fontes e `area_resrefs`. Exemplos:

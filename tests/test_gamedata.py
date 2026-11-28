@@ -238,6 +238,12 @@ class FormatTests(FakeInstall):
         with self.assertRaises(GameDataError):
             parse_wmp(bytes(bad_target))
 
+        unused_range = bytearray(valid)
+        struct.pack_into('<2I', unused_range, area_off + 0x58, 999, 0)
+        parsed, = parse_wmp(bytes(unused_range))
+        self.assertEqual((parsed.areas[0].link_ranges[1].first_index,
+                          parsed.areas[0].link_ranges[1].count), (999, 0))
+
     def test_bad_signatures_and_bounds(self):
         for parser, data in ((parse_key, b'KEY V2  ' + bytes(16)), (parse_tlk_header, b'x' * 18),
                              (parse_biff_header, b'BIF V1.0' + bytes(12)),

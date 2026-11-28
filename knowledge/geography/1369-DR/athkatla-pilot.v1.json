@@ -1,0 +1,260 @@
+{
+  "schema": "infinity-ai.geographic-curation.v1",
+  "year_dr": 1369,
+  "curation_id": "athkatla-pilot",
+  "roles": [
+    {
+      "canonical_id": "region:amn",
+      "role": "REGION",
+      "geographic_parent_id": "region:faerun",
+      "evidence": [
+        {
+          "canonical_id": "region:amn",
+          "source_id": "lands-of-intrigue"
+        }
+      ]
+    },
+    {
+      "canonical_id": "region:athkatla",
+      "role": "LOCALITY",
+      "geographic_parent_id": "region:amn",
+      "evidence": [
+        {
+          "canonical_id": "region:athkatla",
+          "source_id": "bg2-manual"
+        }
+      ]
+    },
+    {
+      "canonical_id": "place:athkatla-gates",
+      "role": "SITE",
+      "geographic_parent_id": "region:athkatla",
+      "evidence": [
+        {
+          "canonical_id": "place:athkatla-gates",
+          "source_id": "volos-guide-to-baldurs-gate-ii"
+        }
+      ]
+    },
+    {
+      "canonical_id": "place:bridge-district",
+      "role": "DISTRICT",
+      "geographic_parent_id": "region:athkatla",
+      "evidence": [
+        {
+          "canonical_id": "place:bridge-district",
+          "source_id": "volos-guide-to-baldurs-gate-ii"
+        }
+      ]
+    },
+    {
+      "canonical_id": "place:docks",
+      "role": "DISTRICT",
+      "geographic_parent_id": "region:athkatla",
+      "evidence": [
+        {
+          "canonical_id": "place:docks",
+          "source_id": "volos-guide-to-baldurs-gate-ii"
+        }
+      ]
+    },
+    {
+      "canonical_id": "place:government-district",
+      "role": "DISTRICT",
+      "geographic_parent_id": "region:athkatla",
+      "evidence": [
+        {
+          "canonical_id": "place:government-district",
+          "source_id": "volos-guide-to-baldurs-gate-ii"
+        }
+      ]
+    },
+    {
+      "canonical_id": "place:graveyard-district",
+      "role": "DISTRICT",
+      "geographic_parent_id": "region:athkatla",
+      "evidence": [
+        {
+          "canonical_id": "place:graveyard-district",
+          "source_id": "volos-guide-to-baldurs-gate-ii"
+        }
+      ]
+    },
+    {
+      "canonical_id": "place:slums",
+      "role": "DISTRICT",
+      "geographic_parent_id": "region:athkatla",
+      "evidence": [
+        {
+          "canonical_id": "place:slums",
+          "source_id": "volos-guide-to-baldurs-gate-ii"
+        }
+      ]
+    },
+    {
+      "canonical_id": "place:temple-district",
+      "role": "DISTRICT",
+      "geographic_parent_id": "region:athkatla",
+      "evidence": [
+        {
+          "canonical_id": "place:temple-district",
+          "source_id": "volos-guide-to-baldurs-gate-ii"
+        }
+      ]
+    },
+    {
+      "canonical_id": "place:waukeens-promenade",
+      "role": "DISTRICT",
+      "geographic_parent_id": "region:athkatla",
+      "evidence": [
+        {
+          "canonical_id": "place:waukeens-promenade",
+          "source_id": "volos-guide-to-baldurs-gate-ii"
+        }
+      ]
+    },
+    {
+      "canonical_id": "place:copper-coronet",
+      "role": "SITE",
+      "geographic_parent_id": "place:slums",
+      "evidence": [
+        {
+          "canonical_id": "place:copper-coronet",
+          "source_id": "volos-guide-to-baldurs-gate-ii"
+        },
+        {
+          "canonical_id": "place:slums",
+          "source_id": "game-data-local"
+        }
+      ]
+    }
+  ],
+  "subareas": [
+    {
+      "id": "subarea:athkatla-gates-exterior",
+      "parent_id": "place:athkatla-gates",
+      "kind": "EXTERIOR",
+      "candidate_resrefs": [
+        "AR0020"
+      ],
+      "evidence": [
+        {
+          "canonical_id": "place:athkatla-gates",
+          "source_id": "volos-guide-to-baldurs-gate-ii"
+        }
+      ]
+    },
+    {
+      "id": "subarea:athkatla-bridge-exterior",
+      "parent_id": "place:bridge-district",
+      "kind": "EXTERIOR",
+      "candidate_resrefs": [
+        "AR0500"
+      ],
+      "evidence": [
+        {
+          "canonical_id": "place:bridge-district",
+          "source_id": "volos-guide-to-baldurs-gate-ii"
+        }
+      ]
+    },
+    {
+      "id": "subarea:athkatla-docks-exterior",
+      "parent_id": "place:docks",
+      "kind": "EXTERIOR",
+      "candidate_resrefs": [
+        "AR0300"
+      ],
+      "evidence": [
+        {
+          "canonical_id": "place:docks",
+          "source_id": "volos-guide-to-baldurs-gate-ii"
+        }
+      ]
+    },
+    {
+      "id": "subarea:athkatla-government-exterior",
+      "parent_id": "place:government-district",
+      "kind": "EXTERIOR",
+      "candidate_resrefs": [
+        "AR1000"
+      ],
+      "evidence": [
+        {
+          "canonical_id": "place:government-district",
+          "source_id": "volos-guide-to-baldurs-gate-ii"
+        }
+      ]
+    },
+    {
+      "id": "subarea:athkatla-graveyard-exterior",
+      "parent_id": "place:graveyard-district",
+      "kind": "EXTERIOR",
+      "candidate_resrefs": [
+        "AR0800"
+      ],
+      "evidence": [
+        {
+          "canonical_id": "place:graveyard-district",
+          "source_id": "volos-guide-to-baldurs-gate-ii"
+        }
+      ]
+    },
+    {
+      "id": "subarea:athkatla-slums-exterior",
+      "parent_id": "place:slums",
+      "kind": "EXTERIOR",
+      "candidate_resrefs": [
+        "AR0400"
+      ],
+      "evidence": [
+        {
+          "canonical_id": "place:slums",
+          "source_id": "volos-guide-to-baldurs-gate-ii"
+        }
+      ]
+    },
+    {
+      "id": "subarea:athkatla-temple-exterior",
+      "parent_id": "place:temple-district",
+      "kind": "EXTERIOR",
+      "candidate_resrefs": [
+        "AR0900"
+      ],
+      "evidence": [
+        {
+          "canonical_id": "place:temple-district",
+          "source_id": "volos-guide-to-baldurs-gate-ii"
+        }
+      ]
+    },
+    {
+      "id": "subarea:athkatla-waukeen-exterior",
+      "parent_id": "place:waukeens-promenade",
+      "kind": "EXTERIOR",
+      "candidate_resrefs": [
+        "AR0700"
+      ],
+      "evidence": [
+        {
+          "canonical_id": "place:waukeens-promenade",
+          "source_id": "volos-guide-to-baldurs-gate-ii"
+        }
+      ]
+    },
+    {
+      "id": "subarea:athkatla-copper-coronet-interior",
+      "parent_id": "place:copper-coronet",
+      "kind": "INTERIOR",
+      "candidate_resrefs": [
+        "AR0406"
+      ],
+      "evidence": [
+        {
+          "canonical_id": "place:copper-coronet",
+          "source_id": "volos-guide-to-baldurs-gate-ii"
+        }
+      ]
+    }
+  ]
+}

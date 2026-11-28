@@ -182,7 +182,8 @@ def build_registry(pack: CanonPack, inventory: dict, worldmaps: dict) -> dict:
 
 def write_registry(report: dict, output: Path, *, repo_root: Path = ROOT) -> Path:
     """Persist private derived metadata outside the repository, never overwrite inputs."""
-    _require(report.get('schema') == SCHEMA, 'invalid registry schema')
+    _require(report.get('schema') in (SCHEMA, 'infinity-ai.geographic-registry.v2'),
+             'invalid registry schema')
     target, repo = output.resolve(), repo_root.resolve()
     _require(target != repo and repo not in target.parents, 'refusing output inside repository')
     _require(target.name.startswith('atlas-registry.') and target.suffix == '.json',

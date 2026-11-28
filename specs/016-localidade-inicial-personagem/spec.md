@@ -1,9 +1,9 @@
 # SPEC-016 — Escolha da Localidade Inicial do Personagem
 
-**Versão:** 0.1 — proposta para revisão.  
+**Versão:** 0.1 — aprovada como especificação.  
 **Data:** 2026-11-28.  
-**Status:** PROPOSTA; dependente da SPEC-015 e de POCs de posicionamento no motor.  
-**Rastreabilidade:** CR-2026-038; ADR-0153 (proposta); SPEC-002, SPEC-003, SPEC-005, SPEC-010, SPEC-015; ADR-0111 e ADR-0113; CR-2026-004 e CR-2026-012.
+**Status:** APROVADA como especificação; implementação dependente da SPEC-015 e de POCs de posicionamento no motor.  
+**Rastreabilidade:** CR-2026-038; ADR-0153 (aprovada); SPEC-002, SPEC-003, SPEC-005, SPEC-010, SPEC-015; ADR-0111 e ADR-0113; CR-2026-004 e CR-2026-012.
 
 ## 1. Objetivo
 

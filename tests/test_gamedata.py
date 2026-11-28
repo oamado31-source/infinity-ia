@@ -15,8 +15,9 @@ from infinity_ai.gamedata.formats import (  # noqa: E402
     parse_cre_identity, parse_key, parse_tlk_header, parse_wmp,
 )
 from infinity_ai.gamedata.inventory import (  # noqa: E402
-    INVENTORY_SCHEMA, RESIDENTS_SCHEMA, build_inventory, build_residents, load_local_names,
-    load_local_residents, write_inventory,
+    INVENTORY_SCHEMA, RESIDENTS_SCHEMA, WORLD_MAPS_SCHEMA, build_inventory, build_residents,
+    build_worldmap_report, load_local_names, load_local_residents, write_inventory,
+    write_worldmap_report,
 )
 from infinity_ai.gamedata.source import FileSystemSource, GameDataError  # noqa: E402
 
@@ -277,6 +278,45 @@ class InventoryTests(FakeInstall):
             build_wmp([(0, 2, [('AR0602', 2, NO_STRREF)])]))
         names = self.inventory().names()
         self.assertEqual(names, {'AR0602': 'Mapa do mundo'})
+
+    def test_worldmap_report_contains_only_derived_metadata(self):
+        fingerprint = 'sha256:' + 'ab' * 32
+        report = build_worldmap_report(self.source, language='pt_BR',
+                                       build_fingerprint=fingerprint,
+                                       now='2026-11-28T00:00:00Z')
+        self.assertEqual(report['schema'], WORLD_MAPS_SCHEMA)
+        self.assertEqual(report['build_fingerprint'], fingerprint)
+        self.assertEqual(report['summary'], {
+            'resource_count': 1, 'parsed_resource_count': 1,
+            'map_count': 1, 'area_count': 2, 'link_count': 0,
+        })
+        resource, = report['resources']
+        self.assertEqual((resource['resource_resref'], resource['status']),
+                         ('WORLDMAP', 'PARSED'))
+        self.assertEqual(resource['source_kind'], 'KEY_BIF')
+        self.assertEqual(resource['source_path'], 'data/AREAS.bif')
+        self.assertEqual(len(resource['sha256']), 64)
+        worldmap, = resource['maps']
+        self.assertEqual((worldmap['number'], worldmap['name']), (0, 'Mapa do mundo'))
+        areas = {area['resref']: area for area in worldmap['areas']}
+        self.assertEqual(areas['AR0300']['caption'], 'Docas')
+        self.assertEqual(areas['AR0700']['tooltip'], 'Passeio')
+        self.assertFalse(report['source']['binary_assets_copied'])
+        self.assertTrue(report['source']['read_only'])
+
+        base = Path(self.tmp.name) / 'local-worldmaps'
+        path = write_worldmap_report(report, base)
+        saved = json.loads(path.read_text(encoding='utf-8'))
+        self.assertEqual(saved['schema'], WORLD_MAPS_SCHEMA)
+        self.assertIn('worldmaps.pt_BR.json', str(path))
+        self.assertFalse(ROOT in path.parents)
+
+    def test_worldmap_report_refuses_repository_output(self):
+        report = build_worldmap_report(
+            self.source, language='pt_BR', build_fingerprint='sha256:' + 'ab' * 32)
+        with self.assertRaises(GameDataError):
+            write_worldmap_report(report, ROOT / 'knowledge' / 'tmp-worldmaps')
+        self.assertFalse((ROOT / 'knowledge' / 'tmp-worldmaps').exists())
 
     def test_write_outside_repo_and_load_by_fingerprint(self):
         inv = self.inventory()

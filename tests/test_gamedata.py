@@ -69,11 +69,52 @@ def build_wmp(maps):
         out_maps += bytes(m)
         for resref, caption, tooltip in areas:
             a = bytearray(0xF0)
-            a[0:8] = resref.encode('latin-1').ljust(8, b'\0')
+            a[0:8] = resref.encode('latin-1').ljust(8, b'\\0')
             struct.pack_into('<2I', a, 0x40, caption, tooltip)
             out_areas += bytes(a)
     return b'WMAPV1.0' + struct.pack('<2I', len(maps), 16) + out_maps + out_areas
 
+
+def build_wmp_full():
+    """One map, two areas and one directed link, with all named WMP fields populated."""
+    map_off = 16
+    area_off = map_off + 0xB8
+    links_off = area_off + 2 * 0xF0
+
+    worldmap = bytearray(0xB8)
+    worldmap[0:8] = b'WORLDMAP'
+    struct.pack_into('<10I', worldmap, 0x08,
+                     1024, 768, 2, 77, 320, 240, 2, area_off, links_off, 1)
+    worldmap[0x30:0x38] = b'MAPICONS'
+    struct.pack_into('<I', worldmap, 0x38, 0x03)
+
+    area_a = bytearray(0xF0)
+    area_a[0:8] = b'AR0001'
+    area_a[0x08:0x10] = b'AR0001'
+    area_a[0x10:0x10 + len(b'First Area')] = b'First Area'
+    struct.pack_into('<6I', area_a, 0x30, 0x0F, 4, 123, 234, 101, 102)
+    area_a[0x48:0x50] = b'LOADMOS'
+    struct.pack_into('<2I', area_a, 0x50, 0, 1)  # north: link 0
+    struct.pack_into('<2I', area_a, 0x58, 0, 0)  # west
+    struct.pack_into('<2I', area_a, 0x60, 0, 0)  # south
+    struct.pack_into('<2I', area_a, 0x68, 0, 0)  # east
+
+    area_b = bytearray(0xF0)
+    area_b[0:8] = b'AR0002'
+    area_b[0x08:0x10] = b'AR0002'
+    area_b[0x10:0x10 + len(b'Second Area')] = b'Second Area'
+    struct.pack_into('<6I', area_b, 0x30, 0x05, 7, 456, 567, NO_STRREF, 202)
+
+    link = bytearray(0xD8)
+    struct.pack_into('<I', link, 0x00, 1)
+    link[0x04:0x04 + len(b'FromNorth')] = b'FromNorth'
+    struct.pack_into('<2I', link, 0x24, 9, 0x02)
+    for i, resref in enumerate((b'RENC001', b'RENC002', b'RENC003', b'RENC004', b'RENC005')):
+        link[0x2C + 8 * i:0x34 + 8 * i] = resref
+    struct.pack_into('<I', link, 0x54, 35)
+
+    return (b'WMAPV1.0' + struct.pack('<2I', 1, map_off) + bytes(worldmap)
+            + bytes(area_a) + bytes(area_b) + bytes(link))
 
 def build_cre(name_strref, script, ea=128, general=1, race=0, klass=0, gender=0, alignment=0,
               wisdom=0, intelligence=0, charisma=0, morale=0, morale_break=0):
@@ -146,6 +187,54 @@ class FormatTests(FakeInstall):
         maps = parse_wmp(build_wmp([(2, NO_STRREF, [('AR0300', 5, 6)])]))
         self.assertEqual((maps[0].number, maps[0].name_strref), (2, None))
         self.assertEqual((maps[0].areas[0].resref, maps[0].areas[0].caption_strref), ('AR0300', 5))
+        self.assertEqual(maps[0].links, ())
+
+    def test_wmp_full_metadata(self):
+        worldmap, = parse_wmp(build_wmp_full())
+        self.assertEqual((worldmap.number, worldmap.name_strref), (2, 77))
+        self.assertEqual((worldmap.background_mos_resref, worldmap.width, worldmap.height),
+                         ('WORLDMAP', 1024, 768))
+        self.assertEqual((worldmap.start_center_x, worldmap.start_center_y), (320, 240))
+        self.assertEqual((worldmap.map_icons_bam_resref, worldmap.flags), ('MAPICONS', 3))
+
+        first, second = worldmap.areas
+        self.assertEqual((first.resref, first.short_name_resref, first.long_name),
+                         ('AR0001', 'AR0001', 'First Area'))
+        self.assertEqual((first.flags, first.icon_index, first.x, first.y), (0x0F, 4, 123, 234))
+        self.assertEqual((first.caption_strref, first.tooltip_strref), (101, 102))
+        self.assertEqual(first.loading_screen_resref, 'LOADMOS')
+        self.assertEqual(first.link_ranges[0].direction, 'north')
+        self.assertEqual((first.link_ranges[0].first_index, first.link_ranges[0].count), (0, 1))
+        self.assertEqual((second.resref, second.caption_strref, second.tooltip_strref),
+                         ('AR0002', None, 202))
+
+        link, = worldmap.links
+        self.assertEqual((link.target_area_index, link.target_entrance), (1, 'FromNorth'))
+        self.assertEqual((link.travel_time_quarters, link.default_entrance), (9, 2))
+        self.assertEqual(link.random_encounter_resrefs,
+                         ('RENC001', 'RENC002', 'RENC003', 'RENC004', 'RENC005'))
+        self.assertEqual(link.random_encounter_probability, 35)
+
+    def test_wmp_rejects_invalid_link_tables_and_references(self):
+        valid = bytearray(build_wmp_full())
+        map_off = 16
+        area_off = map_off + 0xB8
+        links_off = area_off + 2 * 0xF0
+
+        bad_link_table = bytearray(valid)
+        struct.pack_into('<I', bad_link_table, map_off + 0x28, len(bad_link_table) + 1)
+        with self.assertRaises(GameDataError):
+            parse_wmp(bytes(bad_link_table))
+
+        bad_area_range = bytearray(valid)
+        struct.pack_into('<2I', bad_area_range, area_off + 0x50, 1, 1)
+        with self.assertRaises(GameDataError):
+            parse_wmp(bytes(bad_area_range))
+
+        bad_target = bytearray(valid)
+        struct.pack_into('<I', bad_target, links_off, 2)
+        with self.assertRaises(GameDataError):
+            parse_wmp(bytes(bad_target))
 
     def test_bad_signatures_and_bounds(self):
         for parser, data in ((parse_key, b'KEY V2  ' + bytes(16)), (parse_tlk_header, b'x' * 18),

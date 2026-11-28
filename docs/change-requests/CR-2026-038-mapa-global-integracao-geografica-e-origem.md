@@ -34,7 +34,6 @@ Criar duas features sequenciais:
 ### Fase 1 — SPEC-015: Atlas global e integração geográfica map-only
 
 - Um mapa global de Faerûn.
-- Registro geográfico que consome identificadores e evidências da SPEC-010, SPEC-012 e do pacote canônico, sem duplicar esses catálogos.
 - Registro geográfico que consome os IDs e evidências existentes, sem duplicar SPEC-010/SPEC-012.
 - Primeiro vertical slice sobre os recursos já presentes na build BG2:EE; leitura do WMP real em modo read-only e POC da camada visual.
 - Estados de desenvolvimento: planejada/cinza, parcial, ativa, restrita ou desconhecida, derivados das evidências da SPEC-010.

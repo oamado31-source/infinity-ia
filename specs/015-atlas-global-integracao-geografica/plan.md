@@ -1,6 +1,6 @@
 # Plano — SPEC-015 Atlas Global de Faerûn
 
-**Status:** escopo P0 aprovado pelo mantenedor em 2026-11-28; P1 concluída; P2.1 validada em worktree limpa e merged; P2.2 com execução real e CI do código aprovadas; revisão pendente.  
+**Status:** escopo P0 aprovado pelo mantenedor em 2026-11-28; P1 concluída; P2.1 validada em worktree limpa e merged; P2.2 concluída e merged no PR #87; P2.3a: coleta real e CI do código aprovadas; revisão/merge pendentes.  
 **Baseline main:** `40e1495a560c1ea2cb42b1e7cfc1528e19ea63b6` (merge do PR #84).  
 **Branch P1:** `feat/spec-015-wmp-readonly-p1`, criada a partir do merge aprovado do PR #84.  
 **Primeiro alvo:** BG2:EE em laboratório isolado; single-player. Nenhuma build cumulativa é presumida.
@@ -41,6 +41,10 @@ Próximo incremento P2.2: contrato de subáreas com IDs estáveis independentes 
 **P2.2:** CR-2026-039, hierarquia v2 opcional, manifesto Athkatla com 11 papéis e 9 subáreas candidatas; sem bindings ou áreas homologadas. CI e execução local aprovadas. Ver docs/gamedata/geographic-hierarchy-p2-2.md.
 
 Evidência local fornecida pelo mantenedor em 2026-11-28: execução do CLI com manifesto Athkatla na worktree exclusiva do Atlas. Resultado: 75 nós canônicos, 429 candidatos, 45 observações WMP, 14 candidatos com referências canônicas, 11 nós curados, 9 subáreas declaradas, 9 referências de subárea e 9 candidatas listadas; zero IDs canônicos não resolvidos, zero referências canônicas não observadas e zero subáreas homologadas. Revisão: `sha256:fbb95500e5a02a51a1b55ccbf9ebf9e172ad749b0ba5ab6fa27c734d9c429c4e`. Relatório gravado localmente. CI do head `8a4bd30be60a363de08fc7096e112a96da2da98f` aprovada (run 46193456470). A saída confirma os totais esperados e a execução real; não inclui inspeção independente do JSON, nova prova de determinismo na build real ou inspeção dos AREs no motor. Curadoria do piloto e merge sujeitos à aprovação do mantenedor.
+
+**P2.3a — CR-2026-040:** auditoria read-only dos AREs por build (origem KEY/BIF/override, leitura, hash, campos selecionados, WED referenciado, entradas e regiões estáticas de viagem). CI e coleta real aprovadas. P2.3b tratará as dependências visuais/ambientais e bindings com evidência, sem inferir disponibilidade. Ver docs/gamedata/area-resource-audit-p2-3.md.
+
+Evidência de terminal do mantenedor (2026-11-28, worktree Atlas no head d967872): auditoria real concluída com 429/429 candidatos lidos e com SHA-256 calculado, 429 SELECTED_FIELDS_PARSED, 423 KEY_BIF, 6 OVERRIDE, 0 NONE e 763 regiões estáticas de viagem. Zero homologações, conforme escopo. Revisão do relatório: `sha256:18f2064965039de322c55f88bab976bbdc543abc1e73cb5df4ef309e3fc353af`. O CLI concluiu os controles de fingerprint do manifesto antes/depois e gravou relatório local fora do Git. CI do head de código `d967872e295ddd9f041819baa419befded1f2504` aprovada (run 46194338164). Evidência agregada fornecida pelo mantenedor; o JSON integral, os hashes individuais, a semântica de cada região e os destinos/entradas não foram auditados independentemente nesta etapa. Não se infere que os seis overrides sejam seis áreas novas, nem que as 763 regiões sejam rotas distintas ou utilizáveis. Dependências, scripts, bindings e gameplay permanecem pendentes.
 
 ## 3. POCs obrigatórias
 

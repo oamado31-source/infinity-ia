@@ -16,6 +16,7 @@ from area_compositor_diagnostics import (  # noqa: E402
     FMT_DXT5,
     NO_PAGE,
     PVR3,
+    inspect_area,
     parse_tis,
     parse_wed,
     pvrz_resref,
@@ -54,6 +55,31 @@ def make_tis() -> bytes:
     )
 
 
+def make_palette_tis() -> bytes:
+    tile_count = 2
+    dimension = 64
+    tile_size = 1024 + dimension * dimension
+    records = bytearray(tile_count * tile_size)
+    # First tile is fully transparent; second tile has ten transparent pixels.
+    first_pixels = 1024
+    second_pixels = tile_size + 1024
+    records[first_pixels:first_pixels + dimension * dimension] = bytes(dimension * dimension)
+    records[second_pixels:second_pixels + dimension * dimension] = bytes([1]) * (dimension * dimension)
+    records[second_pixels:second_pixels + 10] = bytes(10)
+    return (
+        b"TIS V1  "
+        + struct.pack("<IIII", tile_count, tile_size, 0x18, dimension)
+        + bytes(records)
+    )
+
+
+def make_are() -> bytes:
+    data = bytearray(0x11C)
+    data[:8] = b"AREAV1.0"
+    data[8:16] = b"AR2903\\0\\0"
+    return bytes(data)
+
+
 def make_pvrz(pixel_format: int, body: bytes, width: int = 4, height: int = 4) -> bytes:
     header = struct.pack(
         "<IIQIIIIIIIII",
@@ -86,12 +112,45 @@ class WedDiagnosticsTests(unittest.TestCase):
 
 
 class TisDiagnosticsTests(unittest.TestCase):
-    def test_reports_pages_and_no_page_tiles(self):
+    def test_reports_pvrz_pages_and_no_page_tiles(self):
         report = parse_tis(make_tis())
+        self.assertEqual(report["storage_format"], "pvrz")
         self.assertEqual(report["tile_count"], 2)
         self.assertEqual(report["page_count"], 1)
         self.assertEqual(report["page_histogram"], {"0": 1})
         self.assertEqual(report["no_page_tiles"], 1)
+
+    def test_reads_palette_based_tiles_and_transparent_index_zero(self):
+        report = parse_tis(make_palette_tis())
+        self.assertEqual(report["storage_format"], "palette")
+        self.assertEqual(report["tile_size"], 5120)
+        self.assertEqual(report["tile_dimension"], 64)
+        self.assertEqual(report["palette_format"], "BGRA")
+        self.assertEqual(report["transparent_palette_index"], 0)
+        self.assertEqual(report["transparent_index_pixel_count"], 4096 + 10)
+        self.assertEqual(report["tiles_with_transparency"], 2)
+        self.assertEqual(report["page_indices"], [])
+
+    def test_palette_tis_does_not_attempt_to_fetch_pvrz_pages(self):
+        calls = []
+
+        def fetch(resref: str, extension: str):
+            calls.append((resref, extension))
+            if extension == "are":
+                return make_are()
+            if extension == "wed":
+                return make_wed()
+            if extension == "tis":
+                return make_palette_tis()
+            raise AssertionError(f"Unexpected resource fetch: {resref}.{extension}")
+
+        report = inspect_area("AR2903", fetch)
+        overlay = report["overlays"][0]
+        self.assertEqual(overlay["tis_status"], "loaded")
+        self.assertEqual(overlay["tis"]["storage_format"], "palette")
+        self.assertEqual(overlay["pvrz_status"], "not_applicable_palette_based_tis")
+        self.assertEqual(overlay["pvrz_pages"], [])
+        self.assertFalse(any(extension == "pvrz" for _resref, extension in calls))
 
 
 class PvrzDiagnosticsTests(unittest.TestCase):

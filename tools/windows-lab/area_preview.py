@@ -4,6 +4,7 @@
 
   python tools/windows-lab/area_preview.py AR0310                 # the picture
   python tools/windows-lab/area_preview.py AR0310 --map           # + impassable cells and walls
+  python tools/windows-lab/area_preview.py AR0310 --frame 3       # inspect animation frame 3
   python tools/windows-lab/area_preview.py AR0310 --roundtrip     # rewrite it with our writers
 
 The picture of a game area is game data: the PNG goes to ~/.infinity-ai/previews, never to the
@@ -39,8 +40,8 @@ def psnr(a: bytes, b: bytes) -> float:
     return 99.0 if err == 0 else 10 * math.log10(255 * 255 / err)
 
 
-def roundtrip(area: str, fetch) -> bool:
-    w, h, game_rgb = render_area(area, fetch)
+def roundtrip(area: str, fetch, animation_frame: int = 0) -> bool:
+    w, h, game_rgb = render_area(area, fetch, animation_frame=animation_frame)
     wed = read_wed(fetch(area, 'wed'))
     w_tiles, h_tiles, _tis = wed.overlays[0]
     tis, pages = build_tis('IA9999', game_rgb, w_tiles, h_tiles)
@@ -63,6 +64,8 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('areas', nargs='+')
     ap.add_argument('--map', action='store_true')
+    ap.add_argument('--frame', type=int, default=0,
+                    help='zero-based WED animation frame for visual inspection (default: 0)')
     ap.add_argument('--roundtrip', action='store_true')
     ap.add_argument('--game-root', default=r'C:\InfinityLab\BG2EE-P1')
     args = ap.parse_args()
@@ -75,11 +78,14 @@ def main() -> int:
     ok = True
     for area in (a.upper() for a in args.areas):
         if args.roundtrip:
-            ok &= roundtrip(area, fetch)
+            ok &= roundtrip(area, fetch, args.frame)
             continue
-        w, h, rgb = render_area(area, fetch, search=args.map, walls=args.map)
+        w, h, rgb = render_area(area, fetch, search=args.map, walls=args.map,
+                                animation_frame=args.frame)
         OUT.mkdir(parents=True, exist_ok=True)
-        out = OUT / f'{area}{"-mapa" if args.map else ""}.png'
+        frame_suffix = f'-frame-{args.frame:02d}' if args.frame else ''
+        map_suffix = '-mapa' if args.map else ''
+        out = OUT / f'{area}{frame_suffix}{map_suffix}.png'
         out.write_bytes(write_png(rgb, w, h))
         print(f'{area}: {w}x{h} -> {out}')
     return 0 if ok else 1

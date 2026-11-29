@@ -76,7 +76,7 @@ def make_palette_tis() -> bytes:
 def make_are() -> bytes:
     data = bytearray(0x11C)
     data[:8] = b"AREAV1.0"
-    data[8:16] = b"AR2903\\0\\0"
+    data[8:16] = bytes.fromhex("4152323930330000")
     return bytes(data)
 
 

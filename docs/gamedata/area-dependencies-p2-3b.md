@@ -44,3 +44,12 @@ Evidência de terminal do mantenedor a partir dos relatórios locais já coletad
 - Próximo diagnóstico: comparar o índice máximo por overlay WED com tile_count de cada TIS e examinar os campos script_resref/flags_raw das duas regiões. Se necessário, reexaminar bytes WED/TIS apenas dos recursos afetados. Não corrigir nem ocultar alertas sem evidência. Referência de estrutura: https://gibberlings3.github.io/iesdp/file_formats/ie_formats/wed_v1.3.htm.
 
 CI do head documental 5793a5a aprovada; P2.3b permanece aberta, sem merge e sem promoção. Não houve acesso direto aos relatórios integrais nem alteração da instalação nesta etapa.
+
+## Diagnóstico complementar — 2026-11-29
+
+Saída local do mantenedor: WED AR0510 overlay 0 (32 x 22 células), TIS AR0510 em KEY/BIF, 704 tiles de 12 bytes, índice máximo 715; overlays 1–4 vazios. Limite válido 703. O parser atual combina índices primários e alternativos; o máximo não permite determinar quantas células ou índices são afetados. Releitura dirigida do WED/TIS com verificação dos hashes anteriores e separação de índices primários, secundários e células de portas é necessária. Não alterar arquivos nem mascarar inconsistência.
+AR0603 região 19: area_script AR0603, region_script TELE0700, flags 0; dependência explícita de script, sem destino estático. Nome não prova destino.
+AR2900 região 5: area_script AR2900, sem region_script, flags 0x804 (bits 2 e 11, Party Required/Door closed conforme IESDP ARE V1.0), destino AR2906 ausente no inventário; indisponível no Atlas. Não inferir estado runtime.
+AR0600 é o único candidato sem reciprocidade, âncora AR0700; IESDP identifica Circus Tent (phased) e Waukeen's Promenade, respectivamente. Candidato a variante de estado, não ligação homologada. Manter REVIEW_ONLY.
+Referências: https://gibberlings3.github.io/iesdp/file_formats/ie_formats/wed_v1.3.htm ; https://argent77.github.io/iesdp/file_formats/ie_formats/are_v1.htm ; https://gibberlings3.github.io/iesdp/appendices/area_lists/bg2aref.htm .
+CI de 39d8f367 aprovada. Gate P2.3b ainda aberto. Evidência agregada não implica inspeção dos bytes ou scripts; PVRZ e mapas auxiliares ainda não validados integralmente.

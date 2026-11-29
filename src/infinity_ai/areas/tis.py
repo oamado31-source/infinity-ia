@@ -27,9 +27,11 @@ NO_PAGE = 0xFFFFFFFF
 
 def page_name(tis_name: str, page: int) -> str:
     tis_name = tis_name.upper()
-    if len(tis_name) < 5 or not 0 <= page <= 99:
+    area_code = tis_name[2:]
+    if (len(area_code) not in (4, 5) or (len(area_code) == 5 and not area_code.endswith('N'))
+            or not 0 <= page <= 99):
         raise AreaError('PAGE_NAME', f'{tis_name} page {page}')
-    return f'{tis_name[0]}{tis_name[-4:]}{page:02d}'
+    return f'{tis_name[0]}{area_code}{page:02d}'
 
 
 def _pow2(n: int) -> int:

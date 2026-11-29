@@ -1,6 +1,6 @@
 # Plano — SPEC-015 Atlas Global de Faerûn
 
-**Status:** escopo P0 aprovado pelo mantenedor em 2026-11-28; P1 concluída; P2.1 validada em worktree limpa e merged; P2.2 concluída e merged no PR #87; P2.3a: coleta real e CI do código aprovadas; revisão/merge pendentes.  
+**Status:** escopo P0 aprovado pelo mantenedor em 2026-11-28; P1 concluída; P2.1 validada em worktree limpa e merged; P2.2 concluída e merged no PR #87; P2.3a concluída e merged no PR #88; P2.3b em validação.  
 **Baseline main:** `40e1495a560c1ea2cb42b1e7cfc1528e19ea63b6` (merge do PR #84).  
 **Branch P1:** `feat/spec-015-wmp-readonly-p1`, criada a partir do merge aprovado do PR #84.  
 **Primeiro alvo:** BG2:EE em laboratório isolado; single-player. Nenhuma build cumulativa é presumida.
@@ -45,6 +45,8 @@ Evidência local fornecida pelo mantenedor em 2026-11-28: execução do CLI com 
 **P2.3a — CR-2026-040:** auditoria read-only dos AREs por build (origem KEY/BIF/override, leitura, hash, campos selecionados, WED referenciado, entradas e regiões estáticas de viagem). CI e coleta real aprovadas. P2.3b tratará as dependências visuais/ambientais e bindings com evidência, sem inferir disponibilidade. Ver docs/gamedata/area-resource-audit-p2-3.md.
 
 Evidência de terminal do mantenedor (2026-11-28, worktree Atlas no head d967872): auditoria real concluída com 429/429 candidatos lidos e com SHA-256 calculado, 429 SELECTED_FIELDS_PARSED, 423 KEY_BIF, 6 OVERRIDE, 0 NONE e 763 regiões estáticas de viagem. Zero homologações, conforme escopo. Revisão do relatório: `sha256:18f2064965039de322c55f88bab976bbdc543abc1e73cb5df4ef309e3fc353af`. O CLI concluiu os controles de fingerprint do manifesto antes/depois e gravou relatório local fora do Git. CI do head de código `d967872e295ddd9f041819baa419befded1f2504` aprovada (run 46194338164). Evidência agregada fornecida pelo mantenedor; o JSON integral, os hashes individuais, a semântica de cada região e os destinos/entradas não foram auditados independentemente nesta etapa. Não se infere que os seis overrides sejam seis áreas novas, nem que as 763 regiões sejam rotas distintas ou utilizáveis. Dependências, scripts, bindings e gameplay permanecem pendentes.
+
+**P2.3b — CR-2026-041:** primeiro passe de dependências WED/TIS, referências PVRZ e candidatos BMP/MOS/BCS no catálogo, pares estáticos e sugestões de adjacência, vínculos candidatos das subáreas curadas. Sem promoção. CI/coleta real pendentes; inspeção completa de páginas, mapas auxiliares e curadoria de novas associações continuam abertas. Ver docs/gamedata/area-dependencies-p2-3b.md.
 
 ## 3. POCs obrigatórias
 

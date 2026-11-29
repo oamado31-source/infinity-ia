@@ -34,6 +34,8 @@ def parse_wed_dependencies(data: bytes) -> dict:
             '<HH8sHHII', data, start+i*24)
         ref = _resref(raw)
         cells = w*h
+        if i == 0 and (not cells or not ref):
+            raise GameDataError('missing base overlay')
         if cells > 1000000:
             raise GameDataError('implausible overlay size')
         if cells:

@@ -55,6 +55,15 @@ def make_tis() -> bytes:
     )
 
 
+def make_area_tis() -> bytes:
+    entries = [(0, 0, 0), (NO_PAGE, 0, 0)] + [(0, 0, 0)] * 8
+    return (
+        b"TIS V1  "
+        + struct.pack("<IIII", len(entries), 12, 0x18, 64)
+        + b"".join(struct.pack("<III", *entry) for entry in entries)
+    )
+
+
 def make_palette_tis() -> bytes:
     tile_count = 2
     dimension = 64
@@ -109,6 +118,11 @@ class WedDiagnosticsTests(unittest.TestCase):
         self.assertEqual(animated["overlay_flags"], 4)
         self.assertEqual(animated["animation_speed_raw"], 15)
         self.assertEqual(overlay["overlay_flag_bit_counts"], {"2": 1})
+        self.assertEqual(overlay["overlay_flag_cells"], {"2": [0]})
+        self.assertEqual(overlay["secondary_tile_cells"], 1)
+        self.assertEqual(overlay["secondary_indices_min"], 9)
+        self.assertEqual(overlay["secondary_indices_max"], 9)
+        self.assertEqual(overlay["secondary_indices_unique_count"], 1)
 
 
 class TisDiagnosticsTests(unittest.TestCase):
@@ -119,6 +133,7 @@ class TisDiagnosticsTests(unittest.TestCase):
         self.assertEqual(report["page_count"], 1)
         self.assertEqual(report["page_histogram"], {"0": 1})
         self.assertEqual(report["no_page_tiles"], 1)
+        self.assertEqual(report["no_page_tile_indices"], [1])
 
     def test_reads_palette_based_tiles_and_transparent_index_zero(self):
         report = parse_tis(make_palette_tis())
@@ -130,6 +145,32 @@ class TisDiagnosticsTests(unittest.TestCase):
         self.assertEqual(report["transparent_index_pixel_count"], 4096 + 10)
         self.assertEqual(report["tiles_with_transparency"], 2)
         self.assertEqual(report["page_indices"], [])
+
+    def test_maps_no_page_tiles_to_primary_cells_and_reports_secondary_usage(self):
+        def fetch(resref: str, extension: str):
+            if extension == "are":
+                return make_are()
+            if extension == "wed":
+                return make_wed()
+            if extension == "tis":
+                return make_area_tis()
+            if extension == "pvrz":
+                return make_pvrz(FMT_DXT1, struct.pack("<HHI", 0, 1, 0xFFFFFFFF))
+            raise AssertionError(f"Unexpected resource fetch: {resref}.{extension}")
+
+        report = inspect_area("AR2903", fetch)
+        overlay = report["overlays"][0]
+        usage = overlay["tis_usage"]
+        self.assertEqual(usage["primary_reference_count"], 4)
+        self.assertEqual(usage["primary_unique_tile_count"], 4)
+        self.assertEqual(usage["secondary_reference_count"], 1)
+        self.assertEqual(usage["secondary_index_min"], 9)
+        self.assertEqual(usage["secondary_index_max"], 9)
+        self.assertEqual(usage["primary_no_page_cell_count"], 1)
+        self.assertEqual(usage["primary_no_page_cells"], [{
+            "cell": 0, "x": 0, "y": 0, "tile_indices": [1],
+        }])
+        self.assertEqual(usage["secondary_no_page_cell_count"], 0)
 
     def test_palette_tis_does_not_attempt_to_fetch_pvrz_pages(self):
         calls = []

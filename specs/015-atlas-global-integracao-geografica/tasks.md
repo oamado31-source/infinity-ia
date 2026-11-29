@@ -1,6 +1,6 @@
 # Tarefas — SPEC-015 Atlas Global de Faerûn
 
-**Status:** P2.3a merged no PR #88; P2.3b primeiro passe implementado em branch, CI/coleta real pendentes.
+**Status:** P2.3a merged no PR #88; P2.3b primeiro passe executado e CI do código aprovada; diagnóstico e revisão integral pendentes.
 
 ## Governança e auditoria
 
@@ -46,7 +46,8 @@
 - [x] P2.3a: validar CI, executar coleta real e reconciliar os 429 candidatos (429 lidos e interpretados nos campos selecionados; 423 KEY/BIF, 6 override, 763 regiões estáticas de viagem; evidência agregada de terminal).
 - [x] P2.3a: revisão e merge do PR #88 após CI final aprovada; inspeção detalhada das conexões permanece pendente.
 - [x] P2.3b: implementar leitura WED/TIS selecionada, referências PVRZ/BMP/MOS/BCS catalogadas, grafo estático e vínculos candidatos das subáreas curadas, sem promoção.
-- [ ] P2.3b: CI e coleta real; revisar contagens, faltas, inconsistências e sugestões de associação.
+- [x] P2.3b: CI e primeira coleta real (375 WED, 390 TIS, 2.365 nomes PVRZ catalogados, 427/429 referências visuais observadas, 649 pares direcionados, nove vínculos candidatos, 93 sugestões, zero homologações).
+- [ ] P2.3b: diagnosticar as duas exceções visuais e as duas entradas UNKNOWN; revisar sugestões, causas e eventuais correções antes de fechar o gate.
 - [ ] P2.3b: validar páginas PVRZ, mapas auxiliares, dependências ambientais e curar novas associações com evidência SPEC-010/012 antes de fechar o gate.
 
 ## Mapa e navegação

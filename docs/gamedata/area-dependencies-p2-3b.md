@@ -29,3 +29,7 @@ Espera-se 429 áreas e nove vínculos candidatos, nenhum homologado. As contagen
 ## Gates restantes
 
 Revisar dados reais, páginas PVRZ e mapas auxiliares, variantes e scripts conforme necessário; curadoria explícita de novas associações, inclusive dependências SPEC-010/012. A P2.3 não declara áreas jogáveis. P4 requer prova no motor.
+
+## Evidência real do primeiro passe
+
+Evidência de terminal do mantenedor (2026-11-29, worktree Atlas no head 6023ac6): 429 áreas, 375/375 WED e 390/390 TIS interpretados nos campos selecionados; 2.365/2.365 nomes candidatos PVRZ listados no catálogo, 427 áreas REFERENCES_OBSERVED (duas restantes exigem inspeção), 649 pares direcionados distintos de transições estáticas, 761 entradas MATCH e duas UNKNOWN (763 registros), nove vínculos candidatos e 93 sugestões de adjacência, zero homologações. Revisão `sha256:05dc8fea2cf8734db7499f086c2480f72814785d5b0c14b9212128303e1aadb3`. Relatório local preservado fora do Git; CI do head de código aprovada (run 46224333351). Evidência agregada, sem inspeção independente dos registros: faltam identificar as duas exceções visuais e as duas entradas UNKNOWN, verificar se há sobreposição e investigar causas. PVRZ apenas catalogadas, não lidas/descomprimidas; adjacência não comprova contenção; não inferir que todas as 93 sugestões sejam novas em relação ao cânone. Nenhuma promoção. O primeiro passe pode ser revisado separadamente, mas G2/P2.3b integral permanece aberto até revisão das dependências, exceções e associações.

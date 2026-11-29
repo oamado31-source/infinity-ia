@@ -53,3 +53,17 @@ AR2900 região 5: area_script AR2900, sem region_script, flags 0x804 (bits 2 e 1
 AR0600 é o único candidato sem reciprocidade, âncora AR0700; IESDP identifica Circus Tent (phased) e Waukeen's Promenade, respectivamente. Candidato a variante de estado, não ligação homologada. Manter REVIEW_ONLY.
 Referências: https://gibberlings3.github.io/iesdp/file_formats/ie_formats/wed_v1.3.htm ; https://argent77.github.io/iesdp/file_formats/ie_formats/are_v1.htm ; https://gibberlings3.github.io/iesdp/appendices/area_lists/bg2aref.htm .
 CI de 39d8f367 aprovada. Gate P2.3b ainda aberto. Evidência agregada não implica inspeção dos bytes ou scripts; PVRZ e mapas auxiliares ainda não validados integralmente.
+
+
+## Correção de semântica WED — AR0510 (2026-11-29)
+
+A releitura dirigida de AR0510.WED e AR0510.TIS confirmou os hashes anteriores. O overlay base mede 32x22; o TIS tem 704 tiles. Não há portas declaradas. Nenhuma referência primária excede o TIS. As 12 referências secundárias 704–715 estão nas células 204–207, 236–239 e 268–271; todas têm flags de overlay iguais a zero e não pertencem a células de portas.
+
+O campo secundário é condicional: representa tile alternativo de porta e/ou tile de overlay. O checker do Near Infinity valida o índice secundário quando o byte de flags é diferente de zero; a lista de door tile cells também seleciona células para alternância. Para flags zero e ausência de door cells, o renderer usa o tile primário, portanto os valores secundários são preservados como dados brutos/inativos, não tratados como dependências visuais selecionadas. Referências:
+- IESDP WED V1.3: https://gibberlings3.github.io/iesdp/file_formats/ie_formats/wed_v1.3.htm
+- Near Infinity StructChecker: https://www.javatips.net/api/NearInfinity-master/src/org/infinity/check/StructChecker.java (verificação de flags em getWedCorruption)
+- Near Infinity TilesetRenderer: https://www.javatips.net/api/NearInfinity-master/src/org/infinity/resource/are/viewer/TilesetRenderer.java
+
+O parser passa a separar max_primary_tile, max_active_secondary_tile e max_inactive_secondary_tile, contando flags e door tile cells. max_referenced_tile passa a refletir apenas referências selecionadas. A schema de saída muda para infinity-ai.area-dependencies.v2. São preservados os valores secundários inativos para diagnóstico; não são descartados nem corrigidos. Testes sintéticos cobrem secundário inativo, overlay ativo e porta ativa.
+
+Implicação esperada para a coleta completa: AR0510 e AR0523 deixam de receber falso positivo TILE_INDEX_OUT_OF_RANGE, desde que os relatórios reais confirmem as mesmas flags e zero door cells, como já observado no diagnóstico. O novo relatório local terá nova revisão; não sobrescrever o relatório anterior. O número final de áreas com referências selecionadas observadas só será conhecido após executar a nova coleta.

@@ -18,7 +18,48 @@ from infinity_ai.areas.wed import build_wed
 class DependencyTests(FakeInstall):
     def test_formats(self):
         wed=build_wed('AR0300N',1,1,[])
-        self.assertEqual(parse_wed_dependencies(wed)['overlays'][0]['max_referenced_tile'],0)
+        parsed=parse_wed_dependencies(wed)['overlays'][0]
+        self.assertEqual(parsed['max_primary_tile'],0)
+        self.assertEqual(parsed['max_referenced_tile'],0)
+        self.assertEqual(parsed['inactive_secondary_tile_ref_count'],0)
+
+        def with_secondary(value, flags=0, door=False):
+            data=bytearray(build_wed('AR0300N',1,1,[]))
+            overlays_off=struct.unpack_from('<I',data,16)[0]
+            if door:
+                _,_,_,sec,door_off,door_cells_off=struct.unpack_from('<6I',data,8)
+                data[door_off:door_off]=struct.pack('<8sHHHHHII',b'DOOR',0,0,1,0,0,0,0)
+                for i in range(5):
+                    pos=overlays_off+i*24
+                    tilemap,lookup=struct.unpack_from('<II',data,pos+16)
+                    if tilemap>=door_off: tilemap+=26
+                    if lookup>=door_off: lookup+=26
+                    struct.pack_into('<II',data,pos+16,tilemap,lookup)
+                for pos in range(sec+4,sec+20,4):
+                    offset=struct.unpack_from('<I',data,pos)[0]
+                    if offset>=door_off: struct.pack_into('<I',data,pos,offset+26)
+                new_cells=door_cells_off+26
+                data[new_cells:new_cells]=struct.pack('<H',0)
+                for pos in range(sec+4,sec+20,4):
+                    offset=struct.unpack_from('<I',data,pos)[0]
+                    if offset>=new_cells: struct.pack_into('<I',data,pos,offset+2)
+                struct.pack_into('<I',data,12,1)
+                struct.pack_into('<I',data,28,new_cells)
+            tilemap=struct.unpack_from('<I',data,overlays_off+16)[0]
+            struct.pack_into('<H',data,tilemap+4,value)
+            data[tilemap+6]=flags
+            return bytes(data)
+
+        ignored=parse_wed_dependencies(with_secondary(704))['overlays'][0]
+        self.assertEqual(ignored['max_referenced_tile'],0)
+        self.assertEqual(ignored['max_inactive_secondary_tile'],704)
+        self.assertEqual(ignored['inactive_secondary_tile_ref_count'],1)
+        flagged=parse_wed_dependencies(with_secondary(704,flags=2))['overlays'][0]
+        self.assertEqual(flagged['max_active_secondary_tile'],704)
+        self.assertEqual(flagged['max_referenced_tile'],704)
+        door=parse_wed_dependencies(with_secondary(704,door=True))
+        self.assertEqual(door['door_tile_cells_count'],1)
+        self.assertEqual(door['overlays'][0]['max_active_secondary_tile'],704)
         tis=b'TIS V1  '+struct.pack('<4I',2,12,24,64)+struct.pack('<6I',0,0,0,0xffffffff,0,0)
         info=parse_tis_dependencies(tis,'AR0300N')
         self.assertEqual(info['pages'][0]['resref'],'A0300N00')

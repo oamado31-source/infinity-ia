@@ -13,7 +13,7 @@ from .inventory import _Resources, REPO_ROOT
 from .source import ByteSource, GameDataError
 from .area_audit import SCHEMA as ARE_SCHEMA, _digest
 
-SCHEMA = 'infinity-ai.area-dependencies.v1'
+SCHEMA = 'infinity-ai.area-dependencies.v2'
 WED, PVRZ, BMP, BCS, MOS = 0x3E9, 0x404, 1, 0x3EF, 0x3EC
 EXT = {WED:'wed', TIS_TYPE:'tis', PVRZ:'pvrz', BMP:'bmp', BCS:'bcs', MOS:'mos'}
 LIMIT = 16 * 1024 * 1024
@@ -23,12 +23,13 @@ def parse_wed_dependencies(data: bytes) -> dict:
     _need(data, 0, 32, 'WED header')
     if data[:8] != b'WED V1.3':
         raise GameDataError('unsupported WED')
-    count, doors, start, sec, _, _ = struct.unpack_from('<6I', data, 8)
-    if not 1 <= count <= 64 or start < 32:
-        raise GameDataError('invalid overlay table')
+    count, doors, start, sec, doors_offset, door_cells_offset = struct.unpack_from('<6I', data, 8)
+    if not 1 <= count <= 64 or start < 32 or doors > 4096:
+        raise GameDataError('invalid overlay/door count or offset')
     _need(data, start, count*24, 'WED overlays')
     _need(data, sec, 20, 'WED secondary header')
-    overlays = []
+
+    headers = []
     for i in range(count):
         w, h, raw, unique, movement, tilemap, lookup = struct.unpack_from(
             '<HH8sHHII', data, start+i*24)
@@ -40,19 +41,67 @@ def parse_wed_dependencies(data: bytes) -> dict:
             raise GameDataError('implausible overlay size')
         if cells:
             _need(data, tilemap, cells*10, 'WED tilemap')
-        max_tile = -1
+        headers.append((w,h,ref,unique,movement,tilemap,lookup,cells))
+
+    # Door tile-cell indices point into the base overlay's tilemap. A secondary
+    # tile is active for these cells even when the overlay flags byte is zero.
+    door_cells = set()
+    if doors:
+        if doors_offset < start + count*24 or door_cells_offset < 32:
+            raise GameDataError('invalid WED door offsets')
+        _need(data, doors_offset, doors*26, 'WED doors')
+        for i in range(doors):
+            first, n = struct.unpack_from('<HH', data, doors_offset+i*26+10)
+            if n:
+                _need(data, door_cells_offset+first*2, n*2, 'WED door tile cells')
+                cells = struct.unpack_from(f'<{n}H', data, door_cells_offset+first*2)
+                if any(cell >= headers[0][7] for cell in cells):
+                    raise GameDataError('door tile cell outside base overlay')
+                door_cells.update(cells)
+
+    overlays = []
+    for i,(w,h,ref,unique,movement,tilemap,lookup,cells) in enumerate(headers):
+        max_primary = -1
+        max_active_secondary = -1
+        max_inactive_secondary = -1
+        primary_refs = active_secondary_refs = inactive_secondary_refs = 0
+        overlay_flag_cells = 0
         for k in range(cells):
-            first, n, alternate = struct.unpack_from('<HHH', data, tilemap+k*10)
+            pos = tilemap+k*10
+            first, n, alternate = struct.unpack_from('<HHH', data, pos)
+            flags = data[pos+6]
             if n:
                 _need(data, lookup+2*first, n*2, 'WED tile lookup')
-                max_tile = max(max_tile, *struct.unpack_from(
-                    f'<{n}H', data, lookup+2*first))
+                values = struct.unpack_from(f'<{n}H', data, lookup+2*first)
+                max_primary = max(max_primary, *values)
+                primary_refs += n
+            if flags:
+                overlay_flag_cells += 1
+            secondary_is_active = bool(flags) or (i == 0 and k in door_cells)
             if alternate != 65535:
-                max_tile = max(max_tile, alternate)
-        overlays.append({'index': i, 'width_tiles': w, 'height_tiles': h,
-                         'tis_resref': ref, 'max_referenced_tile': max_tile,
-                         'unique_tile_count_raw': unique, 'movement_raw': movement})
-    return {'overlays': overlays, 'door_count_raw': doors}
+                if secondary_is_active:
+                    max_active_secondary = max(max_active_secondary, alternate)
+                    active_secondary_refs += 1
+                else:
+                    # Preserve raw values for diagnostics, but they are not selected
+                    # when no overlay flag or door state applies.
+                    max_inactive_secondary = max(max_inactive_secondary, alternate)
+                    inactive_secondary_refs += 1
+        overlays.append({
+            'index': i, 'width_tiles': w, 'height_tiles': h, 'tis_resref': ref,
+            'max_primary_tile': max_primary,
+            'max_active_secondary_tile': max_active_secondary,
+            'max_inactive_secondary_tile': max_inactive_secondary,
+            'max_referenced_tile': max(max_primary, max_active_secondary),
+            'primary_tile_ref_count': primary_refs,
+            'active_secondary_tile_ref_count': active_secondary_refs,
+            'inactive_secondary_tile_ref_count': inactive_secondary_refs,
+            'overlay_flag_cell_count': overlay_flag_cells,
+            'door_tile_cell_count': len(door_cells) if i == 0 else 0,
+            'unique_tile_count_raw': unique, 'movement_raw': movement
+        })
+    return {'overlays': overlays, 'door_count_raw': doors,
+            'door_tile_cells_count': len(door_cells)}
 
 
 def pvrz_name(tis: str, page: int) -> str | None:
@@ -277,8 +326,10 @@ def audit_dependencies(source: ByteSource, audit: dict, registry: dict, *, build
                     issues.append('TIS_NOT_PARSED')
                     continue
                 tm = t['metadata']
-                if o['max_referenced_tile'] >= tm['tile_count']:
-                    issues.append('TILE_INDEX_OUT_OF_RANGE')
+                if o['max_primary_tile'] >= tm['tile_count']:
+                    issues.append('PRIMARY_TILE_INDEX_OUT_OF_RANGE')
+                if o['max_active_secondary_tile'] >= tm['tile_count']:
+                    issues.append('ACTIVE_SECONDARY_TILE_INDEX_OUT_OF_RANGE')
                 if any(p['catalog_origin'] in ('NOT_LISTED','UNKNOWN_NAME') for p in tm['pages']):
                     issues.append('PVRZ_REFERENCE_UNRESOLVED')
                 if any(len(page_owners.get(p['resref'],()))>1 for p in tm['pages']):
@@ -327,7 +378,10 @@ def audit_dependencies(source: ByteSource, audit: dict, registry: dict, *, build
                          'visual_references_observed':sum(r['visual_chain_status']=='REFERENCES_OBSERVED' for r in area_rows),
                          'static_distinct_directed_pairs':len(edges),'entrance_statuses':entry_counts,
                          'candidate_bindings':len(bindings),'adjacency_hints':len(graph_hints),
-                         'homologated':0}}
+                         'homologated':0,
+                         'active_secondary_tile_references':sum(o['active_secondary_tile_ref_count'] for w in weds.values() if w['metadata'] for o in w['metadata']['overlays']),
+                         'inactive_secondary_tile_references':sum(o['inactive_secondary_tile_ref_count'] for w in weds.values() if w['metadata'] for o in w['metadata']['overlays']),
+                         'door_tile_cells':sum(w['metadata']['door_tile_cells_count'] for w in weds.values() if w['metadata'])}}
     result['dependency_revision'] = _digest(result)
     return result
 

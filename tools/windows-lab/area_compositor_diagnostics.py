@@ -74,9 +74,12 @@ def parse_wed(data: bytes) -> dict:
         speed_hist = Counter()
         primary_count_hist = Counter()
         secondary_count = 0
+        secondary_indices = []
         animated = []
         primary_indices = []
         overlay_bit_counts = Counter()
+        overlay_flag_cells = {}
+        tilemap_cells = []
 
         if cell_count:
             if map_offset + cell_count * TILEMAP_SIZE > len(data):
@@ -101,9 +104,19 @@ def parse_wed(data: bytes) -> dict:
                 primary_count_hist[primary_count] += 1
                 if secondary_index >= 0:
                     secondary_count += 1
+                    secondary_indices.append(secondary_index)
+                tilemap_cells.append({
+                    "cell": cell_index,
+                    "x": cell_index % width,
+                    "y": cell_index // width,
+                    "primary_indices": indices,
+                    "secondary_index": secondary_index,
+                    "overlay_flags": flags,
+                })
                 for bit in range(1, 8):
                     if flags & (1 << bit):
                         overlay_bit_counts[str(bit)] += 1
+                        overlay_flag_cells.setdefault(str(bit), []).append(cell_index)
                 if primary_count > 1:
                     animated.append({
                         "cell": cell_index,
@@ -138,9 +151,15 @@ def parse_wed(data: bytes) -> dict:
             "cell_count": cell_count,
             "primary_count_histogram": dict(sorted(primary_count_hist.items())),
             "secondary_tile_cells": secondary_count,
+            "secondary_indices_min": min(secondary_indices) if secondary_indices else None,
+            "secondary_indices_max": max(secondary_indices) if secondary_indices else None,
+            "secondary_indices_unique_count": len(set(secondary_indices)),
+            "secondary_indices_sample": sorted(set(secondary_indices))[:24],
             "overlay_flags_histogram": dict(sorted(flags_hist.items())),
             "overlay_flag_bit_counts": dict(sorted(overlay_bit_counts.items())),
+            "overlay_flag_cells": overlay_flag_cells,
             "animation_speed_histogram": dict(sorted(speed_hist.items())),
+            "_tilemap_cells": tilemap_cells,
             "animated_cell_count": len(animated),
             "animated_cells_sample": animated[:40],
             "primary_indices_min": min(primary_indices) if primary_indices else None,
@@ -244,6 +263,9 @@ def parse_tis(data: bytes) -> dict:
         "page_count": len(pages),
         "page_histogram": {str(k): pages[k] for k in sorted(pages)},
         "no_page_tiles": sum(1 for page, _x, _y in entries if page == NO_PAGE),
+        "no_page_tile_indices": [
+            i for i, (page, _x, _y) in enumerate(entries) if page == NO_PAGE
+        ],
         "entries_sample": [
             {"tile": i, "page": page, "x": x, "y": y}
             for i, (page, x, y) in enumerate(entries[:12])
@@ -352,6 +374,7 @@ def inspect_area(area: str, fetch, *, inspect_pages: bool = True) -> dict:
     wed_info = parse_wed(wed_data)
     result = {"area": area, "wed": wed_name, **wed_info}
     for overlay in result["overlays"]:
+        tilemap_cells = overlay.pop("_tilemap_cells", [])
         tis_name = overlay["tis"]
         if not tis_name:
             overlay["tis_status"] = "no TIS reference"
@@ -362,7 +385,62 @@ def inspect_area(area: str, fetch, *, inspect_pages: bool = True) -> dict:
             continue
         tis_info = parse_tis(tis_data)
         overlay["tis_status"] = "loaded"
-        overlay["tis"] = {k: v for k, v in tis_info.items() if k != "page_indices"}
+        overlay["tis"] = {
+            k: v for k, v in tis_info.items()
+            if k not in ("page_indices", "no_page_tile_indices")
+        }
+        primary_refs = [
+            tile_index
+            for cell in tilemap_cells
+            for tile_index in cell["primary_indices"]
+        ]
+        secondary_refs = [
+            cell["secondary_index"]
+            for cell in tilemap_cells
+            if cell["secondary_index"] >= 0
+        ]
+        overlay["tis_usage"] = {
+            "primary_reference_count": len(primary_refs),
+            "primary_unique_tile_count": len(set(primary_refs)),
+            "primary_index_min": min(primary_refs) if primary_refs else None,
+            "primary_index_max": max(primary_refs) if primary_refs else None,
+            "secondary_reference_count": len(secondary_refs),
+            "secondary_unique_tile_count": len(set(secondary_refs)),
+            "secondary_index_min": min(secondary_refs) if secondary_refs else None,
+            "secondary_index_max": max(secondary_refs) if secondary_refs else None,
+            "secondary_indices_sample": sorted(set(secondary_refs))[:24],
+        }
+        if tis_info["storage_format"] == "pvrz":
+            no_page = set(tis_info["no_page_tile_indices"])
+            primary_no_page = [
+                {
+                    "cell": cell["cell"],
+                    "x": cell["x"],
+                    "y": cell["y"],
+                    "tile_indices": [
+                        tile_index for tile_index in cell["primary_indices"]
+                        if tile_index in no_page
+                    ],
+                }
+                for cell in tilemap_cells
+                if any(tile_index in no_page for tile_index in cell["primary_indices"])
+            ]
+            secondary_no_page = [
+                {
+                    "cell": cell["cell"],
+                    "x": cell["x"],
+                    "y": cell["y"],
+                    "tile_index": cell["secondary_index"],
+                }
+                for cell in tilemap_cells
+                if cell["secondary_index"] in no_page
+            ]
+            overlay["tis_usage"].update({
+                "primary_no_page_cell_count": len(primary_no_page),
+                "primary_no_page_cells": primary_no_page,
+                "secondary_no_page_cell_count": len(secondary_no_page),
+                "secondary_no_page_cells": secondary_no_page,
+            })
         if tis_info["storage_format"] == "palette":
             overlay["pvrz_status"] = "not_applicable_palette_based_tis"
             overlay["pvrz_pages"] = []

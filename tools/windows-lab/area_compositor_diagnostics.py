@@ -6,8 +6,8 @@ Usage:
   python tools/windows-lab/area_compositor_diagnostics.py AR2903
   python tools/windows-lab/area_compositor_diagnostics.py AR2900 AR2901 AR2902 AR2903 AR2904 AR2905
 
-The report contains WED tilemap/overlay/animation metadata, TIS page references and PVRZ
-compression/alpha statistics. It does not write files or modify the game installation.
+The report contains WED tilemap/overlay/animation metadata and supports both palette-based
+TIS tiles and PVRZ-backed TIS tiles. It does not write files or modify the game installation.
 """
 from __future__ import annotations
 
@@ -86,7 +86,7 @@ def parse_wed(data: bytes) -> dict:
                 primary_start, primary_count, secondary_index, flags, anim_speed = (
                     struct.unpack_from("<HHhBB", data, cell_pos)
                 )
-                unknown = data[cell_pos + 8:cell_pos + 10]
+                rendering_flags = struct.unpack_from("<H", data, cell_pos + 8)[0]
                 if lookup_offset + (primary_start + primary_count) * 2 > len(data):
                     raise ValueError(
                         f"Overlay {overlay_index} lookup range outside WED at cell {cell_index}"
@@ -113,7 +113,7 @@ def parse_wed(data: bytes) -> dict:
                         "secondary_index": secondary_index,
                         "overlay_flags": flags,
                         "animation_speed_raw": anim_speed,
-                        "unknown_hex": unknown.hex(),
+                        "rendering_flags": rendering_flags,
                     })
                 cells.append({
                     "cell": cell_index,
@@ -123,6 +123,7 @@ def parse_wed(data: bytes) -> dict:
                     "secondary_index": secondary_index,
                     "overlay_flags": flags,
                     "animation_speed_raw": anim_speed,
+                    "rendering_flags": rendering_flags,
                 })
 
         overlays.append({
@@ -158,24 +159,88 @@ def parse_wed(data: bytes) -> dict:
 
 
 def parse_tis(data: bytes) -> dict:
+    """Parse either palette-based TIS tiles (5120 bytes at 64x64) or PVRZ tile refs (12 bytes)."""
     if len(data) < TIS_HEADER_SIZE or data[:8] != b"TIS V1  ":
         raise ValueError("Not a TIS V1 resource")
     tile_count, tile_size, tile_offset, tile_dimension = struct.unpack_from("<IIII", data, 8)
-    if tile_size != 12 or tile_dimension != 64:
+    if tile_count <= 0 or tile_dimension <= 0:
+        raise ValueError(
+            f"Invalid TIS header: tile_count={tile_count}, dimension={tile_dimension}"
+        )
+    if tile_offset < TIS_HEADER_SIZE:
+        raise ValueError(f"Invalid TIS tile data offset: {tile_offset}")
+
+    expected_palette_tile_size = 1024 + tile_dimension * tile_dimension
+    if tile_size == 12:
+        storage_format = "pvrz"
+    elif tile_size == expected_palette_tile_size:
+        storage_format = "palette"
+    else:
         raise ValueError(
             f"Unsupported TIS layout: tile_size={tile_size}, dimension={tile_dimension}"
         )
-    if tile_offset + tile_count * tile_size > len(data):
-        raise ValueError("TIS tile table extends beyond resource")
+
+    data_end = tile_offset + tile_count * tile_size
+    if data_end > len(data):
+        raise ValueError(
+            f"TIS tile data extends beyond resource: end={data_end}, size={len(data)}"
+        )
+
+    base = {
+        "storage_format": storage_format,
+        "tile_count": tile_count,
+        "tile_size": tile_size,
+        "tile_offset": tile_offset,
+        "tile_dimension": tile_dimension,
+        "resource_size": len(data),
+        "trailing_bytes": len(data) - data_end,
+    }
+
+    if storage_format == "palette":
+        # Each legacy tile is 256 BGRA palette entries (1024 bytes) followed by
+        # width*height 8-bit palette indices. Palette index zero is transparent.
+        transparent_pixels = 0
+        tiles_with_transparency = 0
+        tile_samples = []
+        pixel_count = tile_dimension * tile_dimension
+        for tile_index in range(tile_count):
+            record_offset = tile_offset + tile_index * tile_size
+            pixels_offset = record_offset + 1024
+            count = data[pixels_offset:pixels_offset + pixel_count].count(0)
+            transparent_pixels += count
+            if count:
+                tiles_with_transparency += 1
+            if tile_index < 12:
+                tile_samples.append({
+                    "tile": tile_index,
+                    "record_offset": record_offset,
+                    "palette_offset": record_offset,
+                    "pixel_data_offset": pixels_offset,
+                    "transparent_index_pixels": count,
+                })
+        return {
+            **base,
+            "palette_format": "BGRA",
+            "palette_entries_per_tile": 256,
+            "palette_bytes_per_tile": 1024,
+            "pixel_bytes_per_tile": tile_dimension * tile_dimension,
+            "transparent_palette_index": 0,
+            "transparent_index_pixel_count": transparent_pixels,
+            "tiles_with_transparency": tiles_with_transparency,
+            "page_count": 0,
+            "page_histogram": {},
+            "no_page_tiles": 0,
+            "entries_sample": tile_samples,
+            "page_indices": [],
+        }
+
     entries = [
         struct.unpack_from("<III", data, tile_offset + i * tile_size)
         for i in range(tile_count)
     ]
     pages = Counter(page for page, _x, _y in entries if page != NO_PAGE)
     return {
-        "tile_count": tile_count,
-        "tile_size": tile_size,
-        "tile_dimension": tile_dimension,
+        **base,
         "page_count": len(pages),
         "page_histogram": {str(k): pages[k] for k in sorted(pages)},
         "no_page_tiles": sum(1 for page, _x, _y in entries if page == NO_PAGE),
@@ -298,6 +363,10 @@ def inspect_area(area: str, fetch, *, inspect_pages: bool = True) -> dict:
         tis_info = parse_tis(tis_data)
         overlay["tis_status"] = "loaded"
         overlay["tis"] = {k: v for k, v in tis_info.items() if k != "page_indices"}
+        if tis_info["storage_format"] == "palette":
+            overlay["pvrz_status"] = "not_applicable_palette_based_tis"
+            overlay["pvrz_pages"] = []
+            continue
         if not inspect_pages:
             continue
         page_results = []

@@ -37,12 +37,22 @@ class Wall:
 
 
 @dataclass(frozen=True)
+class TileCell:
+    primary_indices: tuple[int, ...]
+    secondary_index: int
+    overlay_flags: int
+    animation_speed: int
+    rendering_flags: int
+
+
+@dataclass(frozen=True)
 class WedInfo:
     overlays: tuple[tuple[int, int, str], ...]       # (width, height, TIS) of each overlay
-    lookup: tuple[int, ...]                          # the base overlay's tile of each cell
+    lookup: tuple[int, ...]                          # first primary tile of each base cell
     walls: tuple[Wall, ...]
     groups: tuple[tuple[int, ...], ...]              # polygon indices of each wall group
     doors: int
+    tilemaps: tuple[tuple[TileCell, ...], ...] = ()  # complete cell data for every overlay
 
 
 def group_grid(w_tiles: int, h_tiles: int) -> tuple[int, int]:
@@ -114,28 +124,62 @@ def read_wed(data: bytes) -> WedInfo:
     if data[:8] != b'WED V1.3' or len(data) < HEADER:
         raise AreaError('BAD_WED', 'no header')
     n_over, n_doors, o_over, o_sec, _o_doors, _o_cells = struct.unpack_from('<IIIIII', data, 8)
+    if not 0 < n_over <= 8 or o_over < HEADER or o_over + n_over * OVERLAY > len(data):
+        raise AreaError('BAD_WED', 'invalid overlay table')
+
     overlays = []
+    tilemaps: list[tuple[TileCell, ...]] = []
     lookup: tuple[int, ...] = ()
     for i in range(n_over):
-        w, h, tis, _u, _m, o_map, o_look = struct.unpack_from('<HH8sHHII', data,
-                                                              o_over + OVERLAY * i)
-        overlays.append((w, h, tis.split(b'\0')[0].decode('latin-1').upper()))
+        w, h, tis, _u, _movement, o_map, o_look = struct.unpack_from(
+            '<HH8sHHII', data, o_over + OVERLAY * i
+        )
+        name = tis.split(b'\0')[0].decode('latin-1').upper()
+        overlays.append((w, h, name))
+        cells: list[TileCell] = []
+        for c in range(w * h):
+            map_pos = o_map + TILEMAP * c
+            if map_pos < 0 or map_pos + TILEMAP > len(data):
+                raise AreaError('BAD_WED', f'overlay {i} tilemap cell {c} is out of bounds')
+            start, count, secondary_raw, flags, anim_speed, render_flags = struct.unpack_from(
+                '<HHHBBH', data, map_pos
+            )
+            lookup_end = o_look + 2 * (start + count)
+            if o_look < HEADER or lookup_end > len(data):
+                raise AreaError('BAD_WED', f'overlay {i} lookup for cell {c} is out of bounds')
+            indices = struct.unpack_from(f'<{count}H', data, o_look + 2 * start) if count else ()
+            secondary = -1 if secondary_raw == 0xFFFF else secondary_raw
+            cells.append(TileCell(tuple(indices), secondary, flags, anim_speed, render_flags))
+        tilemaps.append(tuple(cells))
         if i == 0:
-            cells = []
-            for c in range(w * h):
-                start, _count, _sec, _mask = struct.unpack_from('<HHhB', data, o_map + TILEMAP * c)
-                cells.append(struct.unpack_from('<H', data, o_look + 2 * start)[0])
-            lookup = tuple(cells)
+            lookup = tuple(cell.primary_indices[0] if cell.primary_indices else 0 for cell in cells)
+
+    if o_sec < HEADER or o_sec + SECONDARY > len(data):
+        raise AreaError('BAD_WED', 'secondary header is out of bounds')
     n_poly, o_poly, o_vert, o_groups, o_plook = struct.unpack_from('<IIIII', data, o_sec)
     walls = []
     for k in range(n_poly):
-        sv, nv, fl, ht = struct.unpack_from('<IIBb', data, o_poly + POLYGON * k)
-        pts = tuple(struct.unpack_from('<HH', data, o_vert + 4 * (sv + j)) for j in range(nv))
-        walls.append(Wall(pts, fl, ht))
+        pos = o_poly + POLYGON * k
+        if pos < 0 or pos + POLYGON > len(data):
+            raise AreaError('BAD_WED', f'wall polygon {k} is out of bounds')
+        sv, nv, fl, ht = struct.unpack_from('<IIBb', data, pos)
+        pts = []
+        for j in range(nv):
+            vertex_pos = o_vert + 4 * (sv + j)
+            if vertex_pos < 0 or vertex_pos + 4 > len(data):
+                raise AreaError('BAD_WED', f'wall vertex {sv + j} is out of bounds')
+            pts.append(struct.unpack_from('<HH', data, vertex_pos))
+        walls.append(Wall(tuple(pts), fl, ht))
     groups = []
-    if overlays:
+    if overlays and overlays[0][0] and overlays[0][1]:
         gx, gy = group_grid(overlays[0][0], overlays[0][1])
         for g in range(gx * gy):
-            start, n = struct.unpack_from('<HH', data, o_groups + 4 * g)
+            pos = o_groups + 4 * g
+            if pos < 0 or pos + 4 > len(data):
+                raise AreaError('BAD_WED', f'wall group {g} is out of bounds')
+            start, n = struct.unpack_from('<HH', data, pos)
+            if o_plook + 2 * (start + n) > len(data):
+                raise AreaError('BAD_WED', f'wall group {g} lookup is out of bounds')
             groups.append(tuple(struct.unpack_from(f'<{n}H', data, o_plook + 2 * start)))
-    return WedInfo(tuple(overlays), lookup, tuple(walls), tuple(groups), n_doors)
+    return WedInfo(tuple(overlays), lookup, tuple(walls), tuple(groups), n_doors,
+                   tuple(tilemaps))

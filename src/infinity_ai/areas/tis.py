@@ -15,7 +15,7 @@ import struct
 import zlib
 
 from . import AreaError
-from .dxt import decode_dxt1, decode_dxt5, encode_dxt1
+from .dxt import decode_dxt1, decode_dxt1_rgba, decode_dxt5, decode_dxt5_rgba, encode_dxt1
 
 TILE = 64
 PAGE_TILES = 16                # 16x16 tiles = a 1024x1024 page at most
@@ -27,9 +27,11 @@ NO_PAGE = 0xFFFFFFFF
 
 def page_name(tis_name: str, page: int) -> str:
     tis_name = tis_name.upper()
-    if len(tis_name) < 5 or not 0 <= page <= 99:
+    area_code = tis_name[2:]
+    if (len(area_code) not in (4, 5) or (len(area_code) == 5 and not area_code.endswith('N'))
+            or not 0 <= page <= 99):
         raise AreaError('PAGE_NAME', f'{tis_name} page {page}')
-    return f'{tis_name[0]}{tis_name[-4:]}{page:02d}'
+    return f'{tis_name[0]}{area_code}{page:02d}'
 
 
 def _pow2(n: int) -> int:
@@ -59,6 +61,22 @@ def read_pvrz(data: bytes) -> tuple[int, int, bytes]:
         raise AreaError('BAD_PVRZ', f'version {version:#x} format {fmt}')
     body = raw[52 + meta:]
     decode = decode_dxt1 if fmt == FMT_DXT1 else decode_dxt5
+    return width, height, decode(body, width, height)
+
+
+def read_pvrz_rgba(data: bytes) -> tuple[int, int, bytes]:
+    """Decode a PVRZ page as (width, height, RGBA), retaining DXT transparency."""
+    if len(data) < 8:
+        raise AreaError('BAD_PVRZ', 'too short')
+    raw = zlib.decompress(data[4:])
+    if len(raw) < 52:
+        raise AreaError('BAD_PVRZ', 'no header')
+    version, _f, fmt, _cs, _ct, height, width, _d, _s, _fa, _m, meta = \
+        struct.unpack_from('<IIQIIIIIIIII', raw, 0)
+    if version != PVR3 or fmt not in (FMT_DXT1, FMT_DXT5):
+        raise AreaError('BAD_PVRZ', f'version {version:#x} format {fmt}')
+    body = raw[52 + meta:]
+    decode = decode_dxt1_rgba if fmt == FMT_DXT1 else decode_dxt5_rgba
     return width, height, decode(body, width, height)
 
 
@@ -116,6 +134,41 @@ def read_tis(data: bytes) -> list[tuple[int, int, int]]:
     if size != 12 or dim != TILE or len(data) < offset + 12 * count:
         raise AreaError('BAD_TIS', f'tile size {size}, dimension {dim}')
     return [struct.unpack_from('<III', data, offset + 12 * i) for i in range(count)]
+
+
+def read_palette_tis(data: bytes) -> tuple[int, tuple[bytes, ...]]:
+    """Read legacy palette TIS tiles as RGBA, following the engine's green-key rule.
+
+    Each tile stores 256 BGRA palette entries followed by one byte per pixel. The first palette
+    entry is transparent only when its RGB value is the legacy green sentinel (0, 255, 0); in that
+    case its stored alpha is retained and its visible RGB is changed to black. All other entries
+    are treated as opaque, as in Near Infinity's TisV1Decoder.
+    """
+    if data[:8] != b'TIS V1  ' or len(data) < TIS_HEADER:
+        raise AreaError('BAD_TIS', 'no palette header')
+    count, tile_size, offset, dim = struct.unpack_from('<IIII', data, 8)
+    expected_tile_size = 1024 + dim * dim
+    if tile_size != expected_tile_size or dim <= 0 or offset < TIS_HEADER:
+        raise AreaError('BAD_TIS', f'palette tile size {tile_size}, dimension {dim}')
+    if len(data) < offset + count * tile_size:
+        raise AreaError('BAD_TIS', 'truncated palette tiles')
+    tiles = []
+    for tile_index in range(count):
+        record = offset + tile_index * tile_size
+        palette = []
+        for colour_index in range(256):
+            b, g, r, a = struct.unpack_from('<4B', data, record + colour_index * 4)
+            if colour_index == 0 and (r, g, b) == (0, 255, 0):
+                palette.append((0, 0, 0, a))
+            else:
+                palette.append((r, g, b, 255))
+        pixels_offset = record + 1024
+        pixels = data[pixels_offset:pixels_offset + dim * dim]
+        rgba = bytearray(dim * dim * 4)
+        for i, palette_index in enumerate(pixels):
+            rgba[i * 4:i * 4 + 4] = bytes(palette[palette_index])
+        tiles.append(bytes(rgba))
+    return dim, tuple(tiles)
 
 
 def render_tis(entries: list[tuple[int, int, int]], pages: dict[int, tuple[int, int, bytes]],

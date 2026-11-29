@@ -148,6 +148,9 @@ class DxtAlphaTests(unittest.TestCase):
 
 
 class WedAndPaletteTests(unittest.TestCase):
+    def test_pvrz_page_names_keep_the_optional_night_suffix(self):
+        self.assertEqual(page_name("AR2600N", 1), "A2600N01")
+
     def test_reads_all_five_tilemaps_and_animation_frames(self):
         wed = read_wed(make_wed(flags=0x08, secondary=1))
         self.assertEqual(len(wed.tilemaps), 5)

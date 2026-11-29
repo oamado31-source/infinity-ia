@@ -73,6 +73,67 @@ def decode_dxt5(data: bytes, width: int, height: int) -> bytes:
     return _decode(data, width, height, 16)
 
 
+def decode_dxt1_rgba(data: bytes, width: int, height: int) -> bytes:
+    """Decode DXT1/BC1 pixels as RGBA, preserving the one-bit transparent mode."""
+    return _decode_rgba(data, width, height, 8)
+
+
+def decode_dxt5_rgba(data: bytes, width: int, height: int) -> bytes:
+    """Decode DXT5/BC3 pixels as RGBA, including the interpolated alpha block."""
+    return _decode_rgba(data, width, height, 16)
+
+
+def _decode_rgba(data: bytes, width: int, height: int, block: int) -> bytes:
+    bw, bh = (width + 3) // 4, (height + 3) // 4
+    expected = bw * bh * block
+    if len(data) < expected:
+        raise AreaError('BAD_TEXTURE', f'{len(data)} bytes for {width}x{height}')
+    out = bytearray(width * height * 4)
+    pos = 0
+    for by in range(bh):
+        for bx in range(bw):
+            if block == 8:
+                c0, c1, bits = struct.unpack_from('<HHI', data, pos)
+                colours = _palette(c0, c1)
+                alphas = (255, 255, 255, 0) if c0 <= c1 else (255, 255, 255, 255)
+            else:
+                a0, a1 = data[pos], data[pos + 1]
+                alpha_bits = int.from_bytes(data[pos + 2:pos + 8], 'little')
+                c0, c1, bits = struct.unpack_from('<HHI', data, pos + 8)
+                colours = _four(c0, c1)
+                if a0 > a1:
+                    alphas = (
+                        a0, a1,
+                        (6 * a0 + a1) // 7,
+                        (5 * a0 + 2 * a1) // 7,
+                        (4 * a0 + 3 * a1) // 7,
+                        (3 * a0 + 4 * a1) // 7,
+                        (2 * a0 + 5 * a1) // 7,
+                        (a0 + 6 * a1) // 7,
+                    )
+                else:
+                    alphas = (
+                        a0, a1,
+                        (4 * a0 + a1) // 5,
+                        (3 * a0 + 2 * a1) // 5,
+                        (2 * a0 + 3 * a1) // 5,
+                        (a0 + 4 * a1) // 5,
+                        0, 255,
+                    )
+            pos += block
+            for i in range(16):
+                x, y = bx * 4 + i % 4, by * 4 + i // 4
+                if x >= width or y >= height:
+                    continue
+                colour_index = (bits >> (2 * i)) & 3
+                alpha = (alphas[(alpha_bits >> (3 * i)) & 7]
+                         if block == 16 else alphas[colour_index])
+                r, g, b = colours[colour_index]
+                dst = (y * width + x) * 4
+                out[dst:dst + 4] = bytes((r, g, b, alpha))
+    return bytes(out)
+
+
 def _decode(data: bytes, width: int, height: int, block: int) -> bytes:
     bw, bh = (width + 3) // 4, (height + 3) // 4
     if len(data) < bw * bh * block:

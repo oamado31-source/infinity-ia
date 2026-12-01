@@ -1,6 +1,7 @@
 {
   "schema": "infinity-ai.npc-identity-curation.v1",
   "npc_id": "npc:infai_doran",
+  "display_name": "Doran Vell",
   "language": "pt_BR",
   "note": "ADR-0148 e quest 'Os Reféns da Estrela de Waukeen' (proposta aprovada em 2026-11-26): Doran Vell, feitor da casa Argrim, pessoa criada pelo projeto e trazida pelo gateway. O caso do navio e o segredo da carga não são fatos dele: vêm da quest, na hora certa.",
   "standing": "HABITANTE",
@@ -34,5 +35,15 @@
   "mind": {
     "int": 13,
     "wis": 12
-  }
+  },
+  "milestones": [
+    {
+      "milestone": "quest:refens-da-estrela:RESOLVED",
+      "trust": "CONFIANTE"
+    },
+    {
+      "milestone": "quest:refens-da-estrela:FAILED",
+      "trust": "DESCONFIADO"
+    }
+  ]
 }

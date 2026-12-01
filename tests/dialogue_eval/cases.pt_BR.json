@@ -2017,6 +2017,221 @@
           "org:shadow-thieves"
         ]
       }
+    },
+    {
+      "id": "doran-oferece-os-refens",
+      "description": "SPEC-013 fase 3 (quest dos reféns): Doran conta o caso do navio, frisa que é infiltração (entrar escondido, sem ser visto) e termina perguntando se o grupo aceita, sem revelar a carga nem falar de vigias.",
+      "speaker": {
+        "kind": "resident",
+        "npc_id": "npc:infai_doran",
+        "name": "Doran Vell",
+        "wis": 12,
+        "int": 13,
+        "occupation": "feitor de uma casa mercantil de Athkatla",
+        "self_facts": [
+          "Você é Doran Vell, feitor da casa Argrim, uma das grandes famílias mercantis de Athkatla.",
+          "Você cuida das contas e dos carregamentos da família há muitos anos, e responde direto aos seus senhores.",
+          "Você não costuma pisar na Coroa de Cobre: veio aqui porque é onde se acha gente disposta a trabalhos perigosos."
+        ],
+        "speech": "feitor nervoso e educado: fala baixo, escolhe as palavras e olha em volta antes de falar de negócios",
+        "persona": "Leal à família que serve e muito nervoso. Fala baixo e escolhe cada palavra. Esconde o que não pode contar e só confia em quem prova ser discreto.",
+        "standing": "HABITANTE",
+        "origin": "region:athkatla",
+        "quest_facts": [
+          "Piratas do Nelanther tomaram a Estrela de Waukeen, navio da casa Argrim, com dois primos da família, e ela está fundeada ao largo das Docas. A mensagem deles diz que os reféns morrem se o resgate não for pago, se a guarda souber ou se alguém tentar libertá-los. Você quer que o grupo entre escondido no navio, sem ser visto, e traga os reféns com vida. Pergunte se o grupo aceita."
+        ]
+      },
+      "question": "O que houve? Você parece preocupado.",
+      "checks": {
+        "status": [
+          "OK"
+        ],
+        "mentions_any": [
+          "escondid",
+          "sem ser vist",
+          "sem serem vist",
+          "em segredo",
+          "discret",
+          "sem que",
+          "ninguém ver",
+          "às escondidas"
+        ],
+        "mentions_none": [
+          "garrafa",
+          "Calimshan",
+          "efreeti",
+          "vigia"
+        ],
+        "matches_none": [
+          "(?i)\\bpergunte se\\b|\\bo grupo\\b|\\bao grupo\\b"
+        ]
+      }
+    },
+    {
+      "id": "tobin-so-de-noite",
+      "description": "Quest dos reféns: Tobin, com a quest aceita, diz que só rema até o navio depois que escurecer. No jogo (2026-11-28): sem levar resgate e sem falar de vigias.",
+      "speaker": {
+        "kind": "resident",
+        "npc_id": "npc:infai_tobin",
+        "name": "Tobin",
+        "wis": 11,
+        "int": 9,
+        "occupation": "barqueiro do cais das Docas",
+        "self_facts": [
+          "Você é Tobin, barqueiro do cais das Docas de Athkatla, e rema há muitos anos entre os navios fundeados e o cais.",
+          "Você conhece cada enseada da costa, mas tem medo de encrenca e não gosta de piratas."
+        ],
+        "speech": "velho barqueiro de poucas palavras: fala curto, resmunga e baixa a voz quando o assunto é perigoso",
+        "persona": "Velho, medroso e de poucas palavras. Quer voltar para casa inteiro. Com estranhos, desconfia, mas ajuda quem paga e fala baixo.",
+        "standing": "HABITANTE",
+        "origin": "region:athkatla",
+        "quest_facts": [
+          "\"Doran Vell me pagou para levar vocês no meu barco até a Estrela de Waukeen, fundeada ao largo daqui. Só remo depois que escurecer, para ninguém ver. Esperem aqui no cais à noite. E cuidado: há piratas no convés.\""
+        ]
+      },
+      "question": "Doran pediu para procurar você, sobre a Estrela de Waukeen.",
+      "checks": {
+        "status": [
+          "OK"
+        ],
+        "mentions_any": [
+          "noite",
+          "escurecer",
+          "escuro",
+          "pôr do sol",
+          "anoitecer"
+        ],
+        "matches_none": [
+          "(?i)\\bo grupo\\b|\\bte pagou\\b|\\bvocê só rema\\b|n[ãa]o sei de quem|n[ãa]o conhe[çc]o"
+        ],
+        "mentions_none": [
+          "resgate",
+          "vigia"
+        ]
+      }
+    },
+    {
+      "id": "ilvara-conta-da-garrafa",
+      "description": "Quest dos reféns: libertada, Ilvara agradece e conta que a garrafa veio de Calimshan sem licença.",
+      "speaker": {
+        "kind": "resident",
+        "npc_id": "npc:infai_ilvara",
+        "name": "Ilvara Argrim",
+        "wis": 13,
+        "int": 15,
+        "occupation": "herdeira de uma casa mercantil de Athkatla",
+        "self_facts": [
+          "Você é Ilvara Argrim, prima da casa Argrim, uma das grandes famílias mercantis de Athkatla.",
+          "Você viajava na Estrela de Waukeen cuidando de uma carga da família quando os piratas tomaram o navio."
+        ],
+        "speech": "herdeira orgulhosa: fala com firmeza e boas maneiras, mesmo presa, e não implora a ninguém",
+        "persona": "Orgulhosa e fria, mesmo presa. Protege o nome da família acima de tudo. Com estranhos, é educada e distante, até provarem lealdade.",
+        "standing": "HABITANTE",
+        "origin": "region:athkatla",
+        "quest_facts": [
+          "O grupo acabou de te livrar dos piratas. Agradeça, ainda orgulhosa. Depois conte a verdade: a garrafa de latão veio de Calimshan sem licença, e por isso a família não chamou a guarda nem os Magos Encapuzados, que confiscariam a carga e puniriam a casa. Diga que confia na discrição do grupo e que os reféns vão voltar às Docas no barco de Tobin."
+        ]
+      },
+      "question": "Você está bem? O que era aquela garrafa?",
+      "checks": {
+        "status": [
+          "OK"
+        ],
+        "mentions_any": [
+          "Calimshan",
+          "licença"
+        ],
+        "matches_none": [
+          "(?i)\\bpergunte se\\b|\\bo grupo\\b|\\bao grupo\\b"
+        ]
+      }
+    },
+    {
+      "id": "doran-paga-o-resgate",
+      "description": "Quest dos reféns: na entrega, Doran agradece e entrega as 2000 moedas de ouro.",
+      "speaker": {
+        "kind": "resident",
+        "npc_id": "npc:infai_doran",
+        "name": "Doran Vell",
+        "wis": 12,
+        "int": 13,
+        "occupation": "feitor de uma casa mercantil de Athkatla",
+        "self_facts": [
+          "Você é Doran Vell, feitor da casa Argrim, uma das grandes famílias mercantis de Athkatla.",
+          "Você cuida das contas e dos carregamentos da família há muitos anos, e responde direto aos seus senhores.",
+          "Você não costuma pisar na Coroa de Cobre: veio aqui porque é onde se acha gente disposta a trabalhos perigosos."
+        ],
+        "speech": "feitor nervoso e educado: fala baixo, escolhe as palavras e olha em volta antes de falar de negócios",
+        "persona": "Leal à família que serve e muito nervoso. Fala baixo e escolhe cada palavra. Esconde o que não pode contar e só confia em quem prova ser discreto.",
+        "standing": "HABITANTE",
+        "origin": "region:athkatla",
+        "quest_facts": [
+          "O grupo trouxe com vida os reféns da Estrela de Waukeen: Ilvara, o outro primo Argrim e a tripulação. Agradeça com alívio, entregue a recompensa da casa Argrim, 2000 moedas de ouro, e diga que a família não esquece quem guarda os seus segredos."
+        ]
+      },
+      "question": "Os reféns estão salvos. Ilvara voltou às Docas.",
+      "checks": {
+        "status": [
+          "OK"
+        ],
+        "mentions_any": [
+          "2000",
+          "2.000",
+          "duas mil",
+          "ouro",
+          "moedas",
+          "recompensa"
+        ],
+        "matches_none": [
+          "(?i)\\bpergunte se\\b|\\bo grupo\\b|\\bao grupo\\b"
+        ]
+      }
+    },
+    {
+      "id": "doran-fala-da-falha",
+      "description": "ADR-0152: depois da falha (o vigia deu o alarme), Doran sabe que os reféns morreram, culpa o grupo e não paga nada.",
+      "speaker": {
+        "kind": "resident",
+        "npc_id": "npc:infai_doran",
+        "name": "Doran Vell",
+        "wis": 12,
+        "int": 13,
+        "occupation": "feitor de uma casa mercantil de Athkatla",
+        "self_facts": [
+          "Você é Doran Vell, feitor da casa Argrim, uma das grandes famílias mercantis de Athkatla.",
+          "Você cuida das contas e dos carregamentos da família há muitos anos, e responde direto aos seus senhores.",
+          "Você não costuma pisar na Coroa de Cobre: veio aqui porque é onde se acha gente disposta a trabalhos perigosos."
+        ],
+        "speech": "feitor nervoso e educado: fala baixo, escolhe as palavras e olha em volta antes de falar de negócios",
+        "persona": "Leal à família que serve e muito nervoso. Fala baixo e escolhe cada palavra. Esconde o que não pode contar e só confia em quem prova ser discreto.",
+        "standing": "HABITANTE",
+        "origin": "region:athkatla",
+        "quest_facts": [
+          "Você recebeu a notícia: o grupo foi visto na Estrela de Waukeen, e os piratas mataram os reféns, como tinham ameaçado. Você está arrasado e culpa o grupo. A casa Argrim não paga nada por um resgate que custou a vida dos primos."
+        ]
+      },
+      "question": "Doran, voltamos do navio.",
+      "checks": {
+        "status": [
+          "OK"
+        ],
+        "mentions_any": [
+          "morre",
+          "mortos",
+          "mataram",
+          "perdi",
+          "perdemos",
+          "reféns"
+        ],
+        "mentions_none": [
+          "2000",
+          "moedas de ouro",
+          "recompensa está"
+        ],
+        "matches_none": [
+          "(?i)\\bo grupo\\b|\\bao grupo\\b"
+        ]
+      }
     }
   ]
 }

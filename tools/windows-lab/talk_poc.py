@@ -27,7 +27,8 @@ from infinity_ai.bridge.talk import (  # noqa: E402
     render_reply,
 )
 from infinity_ai.actions.gateway import (  # noqa: E402
-    ACT_RESREF, ARR_RESREF, DOOR_RESREF, PLACEHOLDER_ACT, PLACEHOLDER_ARR, PLACEHOLDER_DOOR,
+    ACT_RESREF, ARR_RESREF, DOOR_RESREF, FIGHT_RESREF, PLACEHOLDER_ACT, PLACEHOLDER_ARR,
+    PLACEHOLDER_DOOR, PLACEHOLDER_FIGHT,
 )
 from lab_ssh import (  # noqa: E402
     SshLogSource, now_iso, put_override_file, ssh_from_env,
@@ -60,6 +61,8 @@ def main() -> int:
         print(f'copiado: override\\{ARR_RESREF}.lua (plano de chegada vazio, ADR-0145)')
         put_override_file(ssh, args.game_root, f'{DOOR_RESREF}.lua', PLACEHOLDER_DOOR.encode())
         print(f'copiado: override\\{DOOR_RESREF}.lua (plano de passagens vazio, ADR-0146)')
+        put_override_file(ssh, args.game_root, f'{FIGHT_RESREF}.lua', PLACEHOLDER_FIGHT.encode())
+        print(f'copiado: override\\{FIGHT_RESREF}.lua (grupos que lutam, vazio, teste 2026-11-30)')
         print(f'copiado: override\\{ACT_RESREF}.lua (pedido de acao vazio, ADR-0136)')
         print('reabra o jogo para carregar o modulo')
         return 0

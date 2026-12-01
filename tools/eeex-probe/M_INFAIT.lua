@@ -566,6 +566,11 @@ function INFAI_TALK_Tick()
 		st.empty_logged = true
 	end
 	if type(reply) == "table" and reply.req_id == st.pending and type(reply.speech) == "string" then
+		-- ADR-0152 (teste): o nome curado de uma pessoa nossa (o jogo mostra um generico)
+		if type(reply.name) == "string" and #reply.name > 0 and #reply.name <= 40
+				and not string.find(reply.name, "[%c]") then
+			st.speaker.name = reply.name
+		end
 		infai_add_line(st.speaker.name .. ": " .. reply.speech)
 		st.pending = nil
 	elseif now - st.sent_at > INFAI_TALK_TIMEOUT_MS then

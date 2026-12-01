@@ -17,7 +17,7 @@ from infinity_ai.personality.identity import load_curations  # noqa: E402
 from infinity_ai.personality.trust import RULE_MILESTONE, revise_trust  # noqa: E402
 from infinity_ai.quests.milestones import MILESTONE_EVENT, milestones_of  # noqa: E402
 from infinity_ai.quests.narrative import (  # noqa: E402
-    ACCEPTED, OFFERED, QUEST_EVENTS, RESOLVED, STEP_DONE, advance, load_quests, parse_quest,
+    ACCEPTED, FAILED, OFFERED, QUEST_EVENTS, RESOLVED, STEP_DONE, advance, load_quests, parse_quest,
     says, state_of, with_journal,
 )
 from infinity_ai.state.store import ROOT_BRANCH, CampaignStore  # noqa: E402
@@ -101,7 +101,7 @@ class FlowTests(unittest.TestCase):
         later = self.say(BERNARD, 'Alguma novidade do broche?')
         self.assertEqual((later.facts, later.changes), ((quest.turn_in_fact,), ()))
         counts = {t: len(self.store.visible_events(ROOT_BRANCH, t)) for t in QUEST_EVENTS}
-        self.assertEqual(counts, {OFFERED: 1, ACCEPTED: 1, STEP_DONE: 1, RESOLVED: 1})
+        self.assertEqual(counts, {OFFERED: 1, ACCEPTED: 1, STEP_DONE: 1, RESOLVED: 1, FAILED: 0})
         self.assertEqual(len(self.store.visible_events(ROOT_BRANCH, MILESTONE_EVENT)), 1)
         for t in QUEST_EVENTS:                    # ADR-0107: never the player's text
             for e in self.store.visible_events(ROOT_BRANCH, t):

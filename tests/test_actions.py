@@ -18,7 +18,9 @@ from infinity_ai.actions.gateway import (  # noqa: E402
     SET_HOSTILE, call_request, confirmed, count_request, despawn_request, escape_request,
     hostile_request, load_templates, make_template, owned_creatures, render_arrival_plan,
     parse_receipt,
-    record_requested, record_result, render_request, spawn_request, templates_path,
+    record_requested, record_result, render_request, run_request, spawn_request, templates_path,
+    where_request, attack_request, party_where_request, notice_request, set_var_request,
+    vars_request, journal_request, render_fight_plan, write_request,
 )
 from infinity_ai.bridge.manifest import modpack_hash  # noqa: E402
 from infinity_ai.state.store import ROOT_BRANCH, CampaignStore  # noqa: E402
@@ -42,6 +44,8 @@ ALLOWED = frozenset({
     'EEex_Menu_AddMainFileLoadedListener', 'EEex_Menu_LoadFile', 'Infinity_PushMenu',
     'EEex_GameState_AddInitializedListener', 'EEex_Menu_AddAfterMainFileReloadedListener',
     'EEex_EngineGlobal_CBaldurChitin', 'EEex_Sprite_GetActiveStats',  # read the gold and XP (ADR-0148)
+    'Infinity_DisplayString',                              # a quest's failure line, NOTICE (ADR-0152)
+    'EEex_Variable_Find',                                  # our quest variables, VARS (ADR-0153)
 })
 
 
@@ -78,7 +82,7 @@ class GatewayTests(unittest.TestCase):
         self.assertEqual(render_request(req), (
             'INFAI_ACT_Request = {action_id = "abcdef0123", op = "SPAWN_CREATURE", '
             'area = "AR0406", name = "INFAI_P3TEST", cre = "IAP3TEST", x = 100, y = 200, '
-            'facing = 3, count = 1, strref = -1, to_x = -1, to_y = -1, gold = 0, xp = 0}\n'))
+            'facing = 3, count = 1, strref = -1, to_x = -1, to_y = -1, gold = 0, xp = 0, target = ""}\n'))
         bad = req.__class__('abcdef0123', SPAWN, 'AR0406', 'INFAI_P3TEST',
                             'X")DestroySelf(', 0, 0, 0)
         with self.assertRaises(ActionError):
@@ -242,6 +246,34 @@ class GatewayTests(unittest.TestCase):
                           ActionReceipt('3333333333', 'DONE', 0, None, 1, 40, 41), game_time=20)
             self.assertEqual(owned_creatures(store, ROOT_BRANCH), {})     # it walked out
 
+    def test_run_and_where_requests_are_strict(self):
+        """ADR-0152: only ours, only those the branch knows; RUN always with a point."""
+        req = run_request('INFAI_VIGIA', 'IA0002', to_x=1292, to_y=992, owned={'INFAI_VIGIA'})
+        self.assertEqual((req.op, req.to_x, req.to_y), ('RUN', 1292, 992))
+        self.assertIn('op = "RUN"', render_request(req))
+        for bad in (dict(name='BERNARD'), dict(name='INFAI_OUTRO'), dict(to_x=-1),
+                    dict(to_x=40000)):
+            args = dict(name='INFAI_VIGIA', to_x=1292, to_y=992) | bad
+            with self.subTest(bad=bad), self.assertRaises(ActionError):
+                run_request(args['name'], 'IA0002', to_x=args['to_x'], to_y=args['to_y'],
+                            owned={'INFAI_VIGIA'})
+        owned = {'INFAI_PIRATA', 'INFAI_REFEM', 'INFAI_ILVARA'}
+        att = attack_request('INFAI_PIRATA', 'IA0004', targets=['INFAI_REFEM', 'INFAI_ILVARA'],
+                             owned=owned)
+        self.assertEqual((att.op, att.target), ('ATTACK', 'INFAI_REFEM,INFAI_ILVARA'))
+        self.assertIn('target = "INFAI_REFEM,INFAI_ILVARA"', render_request(att))
+        for bad in (['BERNARD'], ['INFAI_PIRATA'], ['INFAI_OUTRO'], [], ['INFAI_REFEM'] * 1 + ['A'] * 4):
+            with self.subTest(targets=bad), self.assertRaises(ActionError):
+                attack_request('INFAI_PIRATA', 'IA0004', targets=bad, owned=owned)
+        with self.assertRaises(ActionError):                      # target only on ATTACK
+            render_request(dataclasses.replace(run_request('INFAI_PIRATA', 'IA0004', to_x=1, to_y=1,
+                                                           owned=owned), target='INFAI_REFEM'))
+        where = where_request('IA0002', name='INFAI_VIGIA', owned={'INFAI_VIGIA'})
+        self.assertEqual((where.op, where.name), ('WHERE', 'INFAI_VIGIA'))
+        self.assertEqual(where_request('IA0002').name, 'INFAI_LEADER')
+        with self.assertRaises(ActionError):
+            where_request('IA0002', name='INFAI_OUTRO', owned={'INFAI_VIGIA'})
+
     def test_request_file_does_not_change_the_modpack(self):
         def manifest(*files):
             return {'game': {'override_files': [{'path': p, 'sha256': h * 64} for p, h in files],
@@ -274,6 +306,7 @@ local function sprite(name, x, y)
 end
 area = { m_resref = { get = function() return "AR0406" end }, sprites = { sprite("Bernard", 5, 5) } }
 leader = sprite("Player1", 100, 200)
+leader.m_pArea = area                 -- the party stands in the visible area
 EEex_Area_GetVisible = function() return area end
 EEex_UDEqual = function(a, b) return a == b end
 EEex_Sprite_GetInPortrait = function(i) if i == 0 then return leader end end
@@ -332,6 +365,115 @@ class ModuleTests(unittest.TestCase):
     def queued(self):
         return [self.g.queued[i] for i in range(1, len(self.g.queued) + 1)]
 
+    def test_a_split_party_creates_by_the_member_in_the_area(self):
+        """Test 2026-11-30: a scout crossed alone; CreateCreature makes the creature in the area of
+        whoever acts, so the one who acts is a party member in this area, never the leader away."""
+        self.lua.execute("""
+          leader.m_pArea = { m_resref = { get = function() return "IA0002" end } }
+          scout = { m_pos = { x = 300, y = 300 }, m_pArea = area }
+          EEex_Sprite_GetInPortrait = function(i) if i == 0 then return leader elseif i == 1 then return scout end end
+          actors = {}
+          local base = EEex_Action_ExecuteResponseStringOnAIBaseInstantly
+          EEex_Action_ExecuteResponseStringOnAIBaseInstantly = function(s, target)
+            table.insert(actors, target == scout and "scout" or "leader"); base(s, target)
+          end""")
+        self.serve(spawn_request('IAP3TEST', 'AR0406', templates=TEMPLATES, action_id='abcdef0123'))
+        self.tick()
+        self.assertEqual(self.queued(), ['CreateCreature("IAP3TEST",[360.330],0)'])   # by the scout
+        self.assertEqual(list(self.g.actors.values()), ['scout'])
+        self.tick(3500)                                                  # its count, then the next
+        self.lua.execute('scout.m_pArea = leader.m_pArea')               # nobody of the party here
+        self.serve(spawn_request('IAP3TEST', 'AR0406', templates=TEMPLATES, action_id='abcdef0124'))
+        self.tick()
+        self.assertEqual(self.acts()[-1].reason, 'NO_PARTY')
+
+    def test_a_provoked_fighter_turns_its_whole_group_at_once(self):
+        """Test 2026-11-30 (maintainer): Entangle from the boat was seen two minutes later, at the
+        service's count; now the module turns the provoked group itself, as the game does."""
+        self.g.files['INFAIFGT'] = render_fight_plan(
+            [('AR0406', 'INFAI_P3TEST', 'INFAI_VIGIA', 400, 300, False, -1, -1, 0, False, 67322)])
+        self.serve(spawn_request('IAP3TEST', 'AR0406', templates=TEMPLATES, action_id='abcdef0123',
+                                 count=2))
+        self.tick()
+        self.tick(3500)
+        self.lua.execute("watcher = { m_scriptName = { get = function() return 'INFAI_VIGIA' end }, "
+                         "m_pos = { x = 300, y = 300 }, m_baseStats = { m_generalState = 0 }, "
+                         "m_typeAI = { m_EnemyAlly = 128 } }; table.insert(area.sprites, watcher)")
+        self.tick(5100)                                   # the plans are read again
+        self.assertNotIn('Enemy()', self.queued())        # nobody provoked: nobody turns
+        self.lua.execute("for _, sp in ipairs(area.sprites) do if sp.m_scriptName.get() == 'INFAI_P3TEST' "
+                         "then sp.m_derivedStats = { m_generalState = 0x8000 + 0x8 }; break end end")
+        self.tick(300)                                    # one is held (Entangle): the group turns
+        self.assertEqual(self.queued().count('Enemy()'), 3)          # the two and the lookout
+        ours = [sp for sp in self.g.area.sprites.values() if sp.m_scriptName.get() == 'INFAI_P3TEST']
+        self.assertEqual([sp.m_typeAI.m_EnemyAlly for sp in ours], [255, 255])
+        self.assertEqual(self.g.area.sprites[1].m_typeAI.m_EnemyAlly, 128)     # never the game's
+        self.tick(300)
+        self.assertEqual(self.queued().count('Enemy()'), 3)                    # once
+        # its lookout turns hostile at once and shouts, standing; it runs 3 s later, once
+        self.assertEqual(self.g.watcher.m_typeAI.m_EnemyAlly, 255)
+        self.assertIn('INFAI_VIGIA:67322:true:nil', list(self.g.shown.values()))
+        self.assertNotIn('MoveToPoint([400.300])', self.queued())
+        self.tick(1500)
+        self.assertNotIn('MoveToPoint([400.300])', self.queued())         # still shouting
+        self.tick(1600)
+        self.assertEqual(self.queued().count('MoveToPoint([400.300])'), 1)
+        self.tick(300)
+        self.assertEqual(self.queued().count('MoveToPoint([400.300])'), 1)
+        # the service's shout afterwards is shown too (lab: the module's was not seen)
+        self.serve(call_request('INFAI_VIGIA', 'AR0406', 67322, declared={('INFAI_VIGIA', 67322)},
+                                action_id='6161616161'))
+        self.tick()
+        self.assertEqual(list(self.g.shown.values()).count('INFAI_VIGIA:67322:true:nil'), 2)
+        self.assertEqual(self.acts()[-1].status, 'DONE')
+        # a group that turns on being seen: a visible member in its area, even off the screen
+        self.lua.execute("""
+          other = { m_resref = { get = function() return "IA0003" end }, sprites = {} }
+          local s = { m_scriptName = { get = function() return "INFAI_MEIO" end }, m_pos = { x = 9, y = 9 },
+                      m_baseStats = { m_generalState = 0 }, m_typeAI = { m_EnemyAlly = 128 } }
+          table.insert(other.sprites, s); meio = s
+          scout = { m_pArea = other, m_pos = { x = 5, y = 5 }, m_baseStats = { m_generalState = 0 },
+                    m_derivedStats = { m_generalState = 0x10 } }      -- hidden in the shadows
+          EEex_Sprite_GetInPortrait = function(i) if i == 0 then return leader elseif i == 1 then return scout end end""")
+        self.g.files['INFAIFGT'] = render_fight_plan([('IA0003', 'INFAI_MEIO', None, -1, -1, True)])
+        self.tick(5100)
+        self.assertEqual(self.g.meio.m_typeAI.m_EnemyAlly, 128)          # hidden: not seen
+        self.lua.execute('scout.m_derivedStats.m_generalState = 0')       # out of the shadows
+        self.tick(300)
+        self.assertEqual(self.g.meio.m_typeAI.m_EnemyAlly, 255)          # seen, off the screen
+        # the deck: seen only off the boat (farther than the radius from its point)
+        self.lua.execute("meio.m_typeAI.m_EnemyAlly = 128; scout.m_pos = { x = 1480, y = 1150 }")
+        self.g.files['INFAIFGT'] = render_fight_plan(
+            [('IA0003', 'INFAI_MEIO', None, -1, -1, True, 1463, 1142, 120, True)])
+        self.tick(5100)
+        self.assertEqual(self.g.meio.m_typeAI.m_EnemyAlly, 128)          # in the boat: not seen
+        self.lua.execute('scout.m_pos = { x = 1200, y = 980 }')           # on the deck
+        self.tick(300)
+        self.assertEqual(self.g.meio.m_typeAI.m_EnemyAlly, 255)
+        self.assertRaises(ActionError, render_fight_plan,
+                          [('IA0003', 'INFAI_MEIO', None, -1, -1, True, 1463, 1142, 0, True)])
+        # the hold: on turning, they run at the hostages at once, once
+        self.lua.execute("""
+          meio.m_typeAI.m_EnemyAlly = 128
+          refem = { m_scriptName = { get = function() return 'INFAI_REFEM' end }, m_pos = { x = 1, y = 1 },
+                    m_baseStats = { m_generalState = 0 }, m_typeAI = { m_EnemyAlly = 128 } }
+          table.insert(other.sprites, refem)""")
+        self.g.files['INFAIFGT'] = render_fight_plan(
+            [('IA0003', 'INFAI_MEIO', None, -1, -1, True, -1, -1, 0, False, -1, 'INFAI_REFEM')])
+        self.lua.execute("table.remove(other.sprites, 1)")         # just made: not in the area yet
+        self.tick(5100)
+        self.assertEqual(self.queued().count('Attack("INFAI_REFEM")'), 0)
+        self.lua.execute("table.insert(other.sprites, meio)")      # now it is
+        self.tick(300)
+        self.assertEqual(self.queued().count('Attack("INFAI_REFEM")'), 1)
+        self.tick(300)
+        self.assertEqual(self.queued().count('Attack("INFAI_REFEM")'), 1)
+        self.assertRaises(ActionError, render_fight_plan,
+                          [('IA0003', 'INFAI_MEIO', None, -1, -1, False, -1, -1, 0, False, -1, 'Ilvara')])
+        self.assertRaises(ActionError, render_fight_plan, [('AR0406', 'Bernard', None, -1, -1)])
+        self.assertRaises(ActionError, render_fight_plan, [('AR04-6', 'INFAI_X', None, -1, -1)])
+        self.assertRaises(ActionError, render_fight_plan, [('AR0406', 'INFAI_X', 'Bernard', 1, 1)])
+
     def test_spawn_confirm_repeat_and_despawn(self):
         spawn = spawn_request('IAP3TEST', 'AR0406', templates=TEMPLATES, action_id='abcdef0123')
         self.serve(spawn)
@@ -366,6 +508,22 @@ class ModuleTests(unittest.TestCase):
         self.tick(3500)
         self.assertEqual(self.acts()[-1].reason, 'BAD_REQUEST')
         self.assertEqual(len(self.queued()), 3)
+
+    def test_copies_are_spread_over_their_spots(self):
+        """ADR-0152 (lab): the pirates stood in a row; each copy is made at its own point."""
+        self.serve(spawn_request('IAP3TEST', 'AR0406', templates=TEMPLATES, action_id='abcdef0123',
+                                 count=3, spots=((300, 400), (520, 610), (900, 120))))
+        self.tick()
+        self.assertEqual(self.queued(), ['CreateCreature("IAP3TEST",[300.400],0)',
+                                         'CreateCreature("IAP3TEST",[520.610],0)',
+                                         'CreateCreature("IAP3TEST",[900.120],0)'])
+        self.tick(3500)
+        self.assertEqual(self.acts()[-1].observed, 3)
+        with self.assertRaises(ActionError):                   # fewer spots than copies
+            spawn_request('IAP3TEST', 'AR0406', templates=TEMPLATES, count=3, spots=((1, 1),))
+        with self.assertRaises(ActionError):                   # spots only on SPAWN
+            render_request(dataclasses.replace(count_request('INFAI_P3TEST', 'AR0406'),
+                                               spots='1.1'))
 
     def test_call_shows_a_line_over_a_givers_head_only(self):
         """ADR-0144: display only; the giver of the game, by script name, with the strref."""
@@ -410,6 +568,30 @@ class ModuleTests(unittest.TestCase):
         self.assertTrue(confirmed(escape_request('INFAI_P3TEST', 'AR0406',
                                                  owned={'INFAI_P3TEST'},
                                                  action_id='0123456789'), self.acts()[-1]))
+
+    def test_back_to_the_door_then_gone(self):
+        """Test 2026-12-01: Doran walks back to the door he came in by and vanishes there."""
+        self.serve(spawn_request('IAP3TEST', 'AR0406', templates=TEMPLATES,
+                                 action_id='abcdef0123'))
+        self.tick()
+        self.tick(3500)
+        door = escape_request('INFAI_P3TEST', 'AR0406', owned={'INFAI_P3TEST'},
+                              action_id='0123456789', to_x=217, to_y=1363)
+        self.serve(door)
+        self.tick()
+        self.assertEqual(self.queued()[-1], 'MoveToPoint([217.1363])')
+        self.assertNotIn('EscapeArea()', self.queued())
+        self.tick(1100)
+        self.assertEqual(self.acts()[-1].status, 'ACCEPTED')            # still walking
+        self.lua.execute("for _, sp in ipairs(area.sprites) do if sp.m_scriptName.get() == "
+                         "'INFAI_P3TEST' then sp.m_pos = { x = 220, y = 1360 } end end")
+        self.tick(1100)                                                 # at the door: gone
+        self.assertEqual(self.queued()[-1], 'DestroySelf()')
+        receipt = self.acts()[-1]
+        self.assertEqual((receipt.status, receipt.observed), ('DONE', 0))
+        self.assertTrue(confirmed(door, receipt))
+        with self.assertRaises(ActionError):
+            escape_request('INFAI_P3TEST', 'AR0406', owned={'INFAI_P3TEST'}, to_x=-5, to_y=3)
 
     def test_an_escape_that_never_arrives_answers_at_the_deadline(self):
         self.serve(spawn_request('IAP3TEST', 'AR0406', templates=TEMPLATES,
@@ -470,6 +652,234 @@ class ModuleTests(unittest.TestCase):
         self.tick(3500)
         self.assertEqual(len(self.queued()), 1)                         # never a name not ours
 
+    def test_a_spawn_that_walks_repeats_the_order_at_the_check(self):
+        """Test 2026-11-30: the walk ordered at the instant of creation was lost (Doran stayed
+        at the door); the same order is given again at the count, 3 s later."""
+        self.serve(spawn_request('IAP3TEST', 'AR0406', templates=TEMPLATES, x=160, y=230, to_x=400, to_y=300,
+                                 action_id='abcdef0123'))
+        self.tick()
+        self.tick(3500)
+        self.assertEqual(self.queued(), ['CreateCreature("IAP3TEST",[160.230],0)',
+                                         'MoveToPoint([400.300])', 'MoveToPoint([400.300])'])
+        self.serve(spawn_request('IAP3TEST', 'AR0406', templates=TEMPLATES,
+                                 action_id='1111111111'))
+        self.tick()
+        self.tick(3500)
+        self.assertNotIn('MoveToPoint', self.queued()[-1])          # no point, no walk
+
+    def test_run_and_where_by_name(self):
+        """ADR-0152: the lookout runs to a point (MoveToPoint on ours); WHERE reads its point."""
+        self.serve(spawn_request('IAP3TEST', 'AR0406', templates=TEMPLATES,
+                                 action_id='abcdef0123'))
+        self.tick()
+        self.tick(3500)
+        self.serve(run_request('INFAI_P3TEST', 'AR0406', to_x=400, to_y=300,
+                               owned={'INFAI_P3TEST'}, action_id='7777777777'))
+        self.tick()
+        self.assertEqual(self.queued()[-2:], ['Enemy()', 'MoveToPoint([400.300])'])  # it flees,
+        self.assertEqual(self.acts()[-1], ActionReceipt('7777777777', 'DONE', 1, None, 1, 2))
+        self.assertEqual(self.g.area.sprites[2].m_typeAI.m_EnemyAlly, 255)  # and can be attacked
+        self.assertEqual(self.g.area.sprites[1].m_typeAI.m_EnemyAlly, 128)  # never the game's
+        self.serve(where_request('AR0406', name='INFAI_P3TEST', owned={'INFAI_P3TEST'},
+                                 action_id='8888888888'))
+        self.tick()
+        r = self.acts()[-1]
+        self.assertEqual((r.action_id, r.status, r.observed, r.x, r.y),
+                         ('8888888888', 'DONE', 1, 160, 230))
+        self.serve(where_request('AR0406', name='INFAI_NINGUEM', owned={'INFAI_NINGUEM'},
+                                 action_id='9999999999'))
+        self.tick()
+        r = self.acts()[-1]
+        self.assertEqual((r.status, r.observed, r.x), ('DONE', 0, None))   # none alive: no point
+        self.g.files['INFAIACT'] = render_request(run_request(
+            'INFAI_P3TEST', 'AR0406', to_x=1, to_y=1, owned={'INFAI_P3TEST'},
+            action_id='1212121212')).replace('to_x = 1', 'to_x = -1')     # RUN needs its point
+        self.tick(3500)
+        self.assertEqual(self.acts()[-1].reason, 'BAD_REQUEST')
+
+    def test_attack_shares_the_attackers_among_living_targets(self):
+        """ADR-0152 (adjustment): the pirates of the hold attack the hostages, ours on both sides."""
+        self.serve(spawn_request('IAP3TEST', 'AR0406', templates=TEMPLATES,
+                                 action_id='abcdef0123', count=2))
+        self.tick()
+        self.tick(3500)
+        self.g.files['INFAIACT'] = render_request(attack_request(
+            'INFAI_P3TEST', 'AR0406', targets=['INFAI_REFEM', 'INFAI_ILVARA'],
+            owned={'INFAI_P3TEST', 'INFAI_REFEM', 'INFAI_ILVARA'}, action_id='3434343434'))
+        self.tick(3500)
+        self.assertEqual(self.acts()[-1], ActionReceipt('3434343434', 'DONE', 0, None, 2, 3))
+        self.assertNotIn('Attack', ' '.join(self.queued()))            # no target alive: nothing
+        self.lua.execute("table.insert(area.sprites, { m_scriptName = { get = function() "
+                         "return 'INFAI_REFEM' end }, m_pos = { x = 10, y = 10 }, "
+                         "m_baseStats = { m_generalState = 0 }, m_typeAI = { m_EnemyAlly = 128 } })")
+        self.g.files['INFAIACT'] = render_request(attack_request(
+            'INFAI_P3TEST', 'AR0406', targets=['INFAI_REFEM', 'INFAI_ILVARA'],
+            owned={'INFAI_P3TEST', 'INFAI_REFEM', 'INFAI_ILVARA'}, action_id='7878787878'))
+        self.tick(3500)
+        self.assertEqual(self.acts()[-1].observed, 2)                   # both got the order,
+        self.assertEqual(self.queued()[-2:], ['Attack("INFAI_REFEM")'] * 2)   # on the living one
+        self.g.files['INFAIACT'] = render_request(attack_request(
+            'INFAI_P3TEST', 'AR0406', targets=['INFAI_X'], owned={'INFAI_P3TEST', 'INFAI_X'},
+            action_id='5656565656')).replace('INFAI_X', 'INFAI_P3TEST')   # never itself
+        self.tick(3500)
+        self.assertEqual(self.acts()[-1].reason, 'BAD_REQUEST')
+
+    def test_where_of_the_party_sees_only_visible_members(self):
+        """ADR-0152 (lab): the party member farthest from the boat, hidden ones left out."""
+        self.lua.execute("""
+            local function member(x, y, state)
+              return { m_scriptName = { get = function() return '' end }, m_pos = { x = x, y = y },
+                       m_pArea = area, m_baseStats = { m_generalState = 0 },
+                       m_derivedStats = { m_generalState = state } }
+            end
+            members = { [0] = member(1480, 1150, 0), [1] = member(1200, 980, 16),
+                        [2] = member(1300, 1050, 0) }
+            EEex_Sprite_GetInPortrait = function(i) return members[i] end
+        """)
+        self.serve(party_where_request('AR0406', to_x=1463, to_y=1142, far=True,
+                                       action_id='9191919191'))
+        self.tick()
+        r = self.acts()[-1]
+        self.assertEqual((r.observed, r.x, r.y), (2, 1300, 1050))     # the hidden one is not seen
+        self.lua.execute('members[1].m_derivedStats.m_generalState = 0')
+        self.serve(party_where_request('AR0406', to_x=1463, to_y=1142, far=True,
+                                       action_id='9292929292'))
+        self.tick()
+        r = self.acts()[-1]
+        self.assertEqual((r.observed, r.x, r.y), (3, 1200, 980))      # out of the shadows
+
+    def test_notice_shows_a_quest_line_and_count_tells_the_hostile(self):
+        """ADR-0152 (lab): the failure shown at once; a count says how many turned hostile."""
+        self.lua.execute('shown_log = {}; Infinity_DisplayString = function(t) table.insert(shown_log, t) end')
+        self.serve(notice_request('AR0406', 'Missão fracassada: os reféns morreram.',
+                                  action_id='4545454545'))
+        self.tick()
+        self.assertEqual(self.acts()[-1].observed, 1)
+        self.assertEqual(self.g.shown_log[1], 'Missão fracassada: os reféns morreram.')
+        self.serve(spawn_request('IAP3TEST', 'AR0406', templates=TEMPLATES, action_id='abcdef0123',
+                                 count=2))
+        self.tick()
+        self.tick(3500)
+        self.lua.execute("for _, sp in ipairs(area.sprites) do if sp.m_scriptName.get() == 'INFAI_P3TEST' "
+                         "then sp.m_typeAI.m_EnemyAlly = 255; break end end")
+        self.serve(count_request('INFAI_P3TEST', 'AR0406', action_id='4646464646'))
+        self.tick()
+        self.assertEqual((self.acts()[-1].observed, self.acts()[-1].hostile), (2, 1))
+        # ADR-0152 (lab): Entangle leaves no one hostile; held (helpless) or with a new effect, provoked
+        self.lua.execute(
+            "for _, sp in ipairs(area.sprites) do if sp.m_scriptName.get() == 'INFAI_P3TEST' and "
+            "sp.m_typeAI.m_EnemyAlly ~= 255 then sp.m_id = 77; sp.m_timedEffectList = { m_nCount = 2 }; "
+            "sp.m_derivedStats = { m_generalState = 0 } end end")
+        self.serve(count_request('INFAI_P3TEST', 'AR0406', action_id='4747474747'))
+        self.tick()
+        self.assertEqual(self.acts()[-1].hostile, 1)               # first sight: the baseline
+        self.lua.execute("for _, sp in ipairs(area.sprites) do if sp.m_id == 77 then "
+                         "sp.m_timedEffectList.m_nCount = 3 end end")      # its items' effects arrive
+        self.serve(count_request('INFAI_P3TEST', 'AR0406', action_id='4848484847'))
+        self.tick()
+        self.assertEqual(self.acts()[-1].hostile, 1)               # settling (3 s): the base rises
+        self.g.clock = self.g.clock + 3000
+        self.lua.execute("for _, sp in ipairs(area.sprites) do if sp.m_id == 77 then "
+                         "sp.m_timedEffectList.m_nCount = 4 end end")      # a spell landed on it
+        self.serve(count_request('INFAI_P3TEST', 'AR0406', action_id='4848484848'))
+        self.tick()
+        self.assertEqual(self.acts()[-1].hostile, 2)
+        self.lua.execute("for _, sp in ipairs(area.sprites) do if sp.m_id == 77 then "
+                         "sp.m_timedEffectList.m_nCount = 3; sp.m_derivedStats.m_generalState = 0x20 end end")
+        self.serve(count_request('INFAI_P3TEST', 'AR0406', action_id='4949494949'))
+        self.tick()
+        self.assertEqual(self.acts()[-1].hostile, 2)               # held: helpless state
+        with self.assertRaises(ActionError):
+            notice_request('AR0406', '')
+
+    def test_a_spell_the_party_aims_provokes_ours(self):
+        """Test 2026-11-30: Entangle again woke nobody. A party member's spell aimed at one of
+        ours, or at a point near it, provokes it; a spell on the party, or far away, does not."""
+        self.serve(spawn_request('IAP3TEST', 'AR0406', templates=TEMPLATES,
+                                 action_id='abcdef0123'))
+        self.tick()
+        self.tick(3500)
+        self.lua.execute("for _, sp in ipairs(area.sprites) do if sp.m_scriptName.get() == "
+                         "'INFAI_P3TEST' then sp.m_id = 88 end end; leader.m_id = 1")
+
+        def cast(act, x, y, target):
+            self.lua.execute(f"leader.m_curAction = {{ m_actionID = {act}, m_dest = {{ x = {x}, "
+                             f"y = {y} }}, m_acteeID = {{ m_Instance = {target} }} }}")
+            self.tick(250)
+            self.lua.execute("leader.m_curAction = { m_actionID = 0, m_dest = { x = 0, y = 0 }, "
+                             "m_acteeID = { m_Instance = 0 } }")
+
+        def provoked(aid):
+            self.serve(count_request('INFAI_P3TEST', 'AR0406', action_id=aid))
+            self.tick()
+            return self.acts()[-1].hostile
+
+        cast(31, 0, 0, 1)                                           # a spell on the caster
+        cast(95, 1500, 1500, 0)                                     # a point far away
+        self.assertEqual(provoked('5050505050'), 0)
+        cast(95, 300, 300, 0)                                       # Entangle near it (160,230)
+        self.assertEqual(provoked('5151515151'), 1)
+        self.assertTrue(any('INFAI-DIAG magia do grupo' in str(self.g.printed[i])
+                            for i in range(1, len(self.g.printed) + 1)))
+
+    def test_quest_variables_and_journal(self):
+        """ADR-0153: our variables set and read in the save; a line of ours in the game's journal."""
+        self.lua.execute("""
+            vars = {}
+            EEex_EngineGlobal_CBaldurChitin = { m_pObjectGame = { m_variables = vars } }
+            EEex_Variable_Find = function(h, n) local v = h[n]; if v == nil then return nil end
+              return { m_intValue = v } end
+            local prev = EEex_Action_ExecuteResponseStringOnAIBaseInstantly
+            EEex_Action_ExecuteResponseStringOnAIBaseInstantly = function(s, t)
+              local n, v = string.match(s, '^SetGlobal%("([^"]+)","GLOBAL",(%d)%)$')
+              if n then vars[n] = tonumber(v) end
+              return prev(s, t)
+            end
+        """)
+        self.serve(set_var_request('AR0406', 'INFAI_S_REFENS_3', 1, action_id='5151515151'))
+        self.tick()
+        self.assertEqual(self.acts()[-1].observed, 1)
+        self.assertEqual(self.queued()[-1], 'SetGlobal("INFAI_S_REFENS_3","GLOBAL",1)')
+        self.serve(vars_request('AR0406', ['INFAI_Q_REFENS', 'INFAI_S_REFENS_3'], action_id='5252525252'))
+        self.tick()
+        self.assertEqual(self.acts()[-1].values, (0, 1))
+        self.serve(journal_request('AR0406', 103610, done=True, action_id='5353535353'))
+        self.tick()
+        self.assertEqual(self.queued()[-1], 'AddJournalEntry(103610,QUEST_DONE)')
+        # teste 2026-11-30: the journal lines and the variables in one request, in order
+        write = write_request('AR0406', [('journal', 103611, False), ('var', 'INFAI_S_REFENS_1', 1),
+                                         ('journal', 103612, False), ('var', 'INFAI_S_REFENS_2', 1)],
+                              action_id='5555555555')
+        self.serve(write)
+        self.tick()
+        self.assertEqual(self.queued()[-4:], ['AddJournalEntry(103611,QUEST)',
+                                              'SetGlobal("INFAI_S_REFENS_1","GLOBAL",1)',
+                                              'AddJournalEntry(103612,QUEST)',
+                                              'SetGlobal("INFAI_S_REFENS_2","GLOBAL",1)'])
+        receipt = self.acts()[-1]
+        self.assertEqual(receipt.values, (1, 1))
+        self.assertTrue(confirmed(write, receipt))
+        self.assertFalse(confirmed(write, ActionReceipt('5555555555', 'DONE', 2, None, 2,
+                                                        values=(1, 0))))
+        for bad in ([], [('var', 'Chapter', 1)], [('var', 'INFAI_PARTY', 1)],
+                    [('var', 'INFAI_Q_X', 10)], [('journal', -1, False)], [('x', 1)],
+                    [('journal', 1, False)] * 17):
+            with self.subTest(bad=bad), self.assertRaises(ActionError):
+                write_request('AR0406', bad)
+        self.g.files['INFAIACT'] = render_request(write_request(
+            'AR0406', [('var', 'INFAI_Q_X', 1)], action_id='5656565656')).replace('INFAI_Q_X', 'Chapter')
+        self.tick(3500)
+        self.assertEqual(self.acts()[-1].reason, 'BAD_REQUEST')            # the module refuses it too
+        for bad in (lambda: set_var_request('AR0406', 'Chapter', 1),          # never the game's
+                    lambda: set_var_request('AR0406', 'INFAI_Q_X', 10),
+                    lambda: vars_request('AR0406', ['JaheiraCursed'])):
+            with self.assertRaises(ActionError):
+                bad()
+        self.g.files['INFAIACT'] = render_request(set_var_request(
+            'AR0406', 'INFAI_Q_X', 1, action_id='5454545454')).replace('INFAI_Q_X', 'Chapter')
+        self.tick(3500)
+        self.assertEqual(self.acts()[-1].reason, 'BAD_REQUEST')
+
     def test_count_reads_without_queueing(self):
         self.serve(spawn_request('IAP3TEST', 'AR0406', templates=TEMPLATES,
                                  action_id='abcdef0123'))
@@ -477,7 +887,7 @@ class ModuleTests(unittest.TestCase):
         self.tick(3500)
         self.serve(count_request('INFAI_P3TEST', 'AR0406', action_id='2222222222'))
         self.tick()
-        self.assertEqual(self.acts()[-1], ActionReceipt('2222222222', 'DONE', 1, None, 1, 2))
+        self.assertEqual(self.acts()[-1], ActionReceipt('2222222222', 'DONE', 1, None, 1, 2, hostile=0))
         self.assertEqual(len(self.queued()), 1)                         # nothing queued
         for i in range(1, len(self.g.area.sprites) + 1):                 # it falls: a corpse
             sp = self.g.area.sprites[i]
@@ -485,10 +895,10 @@ class ModuleTests(unittest.TestCase):
                 sp.m_baseStats.m_generalState = 0x800 | 0x1
         self.serve(count_request('INFAI_P3TEST', 'AR0406', action_id='6666666666'))
         self.tick()
-        self.assertEqual(self.acts()[-1], ActionReceipt('6666666666', 'DONE', 0, None, 0, 2))  # the corpse is seen
+        self.assertEqual(self.acts()[-1], ActionReceipt('6666666666', 'DONE', 0, None, 0, 2, hostile=0))  # the corpse is seen
         self.serve(count_request('INFAI_NINGUEM', 'AR0406', action_id='4444444444'))
         self.tick()
-        self.assertEqual(self.acts()[-1], ActionReceipt('4444444444', 'DONE', 0, None, 0, 2))
+        self.assertEqual(self.acts()[-1], ActionReceipt('4444444444', 'DONE', 0, None, 0, 2, hostile=0))
         self.serve(count_request('INFAI_P3TEST', 'AR0300', action_id='5555555555'))
         self.tick()
         self.assertEqual(self.acts()[-1].reason, 'WRONG_AREA')
@@ -509,10 +919,36 @@ class ModuleTests(unittest.TestCase):
         receipt = self.acts()[-1]
         self.assertEqual((receipt.status, receipt.before, receipt.observed), ('DONE', 2, 2))
         self.assertTrue(confirmed(req, receipt))
-        self.assertFalse(confirmed(req, ActionReceipt('7777777777', 'DONE', 1, None, 2)))
+        self.assertTrue(confirmed(req, ActionReceipt('7777777777', 'DONE', 1, None, 2)))   # partial
         self.assertFalse(confirmed(req, ActionReceipt('7777777777', 'DONE', 0, None, 0)))
         bernard = self.g.area.sprites[1]
         self.assertEqual(bernard.m_typeAI.m_EnemyAlly, 128)                 # never the game's
+        # teste 2026-11-30: one stays calm (held); the order is repeated on it before the answer
+        self.lua.execute("""
+          local base = EEex_Action_ExecuteResponseStringOnAIBaseInstantly
+          stubborn = nil
+          for _, sp in ipairs(area.sprites) do
+            if sp.m_scriptName.get() == 'INFAI_P3TEST' then sp.m_typeAI.m_EnemyAlly = 128; stubborn = stubborn or sp end
+          end
+          tries = 0
+          EEex_Action_ExecuteResponseStringOnAIBaseInstantly = function(s, target)
+            if target == stubborn and s == 'Enemy()' then
+              tries = tries + 1
+              if tries < 3 then return end
+            end
+            base(s, target)
+          end""")
+        again = hostile_request('INFAI_P3TEST', 'AR0406', owned={'INFAI_P3TEST'},
+                                action_id='7878787878')
+        self.serve(again)
+        self.tick()
+        self.tick(3500)
+        self.assertEqual(self.acts()[-1].status, 'ACCEPTED')                  # still repeating
+        self.tick(1100)
+        self.tick(1100)
+        receipt = self.acts()[-1]
+        self.assertEqual((receipt.status, receipt.before, receipt.observed), ('DONE', 2, 2))
+        self.assertEqual(self.g.tries, 3)
         nobody = hostile_request('INFAI_NINGUEM', 'AR0406', owned={'INFAI_NINGUEM'},
                                  action_id='8888888888')
         self.serve(nobody)
@@ -556,8 +992,13 @@ class StaticTests(unittest.TestCase):
 
     def test_actions_come_from_fixed_templates(self):
         self.assertEqual(re.findall(r"string\.format\('(\w+)\(", self.raw),
-                         ['CreateCreature', 'MoveToPoint', 'LeaveAreaLUA', 'GiveGoldForce',
-                          'AddexperienceParty'])
+                         ['CreateCreature', 'MoveToPoint', 'Attack', 'LeaveAreaLUA',
+                          'SetGlobal', 'AddJournalEntry', 'GiveGoldForce', 'AddexperienceParty'])
+        # ADR-0153: our variables and the journal, each from one fixed template
+        self.assertEqual(self.raw.count('SetGlobal("%s","GLOBAL",%d)'), 1)
+        self.assertEqual(self.raw.count('AddJournalEntry(%d,%s)'), 1)
+        # ADR-0152 (adjustment): ours attack ours by script name, from one fixed template
+        self.assertEqual(self.raw.count('Attack("%s")'), 1)
         # ADR-0148: the walk and the reward, each from one fixed template, numbers only
         self.assertEqual(self.raw.count("'MoveToPoint([%d.%d])'"), 1)
         self.assertEqual(self.raw.count("'GiveGoldForce(%d)'"), 1)
@@ -577,13 +1018,13 @@ class StaticTests(unittest.TestCase):
         # INSTANT.IDS actions run at once: a queue on the leader is lost in a fight (lab, ADR-0142);
         # only EscapeArea() (ADR-0144) and MoveToPoint() (ADR-0148), which walk, are queued, on
         # our own creatures
-        self.assertEqual(self.raw.count('QueueResponseString'), 2)
-        self.assertIn('EEex_Action_QueueResponseStringOnAIBase, action, sprite', self.raw)
+        self.assertEqual(self.raw.count('QueueResponseString'), 3)
+        self.assertEqual(self.raw.count('EEex_Action_QueueResponseStringOnAIBase, action, sprite'), 2)
         self.assertIn('EEex_Action_QueueResponseStringOnAIBase, "EscapeArea()", sprite', self.raw)
         self.assertEqual(self.raw.count('"EscapeArea()"'), 1)
         # CALL only shows a line of dialog.tlk over a head (ADR-0144): one call, no other option
         self.assertEqual(self.raw.count('EEex_Sprite_DisplayTextRef'), 1)
-        self.assertIn('EEex_Sprite_DisplayTextRef, sprite, req.strref, { overHead = true })',
+        self.assertIn('EEex_Sprite_DisplayTextRef, sprite, strref, { overHead = true })',
                       self.raw)
         self.assertNotRegex(self.code, r'SetGlobal|ActionOverride|StartCutScene|GiveItem|Kill\(|Ally\(')
 
@@ -594,10 +1035,21 @@ class StaticTests(unittest.TestCase):
                     continue
                 if lhs == 'overHead' and '{ overHead = true }' in src_line:
                     continue              # a key of the options table of CALL, not engine state
+                if src_line.strip() == 'buildQuestsTable = function()':
+                    continue              # the one hook, ADR-0153: test_quest_tab_hook below
                 with self.subTest(line=src_line.strip()):
                     self.assertNotRegex(lhs, r'\.m_|:|EngineGlobals')
                     root = lhs.split('.')[0].split('[')[0]
                     self.assertTrue(root.startswith(('INFAI_', 'infai_')) or root.islower(), lhs)
+
+    def test_quest_tab_hook(self):
+        # ADR-0153 (test): the only game function the module wraps. The game's table is built
+        # first, as it was; then ours are added from INFAIJRL; wrapped once.
+        self.assertEqual(self.code.count('buildQuestsTable = function()'), 1)
+        self.assertIn('INFAI_JRL_Base = buildQuestsTable', self.raw)
+        self.assertRegex(self.raw, r'buildQuestsTable = function\(\)\s+INFAI_JRL_Base\(\)\s+'
+                                   r'pcall\(infai_jrl_add\)\s+end')
+        self.assertIn('if INFAI_JRL_Base ~= nil or type(buildQuestsTable) ~= "function"', self.raw)
 
     def test_menu_is_bound_to_the_module(self):
         menu = MENU.read_text(encoding='utf-8')

@@ -1,0 +1,28 @@
+{
+  "schema": "infinity-ai.encyclopedia.character.v1",
+  "canonical_id": "character:tobin-barco",
+  "category": "CHARACTER",
+  "display_name": "Tobin",
+  "summary": "O mesmo Tobin, barqueiro do cais das Docas, no barco a remo ao lado da Estrela de Waukeen, à espera do grupo (criatura à parte na quest dos reféns).",
+  "source_records": [
+    {
+      "game": "BG2",
+      "expansion": "EE",
+      "verification_status": "CURATED"
+    }
+  ],
+  "verification_status": "CURATED",
+  "entity_type": "QUEST_CHARACTER",
+  "refs": {
+    "curation": "knowledge/npcs/tobin-barco.pt_BR.json"
+  },
+  "source_refs": [
+    "maintainer"
+  ],
+  "curation": {
+    "status": "CHECKED",
+    "checked_by": "mantenedor",
+    "checked_at": "2026-11-30",
+    "note": "Teste da quest dos reféns, 2026-11-30: o mantenedor decidiu que Tobin vai junto no barco."
+  }
+}

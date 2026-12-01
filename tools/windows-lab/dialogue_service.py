@@ -102,10 +102,12 @@ from infinity_ai.quests.narrative import (  # noqa: E402
 )
 from infinity_ai.quests.presence import (  # noqa: E402
     arrival_plan, call_due, decide, dispatch, dispatch_call, dispatch_reward, open_passages,
-    record_arrival, reward_due,
+    dispatch_reach, dispatch_sync, reach_due, record_arrival, reward_due, sync_due,
+    fighting_presences, is_urgent, pending_writes,
 )
 from infinity_ai.actions.gateway import (  # noqa: E402
-    ARR_RESREF, DOOR_RESREF, parse_receipts, render_arrival_plan,
+    ARR_RESREF, DOOR_RESREF, FIGHT_RESREF, parse_receipts, render_arrival_plan,
+    render_fight_plan,
     render_passage_plan,
 )
 from infinity_ai.dialogue.disclosure import CLOSED_DISPOSITIONS  # noqa: E402
@@ -165,6 +167,21 @@ class TeeLogSource:
     def launch(self) -> str:
         """The game launch the log comes from (process start), '' when unknown."""
         return getattr(self._inner, 'launch', '') or ''
+
+
+DIALOG_DIR = Path.home() / '.infinity-ai' / 'quests' / 'dialogs'
+
+
+def dialog_strrefs() -> dict[str, int]:
+    """ADR-0153: the lines of our quests' dialogues in the lab's dialog.tlk (text -> strref),
+    written by build_quest_dialogs.py; local only."""
+    out: dict[str, int] = {}
+    for path in sorted(DIALOG_DIR.glob('*.json')):
+        try:
+            out.update(json.loads(path.read_text(encoding='utf-8')).get('strrefs') or {})
+        except (OSError, ValueError):
+            continue
+    return out
 
 
 def _why(exc: BaseException) -> str:
@@ -331,6 +348,8 @@ class PresenceDirector(threading.Thread):
         plan: dict[str, tuple] = {}          # ADR-0145: action_id -> (decision, request)
         written = None
         doors_written = None
+        fights_written = None
+        reached_last = False                 # teste 2026-11-30: reach and decide take turns
         entered: tuple[str | None, float] = (None, 0.0)
         while True:
             try:
@@ -385,6 +404,13 @@ class PresenceDirector(threading.Thread):
                                           doors.encode('utf-8'))
                         doors_written = doors
                         print(f'{now_iso()} passagens abertas: {doors.count("id = ")}')
+                    fights = render_fight_plan(fighting_presences(store, view.branch_id,
+                                                                  self.observer.quests))
+                    if fights != fights_written:     # teste 2026-11-30: who turns at once
+                        put_override_file(self.ssh, self.args.game_root, f'{FIGHT_RESREF}.lua',
+                                          fights.encode('utf-8'))
+                        fights_written = fights
+                        print(f'{now_iso()} grupos que lutam: {fights.count("name = ")}')
                     text = render_arrival_plan([r for _, r in plan.values()])
                     if text != written:
                         put_override_file(self.ssh, self.args.game_root, f'{ARR_RESREF}.lua',
@@ -392,8 +418,67 @@ class PresenceDirector(threading.Thread):
                         written = text
                         print(f'{now_iso()} plano de chegada: '
                               f'{sorted((r.area, r.name, r.count) for _, r in plan.values())}')
-                    decision, held = decide(store, view.branch_id, self.observer.quests,
-                                            area=view.area, game_time=view.game_time)
+                    # Test 2026-11-30: what the party sees at once goes first, before the save
+                    # sync and the party's point (Entangle provoked the deck, and the pirates
+                    # turned two minutes later, after the lookout's run, the point and the sync);
+                    # urgent ones in a row go out in the same cycle (the run, then the turn)
+                    urgent_done = 0
+                    while urgent_done < 3:
+                        decision, held = decide(store, view.branch_id, self.observer.quests,
+                                                area=view.area, game_time=view.game_time)
+                        if not is_urgent(decision):
+                            break
+                        p = decision.presence
+                        print(f'{now_iso()} presenca {decision.quest_id}/{p.presence_id}: '
+                              f'{decision.rule} {p.name} em {p.area} (ramo {view.branch_id}, '
+                              f't={view.game_time}, hora {hour_of(view.game_time)}, urgente)')
+                        state = dispatch(store, view.branch_id, decision, transport=transport,
+                                         templates=templates, game_time=view.game_time)
+                        print(f'{now_iso()} presenca {decision.quest_id}/{p.presence_id}: {state}')
+                        urgent_done += 1
+                        if state != 'HOST_CONFIRMED':
+                            break
+                    if urgent_done:
+                        time.sleep(1.0)
+                        continue
+                    # ADR-0152: a step `reach` asks where the leader stands (one action per cycle)
+                    # Test 2026-11-30: a cycle that asked where the party stands leaves the next
+                    # one to the presences, or nothing is counted while the party is in the boat
+                    # (a spell with no damage, Entangle, went unseen)
+                    acted = False
+                    # Test 2026-11-30: the point goes before the save sync (Imoen came down
+                    # visible and was seen 70 s later, behind two syncs)
+                    reaching = None if reached_last else reach_due(
+                        store, view.branch_id, self.observer.quests, area=view.area)
+                    reached_last = False
+                    if reaching is not None:
+                        reach_state = dispatch_reach(store, view.branch_id, *reaching,
+                                                     transport=transport,
+                                                     game_time=view.game_time)
+                        acted = reached_last = reach_state != 'WAIT'
+                        if reach_state not in ('WAIT', 'HOST_CONFIRMED'):
+                            print(f'{now_iso()} ponto {reaching[0].quest_id}:'
+                                  f'{reaching[1].step_id} em {view.area}: {reach_state}')
+                    # ADR-0153: the quests' variables in the save, both ways (one action per cycle)
+                    # Test 2026-11-30: a step the code just did goes to the save and the journal
+                    # in the same cycle as the point (the journal came a minute late)
+                    syncing = sync_due(store, view.branch_id, self.observer.quests,
+                                       game_time=view.game_time)
+                    if acted and syncing is not None and syncing.quest_id not in [
+                            q.quest_id for q in pending_writes(store, view.branch_id,
+                                                               self.observer.quests)]:
+                        syncing = None
+                    if syncing is not None:
+                        sync_state = dispatch_sync(store, view.branch_id, syncing,
+                                                   transport=transport, area=view.area,
+                                                   game_time=view.game_time,
+                                                   strrefs=dialog_strrefs())
+                        acted = sync_state != 'OK'      # a plain read leaves the cycle free
+                        if sync_state not in ('OK',):
+                            print(f'{now_iso()} quest {syncing.quest_id} (variaveis): {sync_state}')
+                    decision, held = (None, last_held) if acted else decide(
+                        store, view.branch_id, self.observer.quests, area=view.area,
+                        game_time=view.game_time)
                     if held != last_held and held:
                         print(f'{now_iso()} presenca retida: {list(held)} (lab_action.py resume)')
                     last_held = held
@@ -406,6 +491,8 @@ class PresenceDirector(threading.Thread):
                         state = dispatch(store, view.branch_id, decision, transport=transport,
                                          templates=templates, game_time=view.game_time)
                         print(f'{now_iso()} presenca {decision.quest_id}/{p.presence_id}: {state}')
+                    elif acted:
+                        pass
                     elif (paying := reward_due(store, view.branch_id,
                                                self.observer.quests)) is not None:
                         # ADR-0148: a resolved quest pays once; unconfirmed, it stays held
@@ -575,6 +662,8 @@ class Talker(threading.Thread):
         question = ' '.join(filter(None, (history[-1][0] if history else '', req.text)))
         areas = resident.areas if resident is not None and speaker in self.observer.stays else ()
         curation = self.observer.curations.get(speaker)
+        if curation is not None and curation.display_name:   # ADR-0152 (lab): "Tobin", not "Pescador"
+            req = dataclasses.replace(req, speaker_name=curation.display_name)
         if not areas and resident is not None and curation is not None \
                 and curation.standing == HABITANTE:
             areas = resident.areas      # ADR-0120: a checked curation says it lives here
@@ -803,7 +892,9 @@ class Talker(threading.Thread):
         with self._lock:
             self._last = {'req_id': req.req_id, 'speaker': req.speaker_name, 'question': req.text,
                           'speech': speech}
-        self.writer.put(f'{REPLY_RESREF}.lua', render_reply(req.req_id, speech).encode('utf-8'))
+        shown = curation.display_name if curation is not None else None
+        self.writer.put(f'{REPLY_RESREF}.lua',
+                        render_reply(req.req_id, speech, shown).encode('utf-8'))
         leader = req.selected_leader
         leader_label = "-"
         if leader is not None:

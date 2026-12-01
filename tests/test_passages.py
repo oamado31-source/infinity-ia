@@ -134,6 +134,31 @@ class ModuleTests(unittest.TestCase):
         self.tick(1200)
         self.assertEqual(len(self.queued()), 1)                # once, until it leaves the point
 
+    def test_another_member_at_the_point_crosses_alone(self):
+        """Test 2026-11-30 (maintainer): the leader takes the party; another member, a scout
+        sent ahead, crosses alone (and the leader still takes everyone afterwards)."""
+        self.lua.execute("""
+          scout = { m_scriptName = { get = function() return "" end }, m_pArea = area,
+                    m_pos = { x = 200, y = 200 }, m_baseStats = { m_generalState = 0 } }
+          EEex_Sprite_GetInPortrait = function(i) if i == 0 then return leader elseif i == 1 then return scout end end
+          actors = {}
+          EEex_Action_ExecuteResponseStringOnAIBaseInstantly = function(s, target)
+            table.insert(queued, s); table.insert(actors, target == scout and "scout" or "leader")
+          end""")
+        self.tick()
+        self.tick(400)
+        self.lua.execute('scout.m_pos = { x = 3000, y = 3000 }')
+        self.tick(400)
+        self.tick(1200)
+        self.assertEqual(self.queued(), ['LeaveAreaLUA("IA0001","",[351.753],10)'])
+        self.assertEqual(list(self.g.actors.values()), ['scout'])        # only the scout
+        self.tick(1200)
+        self.assertEqual(len(self.queued()), 1)                          # once
+        self.lua.execute('leader.m_pos = { x = 3010, y = 2990 }')
+        self.tick(400)
+        self.tick(1200)
+        self.assertEqual(list(self.g.actors.values()), ['scout', 'leader', 'scout'])  # everyone
+
     def test_never_with_an_enemy_alive_in_the_area(self):
         self.lua.execute("""
           local foe = { m_scriptName = { get = function() return "Rato" end }, m_pos = { x = 0, y = 0 },

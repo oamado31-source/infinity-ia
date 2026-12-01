@@ -20,6 +20,11 @@ removes what it placed when the party is in the area (D2).
 ADR-0148: a presence `from: START` is wanted before the offer (a giver who is a person of ours); a
 presence with `walk_to` walks there once created; a resolved quest with a reward pays it once
 (REWARD), and an unconfirmed payment is held, never sent again.
+ADR-0152: a lookout (`lookout`) runs to its point (RUN) once the presence it watches turns hostile
+or loses one of its own; while it runs the director asks where it is (WHERE), and when it gets
+there the quest fails. A hostage (`fail.hostages`) is counted while the quest is open, and one
+fewer fails the quest too. A failed quest no longer wants its lookouts nor its hostages, so the
+usual removal takes them out. A step `reach` is done when the leader stands near its point.
 
 Never twice blindly (doc. 26): one action at a time; a request the game did not confirm (DENIED or
 UNCERTAIN) suspends that presence on the branch until the maintainer resumes it, after looking at
@@ -35,31 +40,61 @@ from dataclasses import dataclass, replace
 from typing import Protocol
 
 from ..actions.gateway import (
-    CALL, CONFIRMED, COUNT, DONE, FAILED, REMOVALS, REQUESTED, REWARD, SET_HOSTILE, SPAWN,
-    ActionError, ActionReceipt, ActionRequest, call_request, count_request, creature_counts,
-    despawn_request, PassageEntry, check_passage, escape_request, hostile_request,
-    owned_creatures, record_requested, record_result, reward_request, spawn_request,
+    ATTACK, CALL, CONFIRMED, COUNT, DONE, FAILED, REMOVALS, REQUESTED, REWARD, RUN, SET_HOSTILE,
+    SPAWN, WHERE, ActionError, attack_request, ActionReceipt, ActionRequest, call_request, count_request,
+    creature_counts, despawn_request, PassageEntry, check_passage, escape_request,
+    hostile_request, notice_request, owned_creatures, party_where_request,
+    record_requested, record_result, vars_request, VARS, write_request,
+    reward_request, run_request, spawn_request, where_request,
 )
 from ..state.store import CampaignStore
 from .clock import is_night
 from .narrative import (
-    ARRIVE, DEFEATED, END_RESOLVED, LEAVE_ESCAPE, START_ACCEPTED, START_BEGIN, WHEN_NIGHT,
-    NarrativeQuest, Presence, QuestState, mark_step, state_of,
+    ARRIVE, DEFEATED, END_RESOLVED, LEAVE_DOOR, LEAVE_ESCAPE, REACH, START_ACCEPTED, START_BEGIN, WHEN_NIGHT,
+    NarrativeQuest, Presence, QuestState, fail_quest, mark_step, state_of,
+    ACCEPTED as Q_ACCEPTED, OFFERED as Q_OFFERED,
+    RESOLVED as Q_RESOLVED, TALK as TALK_KIND, JOURNAL_SHOWN, _record,
+    STEP_DONE as Q_STEP_DONE, FAILED as Q_FAILED,
 )
+from .dialogue import quest_var, step_var
+from .milestones import record_overlay_milestone
 
 POLICY = 'adr-0138-quest-presence-v1'
 SUSPENDED, RESUMED = 'QuestPresenceSuspended', 'QuestPresenceResumed'
 ENTER, LEAVE = 'ENTER', 'LEAVE'
 VERIFY, DEFEAT_WATCH, DEFEAT = 'VERIFY', 'DEFEAT_WATCH', 'DEFEAT'   # ADR-0140
 HOSTILE = 'HOSTILE'                                                   # ADR-0142
-COUNT_RULES = (VERIFY, DEFEAT_WATCH)
+RUN_RULE, LOOK, ALARM = 'RUN', 'LOOK', 'ALARM'                        # ADR-0152: the lookout
+ASSAULT = 'ASSAULT'                                                   # ADR-0152: on the hostages
+HOSTAGE_WATCH, HOSTAGE_LOST = 'HOSTAGE_WATCH', 'HOSTAGE_LOST'         # ADR-0152: the hostages
+COUNT_RULES = (VERIFY, DEFEAT_WATCH, HOSTAGE_WATCH)
+FAIL_RULES = (ALARM, HOSTAGE_LOST)
+# teste 2026-11-30: what the party sees at once (a failure, the lookout's run, a presence turning
+# hostile, the assault) goes before the save sync and the party's point, in the same cycle
+URGENT_RULES = FAIL_RULES + (RUN_RULE, HOSTILE, ASSAULT)
+
+
+def is_urgent(decision) -> bool:
+    """What the party sees at once: URGENT_RULES, and (teste 2026-11-30) a fighter appearing after
+    its point (the efreeti, when the hold sees the party: it came after the whole fight), with the
+    count before it (VERIFY, which as a count went last and held the efreeti back two minutes)."""
+    p = decision.presence if decision is not None else None
+    return decision is not None and (decision.rule in URGENT_RULES or (
+        p.hostile_from is not None and (decision.rule == ENTER or (
+            decision.rule == VERIFY and p.start not in (START_ACCEPTED, START_BEGIN)))))
 ENTRY_EVENTS = ('AreaEntered', 'SessionStarted', 'BranchForked')
 WATCH_EVERY = 90          # game-time ticks between counts while a defeat is awaited (~6 s)
+LOOK_EVERY = 30           # ADR-0152: ticks between asking where a running lookout (or the leader) is
+SYNC_EVERY = 90           # ADR-0153: ticks between reading a quest's variables in the save (~6 s)
 
 
-def wanted(state: QuestState, presence: Presence, game_time: int | None = None) -> bool:
-    """Between its two points of the quest; a NIGHT presence only at night (ADR-0139)."""
+def wanted(state: QuestState, presence: Presence, game_time: int | None = None, *,
+           hostage: bool = False) -> bool:
+    """Between its two points of the quest; a NIGHT presence only at night (ADR-0139). ADR-0152:
+    a failed quest wants neither its lookouts nor its hostages any more."""
     if presence.when == WHEN_NIGHT and not is_night(game_time):
+        return False
+    if state.failed and (hostage or presence.lookout_watch is not None):
         return False
     started = True if presence.start == START_BEGIN \
         else state.accepted if presence.start == START_ACCEPTED \
@@ -84,6 +119,7 @@ class PresenceStatus:
     filled: bool = False           # the count reached `copies` after the quest created them
     last_count_at: int | None = None   # game time of the last COUNT of this name
     made_hostile: bool = False     # ADR-0142: a SET_HOSTILE confirmed after the last creation
+    provoked: bool = False         # ADR-0152 (lab): one turned hostile by the game, or fell
 
 
 def status_of(store: CampaignStore, branch_id: str, quest_id: str,
@@ -118,18 +154,60 @@ def status_of(store: CampaignStore, branch_id: str, quest_id: str,
     counts = [e.game_time for e in told if e.payload.get('op') == COUNT]
     last_spawn = max((e.seq for e in told if e.payload.get('op') == SPAWN), default=-1)
     hostile = any(e.payload.get('op') == SET_HOSTILE and e.seq > last_spawn for e in told)
+    here = count if area == presence.area else 0
+    # ADR-0152 (lab): attacked from the boat, the game turns one hostile (the count says so), or
+    # one falls: the presence was provoked before its point of the quest
+    provoked = any(e.payload.get('op') == COUNT and e.seq > last_spawn
+                   and isinstance(e.payload.get('hostile'), int) and e.payload['hostile'] >= 1
+                   for e in told) or (filled and fresh and here < presence.copies)
     return PresenceStatus('SUSPENDED' if suspended else 'PENDING' if pending else None, placed,
-                          fresh, count if area == presence.area else 0, filled,
-                          counts[-1] if counts else None, hostile)
+                          fresh, here, filled, counts[-1] if counts else None, hostile, provoked)
+
+
+def _told(store: CampaignStore, branch_id: str, name: str, op: str) -> list:
+    return [e for e in store.visible_events(branch_id, CONFIRMED)
+            if e.game_time is not None and e.payload.get('name') == name
+            and e.payload.get('op') == op]
+
+
+def lookout_state(store: CampaignStore, branch_id: str, presence: Presence
+                  ) -> tuple[bool, tuple[int, int, int] | None]:
+    """ADR-0152: whether the lookout was sent running (a RUN some of ours received, after its
+    last creation) and the last point the game gave for it since (x, y, game time), if any."""
+    spawns = [e.seq for e in _told(store, branch_id, presence.name, SPAWN)]
+    last_spawn = max(spawns, default=-1)
+    runs = [e for e in _told(store, branch_id, presence.name, RUN)
+            if e.seq > last_spawn and isinstance(e.payload.get('observed'), int)
+            and e.payload['observed'] >= 1]
+    if not runs:
+        return False, None
+    seen = [e for e in _told(store, branch_id, presence.name, WHERE) if e.seq > runs[-1].seq
+            and isinstance(e.payload.get('x'), int) and isinstance(e.payload.get('y'), int)]
+    last = seen[-1] if seen else None
+    return True, (last.payload['x'], last.payload['y'], last.game_time) if last else None
+
+
+def _assaulted(store: CampaignStore, branch_id: str, presence: Presence) -> bool:
+    """ADR-0152: an ATTACK of this name confirmed after its last creation."""
+    last_spawn = max((e.seq for e in _told(store, branch_id, presence.name, SPAWN)), default=-1)
+    return any(e.seq > last_spawn for e in _told(store, branch_id, presence.name, ATTACK))
+
+
+def _near(x: int, y: int, to_x: int, to_y: int, radius: int) -> bool:
+    return (x - to_x) ** 2 + (y - to_y) ** 2 <= radius ** 2
 
 
 @dataclass(frozen=True)
 class Decision:
     quest_id: str
     presence: Presence
-    rule: str                      # ENTER, LEAVE, VERIFY, DEFEAT_WATCH, DEFEAT or HOSTILE
+    rule: str                      # ENTER, LEAVE, VERIFY, DEFEAT_WATCH, DEFEAT, HOSTILE, RUN, LOOK,
+                                   # ALARM, HOSTAGE_WATCH or HOSTAGE_LOST
     step_id: str | None = None     # DEFEAT: the step it does
     count: int = 1                 # ENTER (ADR-0143): the missing copies, created together
+    last_count_at: int | None = None   # ADR-0152: counts take turns, the oldest first
+    targets: tuple[str, ...] = ()      # ADR-0152, ASSAULT: the script names to attack
+    notice: str = ''                   # ADR-0152 (lab), a failure: the line shown in the game
 
     def cause(self) -> dict:
         return {'policy': POLICY, 'quest_id': self.quest_id,
@@ -157,12 +235,14 @@ def decide(store: CampaignStore, branch_id: str, quests: dict[str, NarrativeQues
             fall = next((s for s in quest.steps if s.kind == DEFEATED
                          and s.presence_id == presence.presence_id), None)
             fallen = fall is not None and fall.step_id in state.steps_done
-            window = wanted(state, presence, game_time)
+            hostage = presence.presence_id in quest.fail_hostages
+            window = wanted(state, presence, game_time, hostage=hostage)
             want = window and not fallen
             status = status_of(store, branch_id, quest.quest_id, presence)
             # the quest closing the presence's window is a removal (LEAVE), never a defeat
             awaiting = window and fall is not None and not fallen and state.accepted \
-                and not state.resolved and set(fall.after) <= state.steps_done \
+                and not state.resolved and not state.failed \
+                and set(fall.after) <= state.steps_done \
                 and status.placed_by_quest and status.filled
             if not want and not awaiting and not (status.placed_by_quest and status.count > 0):
                 continue
@@ -171,11 +251,39 @@ def decide(store: CampaignStore, branch_id: str, quests: dict[str, NarrativeQues
                 continue
             turn = presence.hostile_from is not None and window and status.count > 0 \
                 and status.fresh and not status.made_hostile and (
-                    state.accepted if presence.hostile_from == START_ACCEPTED
-                    else presence.hostile_from in state.steps_done)
+                    status.provoked                    # ADR-0152 (lab): attacked before its point
+                    or (state.accepted if presence.hostile_from == START_ACCEPTED
+                        else presence.hostile_from in state.steps_done))
             if turn and status.filled:                  # ADR-0142: they fight from now on
                 found.append(Decision(quest.quest_id, presence, HOSTILE))
                 continue
+            open_ = window and state.accepted and not state.resolved and not state.failed \
+                and status.placed_by_quest and status.filled
+            if open_ and presence.assault and status.made_hostile and status.count > 0 \
+                    and not _assaulted(store, branch_id, presence):     # ADR-0152, once
+                by_id = {q.presence_id: q for q in quest.presence}
+                alive = tuple(by_id[t].name for t in presence.assault
+                              if status_of(store, branch_id, quest.quest_id, by_id[t]).count > 0)
+                if alive:                     # only targets already made and alive
+                    found.append(Decision(quest.quest_id, presence, ASSAULT, targets=alive))
+                    continue
+            if open_ and presence.lookout_watch is not None:      # ADR-0152: the lookout
+                rule = _lookout_rule(store, branch_id, quest, presence, status, game_time)
+                if rule is not None:
+                    found.append(Decision(quest.quest_id, presence, rule,
+                                          notice=_notice(quest) if rule == ALARM else ''))
+                    continue
+            if open_ and hostage and status.fresh:              # ADR-0152: a hostage
+                if status.count < presence.copies:
+                    found.append(Decision(quest.quest_id, presence, HOSTAGE_LOST,
+                                          notice=_notice(quest)))
+                    continue
+                if status.last_count_at is None or (
+                        game_time is not None
+                        and game_time - status.last_count_at >= WATCH_EVERY):
+                    found.append(Decision(quest.quest_id, presence, HOSTAGE_WATCH,
+                                          last_count_at=status.last_count_at))
+                    continue
             if awaiting:
                 if status.fresh and status.count == 0:
                     found.append(Decision(quest.quest_id, presence, DEFEAT, fall.step_id))
@@ -183,22 +291,63 @@ def decide(store: CampaignStore, branch_id: str, quests: dict[str, NarrativeQues
                 due = not status.fresh or status.last_count_at is None or (
                     game_time is not None and game_time - status.last_count_at >= WATCH_EVERY)
                 if due:
-                    found.append(Decision(quest.quest_id, presence, DEFEAT_WATCH))
+                    found.append(Decision(quest.quest_id, presence, DEFEAT_WATCH,
+                                          last_count_at=status.last_count_at))
                 continue
             if want:
                 if not status.fresh:
                     found.append(Decision(quest.quest_id, presence, VERIFY))
                     continue
-                if status.count < presence.copies and not (fall is not None and status.filled):
+                # test 2026-11-30: one that fights or flees (a fall, a lookout, a hostile point) is
+                # never made again once all its copies were there (a killed lookout came back)
+                fights = fall is not None or presence.lookout_watch is not None \
+                    or presence.hostile_from is not None
+                if status.count < presence.copies and not (fights and status.filled):
                     found.append(Decision(quest.quest_id, presence, ENTER,
                                           count=presence.copies - status.count))
                 continue
             if status.placed_by_quest and status.count > 0:   # never what the maintainer placed
                 found.append(Decision(quest.quest_id, presence, LEAVE))
-    # ADR-0143 (D3): a presence turning hostile goes before any other's count, so every presence
-    # a step turns fights from the cycles right after it
-    first = next((d for d in found if d.rule == HOSTILE), found[0] if found else None)
+    # ADR-0152: a failure goes first; then (ADR-0143, D3) a presence turning hostile goes before
+    # any other's count, so every presence a step turns fights from the cycles right after it;
+    # then a lookout's run, before its watched presence is counted again
+    first = next((d for d in found if d.rule in FAIL_RULES), None) \
+        or next((d for d in found if d.rule == RUN_RULE), None) \
+        or next((d for d in found if d.rule == HOSTILE), None) \
+        or next((d for d in found if d.rule in (LOOK, ASSAULT)), None) \
+        or next((d for d in found if d.rule not in COUNT_RULES), None) \
+        or min(found, key=lambda d: -1 if d.last_count_at is None else d.last_count_at,
+               default=None)
     return first, tuple(held)
+
+
+def _notice(quest: NarrativeQuest) -> str:
+    """ADR-0152 (lab): the failure as the game's message log shows it."""
+    return f'{quest.title}: {quest.fail_journal}' if quest.fail_journal else ''
+
+
+def _lookout_rule(store: CampaignStore, branch_id: str, quest: NarrativeQuest, p: Presence,
+                  status: PresenceStatus, game_time: int | None) -> str | None:
+    """ADR-0152: RUN once its watched presence turned hostile or lost one; then LOOK every few
+    seconds while it lives; ALARM when the last point the game gave is near its own point."""
+    if status.count <= 0:                                  # it fell (or never was): nothing
+        return None
+    ran, last = lookout_state(store, branch_id, p)
+    if not ran:
+        watched = next(w for w in quest.presence if w.presence_id == p.lookout_watch)
+        w = status_of(store, branch_id, quest.quest_id, watched)
+        st = state_of(store, branch_id, quest.quest_id)
+        turns = watched.hostile_from is not None and (
+            st.accepted if watched.hostile_from == START_ACCEPTED
+            else watched.hostile_from in st.steps_done)
+        if w.made_hostile or w.provoked or turns:  # test 2026-11-30: the moment its point turns
+            return RUN_RULE
+        return None
+    if last is not None and _near(last[0], last[1], p.lookout_x, p.lookout_y, p.lookout_radius):
+        return ALARM
+    if last is None or game_time is None or last[2] is None or game_time - last[2] >= LOOK_EVERY:
+        return LOOK
+    return None
 
 
 def record_suspended(store: CampaignStore, branch_id: str, decision: Decision, reason: str, *,
@@ -244,17 +393,27 @@ def request_for(decision: Decision, store: CampaignStore, branch_id: str, *,
     p = decision.presence
     if decision.rule in COUNT_RULES:
         return count_request(p.name, p.area)
+    if decision.rule == RUN_RULE:                  # ADR-0152
+        return run_request(p.name, p.area, to_x=p.lookout_x, to_y=p.lookout_y,
+                           owned=set(owned_creatures(store, branch_id)))
+    if decision.rule == LOOK:
+        return where_request(p.area, name=p.name, owned=set(owned_creatures(store, branch_id)))
+    if decision.rule == ASSAULT:
+        return attack_request(p.name, p.area, targets=list(decision.targets),
+                              owned=set(owned_creatures(store, branch_id)))
     if decision.rule == HOSTILE:
         return hostile_request(p.name, p.area, owned=set(owned_creatures(store, branch_id)))
     if decision.rule == ENTER:
         req = spawn_request(p.cre, p.area, x=p.x, y=p.y, facing=p.facing, templates=templates,
-                            count=decision.count, to_x=p.walk_x, to_y=p.walk_y)
+                            count=decision.count, to_x=p.walk_x, to_y=p.walk_y, spots=p.spots)
         if req.name != p.name:                     # the file holds another name of ours
             raise ActionError('TEMPLATE_NAME_MISMATCH')
         return req
     owned = set(owned_creatures(store, branch_id))
     if p.leave == LEAVE_ESCAPE:                    # ADR-0144: out by the nearest exit
         return escape_request(p.name, p.area, owned=owned)
+    if p.leave == LEAVE_DOOR:                      # teste 2026-12-01: back where it appeared
+        return escape_request(p.name, p.area, owned=owned, to_x=p.x, to_y=p.y)
     return despawn_request(p.name, p.area, owned=owned)
 
 
@@ -280,8 +439,9 @@ def arrival_plan(store: CampaignStore, branch_id: str, quests: dict[str, Narrati
                 state = replace(state, steps_done=state.steps_done | arriving)
             fall = next((s for s in quest.steps if s.kind == DEFEATED
                          and s.presence_id == p.presence_id), None)
-            if not wanted(state, p, game_time) or (fall is not None
-                                                   and fall.step_id in state.steps_done):
+            hostage = p.presence_id in quest.fail_hostages
+            if not wanted(state, p, game_time, hostage=hostage) \
+                    or (fall is not None and fall.step_id in state.steps_done):
                 continue
             status = status_of(store, branch_id, quest.quest_id, p)
             if status.blocked or status.filled or status.count >= p.copies:
@@ -289,7 +449,7 @@ def arrival_plan(store: CampaignStore, branch_id: str, quests: dict[str, Narrati
             try:
                 req = spawn_request(p.cre, p.area, x=p.x, y=p.y, facing=p.facing,
                                     templates=templates, count=p.copies, to_x=p.walk_x,
-                                    to_y=p.walk_y)
+                                    to_y=p.walk_y, spots=p.spots)
             except ActionError:
                 continue
             if req.name == p.name:
@@ -353,6 +513,40 @@ def open_passages(store: CampaignStore, branch_id: str, quests: dict[str, Narrat
                                                       p.to_y, p.facing)))
     return tuple(out)
 
+def fighting_presences(store: CampaignStore, branch_id: str, quests: dict[str, NarrativeQuest]
+                       ) -> tuple[tuple, ...]:
+    """Teste 2026-11-30: (area, name, lookout, to_x, to_y, seen, x, y, radius, away, shout, assault) of the presences that fight
+    (`hostile_from`) in the quests open on this branch, with the lookout that watches each (or
+    None, -1, -1), for the module to turn a provoked group and send its lookout at once; `seen`
+    when the group turns on seeing a visible member in its area (its `reach` step, not yet done:
+    anywhere with `seen`, else by the step's point: the deck, off the boat): the module sees every area with someone of the party, the service only the shown one
+    (Imoen went down alone, came out of the shadows, and nobody reacted)."""
+    out: list[tuple] = []
+    for quest in quests.values():
+        state = state_of(store, branch_id, quest.quest_id)
+        if not state.accepted or state.resolved or state.failed:
+            continue
+        for p in quest.presence:
+            if p.hostile_from is None:
+                continue
+            w = next((q for q in quest.presence if q.lookout_watch == p.presence_id), None)
+            turn = next((s for s in quest.steps if s.step_id == p.hostile_from), None)
+            turned = p.hostile_from == START_ACCEPTED or (
+                turn is not None and turn.step_id in state.steps_done)
+            seen = turned or (turn is not None and turn.kind == REACH and turn.area == p.area)
+            # where it sees: anywhere (`seen`, or once its point is done: who appears then, the
+            # efreeti, comes in fighting, teste 2026-12-01), or a visible member farther from
+            # (`away`) or near a point before it: the deck, off the boat
+            where = (-1, -1, 0, False) if not seen or turned or turn.seen \
+                else (turn.x, turn.y, turn.radius, turn.away)
+            by_id = {q.presence_id: q for q in quest.presence}
+            assault = ','.join(by_id[a].name for a in p.assault if a in by_id)
+            out.append((p.area, p.name) + ((w.name, w.lookout_x, w.lookout_y) if w is not None
+                                            else (None, -1, -1)) + (seen,) + where
+                       + (w.lookout_shout if w is not None else -1, assault))
+    return tuple(sorted(set(out), key=lambda e: (e[0], e[1])))
+
+
 def call_due(store: CampaignStore, branch_id: str, quests: dict[str, NarrativeQuest], *,
              area: str | None, game_time: int | None) -> NarrativeQuest | None:
     """ADR-0144: a quest whose giver should call for help now: not yet accepted, the party in
@@ -404,6 +598,31 @@ def dispatch(store: CampaignStore, branch_id: str, decision: Decision, *, transp
             mark_step(store, branch_id, _QuestRef(decision.quest_id), decision.step_id,
                       game_time=game_time, host_epoch=host_epoch)
         return 'DEFEATED'
+    if decision.rule in FAIL_RULES:               # ADR-0152: decided by code, nothing asked
+        reason = f'{decision.rule}:{decision.presence.presence_id}'
+        new = fail_quest(store, branch_id, _QuestRef(decision.quest_id), reason=reason,
+                         game_time=game_time, host_epoch=host_epoch)
+        if new and decision.notice:               # (lab) shown at once in the message log
+            req = notice_request(decision.presence.area, decision.notice)
+            # never the presence's key: an unconfirmed line must not hold the presence
+            cause = {'policy': POLICY, 'quest_id': decision.quest_id, 'rule': 'NOTICE'}
+            record_requested(store, branch_id, req, game_time=game_time, host_epoch=host_epoch,
+                             cause=cause)
+            record_result(store, branch_id, req, transport.send(req), game_time=game_time,
+                          host_epoch=host_epoch, cause=cause)
+        lookout = decision.presence
+        if new and decision.rule == ALARM:        # test 2026-11-30: it went down the hatch
+            try:
+                gone = despawn_request(lookout.name, lookout.area, owned={lookout.name})
+            except ActionError:
+                gone = None
+            if gone is not None:
+                cause = replace(decision, rule=LEAVE).cause()
+                record_requested(store, branch_id, gone, game_time=game_time,
+                                 host_epoch=host_epoch, cause=cause)
+                record_result(store, branch_id, gone, transport.send(gone), game_time=game_time,
+                              host_epoch=host_epoch, cause=cause)
+        return f'QUEST_FAILED:{reason}'
     try:
         req = request_for(decision, store, branch_id, templates=templates)
         record_requested(store, branch_id, req, game_time=game_time, host_epoch=host_epoch,
@@ -415,13 +634,219 @@ def dispatch(store: CampaignStore, branch_id: str, decision: Decision, *, transp
     receipt = transport.send(req)
     state = record_result(store, branch_id, req, receipt, game_time=game_time,
                           host_epoch=host_epoch, cause=decision.cause())
+    p = decision.presence
+    if state == 'HOST_CONFIRMED' and decision.rule == RUN_RULE and p.lookout_shout >= 0 \
+            and receipt is not None and receipt.observed:      # (lab) it shouts as it runs
+        try:
+            shout = call_request(p.name, p.area, p.lookout_shout,
+                                 declared={(p.name, p.lookout_shout)})
+        except ActionError:
+            shout = None
+        if shout is not None:
+            cause = {'policy': POLICY, 'quest_id': decision.quest_id, 'rule': 'SHOUT'}
+            record_requested(store, branch_id, shout, game_time=game_time,
+                             host_epoch=host_epoch, cause=cause)
+            record_result(store, branch_id, shout, transport.send(shout), game_time=game_time,
+                          host_epoch=host_epoch, cause=cause)
     if state != 'HOST_CONFIRMED':
         reason = (receipt.reason if receipt is not None and receipt.reason else state)
         if state == 'DENIED' and reason == 'WRONG_AREA':
             return state      # the module did nothing: the party left before the request arrived
+        if decision.rule in (HOSTILE, ASSAULT, RUN_RULE) and reason == 'NOT_FOUND':
+            # test 2026-11-30: the party killed them first; nothing to turn, count them (0) so
+            # their defeat is seen, never a hold on the presence
+            seen = count_request(p.name, p.area)
+            record_requested(store, branch_id, seen, game_time=game_time, host_epoch=host_epoch,
+                             cause=replace(decision, rule=DEFEAT_WATCH).cause())
+            record_result(store, branch_id, seen, transport.send(seen), game_time=game_time,
+                          host_epoch=host_epoch, cause=replace(decision, rule=DEFEAT_WATCH).cause())
+            return 'GONE'
         record_suspended(store, branch_id, decision, reason, game_time=game_time,
                          key=req.action_id, host_epoch=host_epoch)
     return state
+
+
+def reach_due(store: CampaignStore, branch_id: str, quests: dict[str, NarrativeQuest], *,
+              area: str | None):
+    """ADR-0152: the first open `reach` step in the party's area (quest, step), or None."""
+    if not area:
+        return None
+    for quest in quests.values():
+        st = state_of(store, branch_id, quest.quest_id)
+        if not st.accepted or st.resolved or st.failed:
+            continue
+        for step in quest.steps:
+            if step.kind == REACH and step.area == area and step.step_id not in st.steps_done \
+                    and set(step.after) <= st.steps_done:
+                return quest, step
+    return None
+
+
+def _party_points(store: CampaignStore, branch_id: str, name: str) -> list:
+    """ADR-0152: the party's points the game gave since the last entry (WHERE of the party)."""
+    entries = [e.seq for t in ENTRY_EVENTS for e in store.visible_events(branch_id, t)]
+    last_entry = max(entries, default=-1)
+    return [e for e in _told(store, branch_id, name, WHERE) if e.seq > last_entry]
+
+
+def dispatch_reach(store: CampaignStore, branch_id: str, quest: NarrativeQuest, step, *,
+                   transport: Transport, game_time: int, host_epoch: int = 0) -> str:
+    """ADR-0152: ask where the party's visible members stand (read only, every few seconds) and do
+    the step when one is near the point (or, `away`, farther than the radius: off the boat). A
+    member hidden in shadows or invisible is not seen (lab: Imoen boarded hidden, then showed up
+    on the deck while the leader was still in the boat). REACHED, WAIT or the gateway state."""
+    name = 'INFAI_PARTY_FAR' if step.away else 'INFAI_PARTY_NEAR'
+
+    def done(points) -> bool:
+        last = points[-1] if points else None
+        if last is None or not isinstance(last.payload.get('x'), int) \
+                or not isinstance(last.payload.get('y'), int):
+            return False
+        near = _near(last.payload['x'], last.payload['y'], step.x, step.y, step.radius)
+        return not near if step.away else near
+    points = _party_points(store, branch_id, name)
+    if done(points):
+        mark_step(store, branch_id, _QuestRef(quest.quest_id), step.step_id,
+                  game_time=game_time, host_epoch=host_epoch)
+        return 'REACHED'
+    if points and points[-1].game_time is not None \
+            and game_time - points[-1].game_time < LOOK_EVERY:
+        return 'WAIT'
+    req = party_where_request(step.area, to_x=step.x, to_y=step.y, far=step.away)
+    cause = {'policy': POLICY, 'quest_id': quest.quest_id, 'rule': 'REACH'}
+    record_requested(store, branch_id, req, game_time=game_time, host_epoch=host_epoch,
+                     cause=cause)
+    state = record_result(store, branch_id, req, transport.send(req), game_time=game_time,
+                          host_epoch=host_epoch, cause=cause)
+    if state == 'HOST_CONFIRMED' and done(_party_points(store, branch_id, name)):
+        mark_step(store, branch_id, _QuestRef(quest.quest_id), step.step_id,
+                  game_time=game_time, host_epoch=host_epoch)
+        return 'REACHED'
+    return state
+
+
+# ---- ADR-0153: the quest's state in the save ------------------------------------------------
+
+def dialogue_vars(quest: NarrativeQuest) -> list[str]:
+    """The quest's variables in the save: its state, then one per step (in order)."""
+    code = quest.dialogue.var
+    return [quest_var(code)] + [step_var(code, i) for i in range(len(quest.steps))]
+
+
+def _last_vars(store: CampaignStore, branch_id: str, quest_id: str):
+    reads = [e for e in store.visible_events(branch_id, CONFIRMED)
+             if e.payload.get('op') == VARS and isinstance(e.payload.get('cause'), dict)
+             and e.payload['cause'].get('quest_id') == quest_id]
+    return reads[-1] if reads else None
+
+
+def sync_due(store: CampaignStore, branch_id: str, quests: dict[str, NarrativeQuest], *,
+             game_time: int | None) -> NarrativeQuest | None:
+    """A quest with the game's own dialogue whose variables were not read a moment ago, or
+    (teste 2026-11-30: the journal came a minute late, the game paused) one whose code did
+    something since the last read (a step, the failure), to write to the save and the journal now."""
+    for quest in quests.values():
+        if quest.dialogue is None:
+            continue
+        last = _last_vars(store, branch_id, quest.quest_id)
+        if last is None or last.game_time is None or game_time is None \
+                or game_time - last.game_time >= SYNC_EVERY \
+                or _done_since(store, branch_id, quest.quest_id, last.seq):
+            return quest
+    return None
+
+
+def pending_writes(store: CampaignStore, branch_id: str, quests: dict[str, NarrativeQuest]
+                   ) -> tuple[NarrativeQuest, ...]:
+    """The quests whose code did something since the last read of the save (to write now)."""
+    out = []
+    for quest in quests.values():
+        if quest.dialogue is None:
+            continue
+        last = _last_vars(store, branch_id, quest.quest_id)
+        if last is not None and _done_since(store, branch_id, quest.quest_id, last.seq):
+            out.append(quest)
+    return tuple(out)
+
+
+def _done_since(store: CampaignStore, branch_id: str, quest_id: str, seq: int) -> bool:
+    """A step done, or the failure, recorded after this event (the last read of the save)."""
+    return any(e.seq > seq and e.payload.get('quest_id') == quest_id
+               for t in (Q_STEP_DONE, Q_FAILED) for e in store.visible_events(branch_id, t))
+
+
+def _mark_shown(store: CampaignStore, branch_id: str, quest_id: str, key: str,
+                game_time: int | None, host_epoch: int) -> None:
+    """The game's own journal has the line: the box never adds it."""
+    with store.transaction():
+        store.append_event(branch_id=branch_id, host_epoch=host_epoch, event_type=JOURNAL_SHOWN,
+                           category='CAMPAIGN_OBSERVATION', game_time=game_time,
+                           evidence='LAB_OBSERVED',
+                           payload={'quest_id': quest_id, 'step_id': key, 'policy': POLICY},
+                           idempotency_key=f'nquest|{branch_id}|{quest_id}|journal|{key}')
+
+
+def dispatch_sync(store: CampaignStore, branch_id: str, quest: NarrativeQuest, *,
+                  transport: Transport, area: str, game_time: int, strrefs: dict[str, int],
+                  host_epoch: int = 0) -> str:
+    """ADR-0153: read the quest's variables in the save; what the game's dialogue did (accept, a
+    talk step, the turn-in) is recorded on the branch; what the code did (arrival, the deck, a
+    defeat, the failure) is written to the save with the game's journal line, one write a time.
+    Returns what happened, for the log."""
+    names = dialogue_vars(quest)
+    cause = {'policy': POLICY, 'quest_id': quest.quest_id, 'rule': 'SYNC'}
+    req = vars_request(area, names)
+    record_requested(store, branch_id, req, game_time=game_time, host_epoch=host_epoch,
+                     cause=cause)
+    receipt = transport.send(req)
+    if record_result(store, branch_id, req, receipt, game_time=game_time, host_epoch=host_epoch,
+                     cause=cause) != 'HOST_CONFIRMED':
+        return 'UNCERTAIN'
+    values = dict(zip(names, receipt.values))
+    q, steps = values[names[0]], [values[n] for n in names[1:]]
+    st = state_of(store, branch_id, quest.quest_id)
+    done: list[str] = []
+    ref = _QuestRef(quest.quest_id)
+    if q >= 1 and not st.accepted:            # accepted in the game's own dialogue
+        for event_type in (Q_OFFERED, Q_ACCEPTED):
+            _record(store, branch_id, event_type, ref, game_time=game_time,
+                    host_epoch=host_epoch, evidence='LAB_OBSERVED')
+        _mark_shown(store, branch_id, quest.quest_id, 'ACCEPT', game_time, host_epoch)
+        done.append('aceite')
+    for step, value in zip(quest.steps, steps):
+        if value >= 1 and step.step_id not in st.steps_done:
+            mark_step(store, branch_id, ref, step.step_id, game_time=game_time,
+                      host_epoch=host_epoch)
+            _mark_shown(store, branch_id, quest.quest_id, step.step_id, game_time, host_epoch)
+            done.append(step.step_id)
+    if q == 2 and not st.resolved:            # turned in, and paid, by the dialogue
+        _record(store, branch_id, Q_RESOLVED, ref, game_time=game_time, host_epoch=host_epoch,
+                evidence='LAB_OBSERVED')
+        record_overlay_milestone(store, branch_id, quest.milestone, quest_id=quest.quest_id,
+                                 game_time=game_time, host_epoch=host_epoch)
+        done.append('entrega')
+    if done:
+        return 'DO JOGO: ' + ', '.join(done)
+    st = state_of(store, branch_id, quest.quest_id)
+    writes = []                               # what the code did, not yet in the save: all at once
+    for i, step in enumerate(quest.steps):
+        if step.kind != TALK_KIND and step.step_id in st.steps_done and steps[i] == 0:
+            writes.append((names[i + 1], 1, step.journal, False))
+    if st.failed and q != 3:
+        writes.append((names[0], 3, quest.fail_journal, True))
+    if not writes:
+        return 'OK'
+    items: list[tuple] = []                   # teste 2026-11-30: the journal line first (what the
+    for name, value, line, finished in writes:     # player sees), then the variable; one request
+        if line in strrefs:
+            items.append(('journal', strrefs[line], finished))
+        items.append(('var', name, value))
+    wreq = write_request(area, items)
+    record_requested(store, branch_id, wreq, game_time=game_time, host_epoch=host_epoch,
+                     cause=cause)
+    record_result(store, branch_id, wreq, transport.send(wreq), game_time=game_time,
+                  host_epoch=host_epoch, cause=cause)
+    return 'NO SAVE: ' + ', '.join(f'{n}={v}' for n, v, _l, _f in writes)
 
 
 def _reward_events(store: CampaignStore, branch_id: str, quest_id: str, event_type: str) -> list:
@@ -443,6 +868,8 @@ def reward_due(store: CampaignStore, branch_id: str, quests: dict[str, Narrative
     """ADR-0148: a resolved quest with a reward never asked on this branch (never twice: an
     unconfirmed payment stays held)."""
     for quest in quests.values():
+        if quest.dialogue is not None:            # ADR-0153: the dialogue itself pays
+            continue
         if (quest.reward_gold or quest.reward_xp) \
                 and state_of(store, branch_id, quest.quest_id).resolved \
                 and reward_status(store, branch_id, quest.quest_id) is None:
@@ -462,6 +889,9 @@ def dispatch_reward(store: CampaignStore, branch_id: str, quest: NarrativeQuest,
                          host_epoch=host_epoch, cause=cause)
 
 
-__all__ = ['ENTER', 'LEAVE', 'VERIFY', 'DEFEAT_WATCH', 'DEFEAT', 'HOSTILE', 'SUSPENDED', 'RESUMED', 'Decision', 'PresenceStatus', 'Transport',
+__all__ = ['URGENT_RULES', 'is_urgent', 'fighting_presences', 'pending_writes', 'ENTER', 'LEAVE', 'VERIFY', 'DEFEAT_WATCH', 'DEFEAT', 'HOSTILE', 'RUN_RULE', 'LOOK', 'ALARM',
+           'HOSTAGE_WATCH', 'HOSTAGE_LOST', 'SUSPENDED', 'RESUMED', 'Decision', 'PresenceStatus', 'Transport',
+           'reach_due', 'dispatch_reach', 'lookout_state', 'ASSAULT', 'sync_due', 'dispatch_sync',
+           'dialogue_vars',
            'arrival_plan', 'call_due', 'open_passages', 'decide', 'record_arrival', 'dispatch', 'dispatch_call', 'record_resumed', 'record_suspended', 'request_for', 'status_of',
            'wanted', 'reward_due', 'reward_status', 'dispatch_reward']

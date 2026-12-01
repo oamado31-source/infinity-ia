@@ -30,8 +30,11 @@ LOCAL = Path.home() / '.infinity-ai'
 _NAME = re.compile(r"[A-ZÀ-Ý][\wÀ-ÿ'-]{2,}")
 
 
-def _single(pattern: str) -> Path | None:
-    found = sorted(LOCAL.glob(pattern))
+def _single(pattern: str, home: Path | None = None) -> Path | None:
+    """The newest file of the pattern: every build fingerprint keeps its own folder (appending to
+    dialog.tlk makes a new one, ADR-0153), and the one in use is the last written, not the last
+    in alphabetical order."""
+    found = sorted((home or LOCAL).glob(pattern), key=lambda p: (p.stat().st_mtime, str(p)))
     return found[-1] if found else None
 
 

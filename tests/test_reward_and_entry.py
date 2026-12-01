@@ -117,7 +117,7 @@ class GatewayTests(unittest.TestCase):
     def test_walk_and_reward_requests(self):
         req = spawn_request('IADORAN', 'AR0406', x=580, y=900, templates=TEMPLATES,
                             action_id='abcdef0123', to_x=760, to_y=640)
-        self.assertIn('to_x = 760, to_y = 640, gold = 0, xp = 0}', render_request(req))
+        self.assertIn('to_x = 760, to_y = 640, gold = 0, xp = 0, target = ""}', render_request(req))
         for kw in ({'to_x': 760}, {'to_x': -2, 'to_y': 5}, {'to_x': 40000, 'to_y': 5}):
             with self.assertRaises(ActionError):
                 spawn_request('IADORAN', 'AR0406', x=580, y=900, templates=TEMPLATES, **kw)
@@ -127,7 +127,7 @@ class GatewayTests(unittest.TestCase):
         pay = reward_request('ar0406', gold=500, xp=1000, action_id='0123456789')
         self.assertEqual((pay.op, pay.area, pay.name, pay.gold, pay.xp),
                          (REWARD, 'AR0406', 'INFAI_PARTY', 500, 1000))
-        self.assertIn('gold = 500, xp = 1000}', render_request(pay))
+        self.assertIn('gold = 500, xp = 1000, target = ""}', render_request(pay))
         for gold, xp in ((0, 0), (-1, 5), (10001, 0), (0, 50001), (True, 0), ('5', 0)):
             with self.assertRaises(ActionError):
                 reward_request('AR0406', gold=gold, xp=xp)

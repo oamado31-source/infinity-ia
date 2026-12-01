@@ -13,8 +13,10 @@ import re
 import unicodedata
 from dataclasses import dataclass, field
 
+from .dialogue import DialogueError, parse_dialogue
 from .narrative import (
-    END_RESOLVED, LEAVE_DESPAWN, LEAVE_ESCAPE, MAX_FACT, MAX_GOLD, MAX_JOURNAL, MAX_XP,
+    END_RESOLVED, LEAVE_DESPAWN, LEAVE_DOOR, LEAVE_ESCAPE, MAX_FACT, MAX_GOLD, MAX_JOURNAL, MAX_RADIUS,
+    MAX_REACH, MAX_XP, MIN_RADIUS,
     QUEST_SCHEMA, START_ACCEPTED, START_BEGIN, WHEN_ANY, WHEN_NIGHT, _AREA, _CRE, _GAME_NAME, _ID,
     _NPC, _OUR_AREA, _OWN_NAME, parse_quest,
 )
@@ -156,10 +158,28 @@ def _steps(r: Report, raw: object, ctx: AuthoringContext | None) -> list[dict]:
         before[sid] = set(a for a in after if a in before).union(
             *(before[a] for a in after if a in before))
         _text(r, f'{where}.journal', s.get('journal'), MAX_JOURNAL)
-        kinds = [k for k in ('defeated', 'arrive') if k in s] + (['talk'] if 'npc_id' in s else [])
+        kinds = [k for k in ('defeated', 'arrive', 'reach') if k in s] \
+            + (['talk'] if 'npc_id' in s else [])
         if len(kinds) != 1:
             r.error('STEP_KIND', where, 'um passo é uma só coisa: conversa (npc_id, cues, fact), '
-                                        'chegada (arrive) ou derrota (defeated)')
+                                        'chegada (arrive), ponto (reach) ou derrota (defeated)')
+        elif kinds == ['reach']:                    # ADR-0152: o líder perto de um ponto
+            at = s['reach']
+            if isinstance(at, dict) and 'seen' in at:      # visto ao chegar, salvo escondido
+                if set(at) != {'area', 'seen'} or at['seen'] is not True:
+                    r.error('REACH', where, '`reach` com `seen` é {"area", "seen": true}')
+                else:
+                    _area(r, f'{where}.reach', at.get('area'), ctx)
+            elif not isinstance(at, dict) or not {'area', 'x', 'y', 'radius'} <= set(at) \
+                    or not set(at) <= {'area', 'x', 'y', 'radius', 'away'} \
+                    or not isinstance(at.get('away', False), bool) \
+                    or not all(_is_int(at.get(k)) for k in ('x', 'y', 'radius')) \
+                    or not (0 <= at['x'] <= 32767 and 0 <= at['y'] <= 32767):
+                r.error('REACH', where, '`reach` é {"area", "x", "y", "radius", "away"}: inteiros e away verdadeiro ou falso')
+            else:
+                _area(r, f'{where}.reach', at.get('area'), ctx)
+                if not MIN_RADIUS <= at['radius'] <= MAX_REACH:
+                    r.error('REACH', where, f'`radius` vai de {MIN_RADIUS} a {MAX_REACH}')
         elif kinds == ['defeated']:
             fell = s['defeated']
             if not isinstance(fell, dict) or set(fell) != {'presence'} \
@@ -269,9 +289,101 @@ def _presences(r: Report, raw: object, step_ids: list[str], steps: list[dict],
             elif not _is_int(x) or x < 0:
                 r.error('WALK', where, 'para andar até um ponto, a presença precisa de x e y '
                                        '(onde nasce, por exemplo a porta) (ADR-0148)')
-        if p.get('leave', LEAVE_DESPAWN) not in (LEAVE_DESPAWN, LEAVE_ESCAPE):
-            r.error('LEAVE', where, f'`leave` é {LEAVE_DESPAWN} ou {LEAVE_ESCAPE}')
+        if p.get('leave', LEAVE_DESPAWN) not in (LEAVE_DESPAWN, LEAVE_ESCAPE, LEAVE_DOOR):
+            r.error('LEAVE', where, f'`leave` é {LEAVE_DESPAWN}, {LEAVE_ESCAPE} ou {LEAVE_DOOR}')
+        look = p.get('lookout')
+        if look is not None:                         # ADR-0152: o vigia
+            if not isinstance(look, dict) or not {'watch', 'to'} <= set(look) \
+                    or not set(look) <= {'watch', 'to', 'radius', 'shout'}:
+                r.error('LOOKOUT', where, '`lookout` é {"watch", "to": {"x", "y"}, "radius", "shout"}')
+            else:
+                to = look.get('to')
+                if not isinstance(to, dict) or set(to) != {'x', 'y'} or not all(
+                        _is_int(to.get(k)) and 0 <= to.get(k) <= 32767 for k in ('x', 'y')):
+                    r.error('LOOKOUT', where, '`to` é o ponto aonde ele corre: {"x", "y"}')
+                shout = look.get('shout', -1)
+                if not _is_int(shout) or not -1 <= shout <= 999999:
+                    r.error('LOOKOUT', where, '`shout` é uma frase do dialog.tlk (strref)')
+                radius = look.get('radius', 60)
+                if not _is_int(radius) or not MIN_RADIUS <= radius <= MAX_RADIUS:
+                    r.error('LOOKOUT', where, f'`radius` vai de {MIN_RADIUS} a {MAX_RADIUS}')
+            if hostile is not None:
+                r.error('LOOKOUT', where, 'o vigia nunca luta: tire o `hostile_from`')
+        spots = p.get('spots')
+        if spots is not None:                        # ADR-0152 (teste): um ponto por cópia
+            if not isinstance(spots, list) or len(spots) != (copies if _is_int(copies) else -1) \
+                    or not all(isinstance(q, dict) and set(q) == {'x', 'y'} and all(
+                        _is_int(q.get(k)) and 0 <= q.get(k) <= 32767 for k in ('x', 'y'))
+                        for q in spots):
+                r.error('SPOTS', where, '`spots` é uma lista de {"x", "y"}, um por cópia')
+        assault = p.get('assault')
+        if assault is not None:                      # ADR-0152 (ajuste): atacam os reféns
+            targets = assault.get('targets') if isinstance(assault, dict) else None
+            if not isinstance(assault, dict) or set(assault) != {'targets'} \
+                    or not isinstance(targets, list) or not 1 <= len(targets) <= 4 \
+                    or len(set(map(str, targets))) != len(targets):
+                r.error('ASSAULT', where, '`assault` é {"targets": [presenças]}, de 1 a 4')
+            if hostile is None:
+                r.error('ASSAULT', where, 'só quem fica hostil ataca: falta o `hostile_from`')
+    for pid, p in found.items():
+        assault = p.get('assault')
+        if isinstance(assault, dict) and isinstance(assault.get('targets'), list):
+            for t in assault['targets']:
+                if t == pid or t not in found:
+                    r.error('ASSAULT', f'presença {pid}', f'alvo {t!r} não é outra presença da quest')
+                elif found[t].get('area') != p.get('area'):
+                    r.error('ASSAULT', f'presença {pid}', f'alvo {t!r} está em outra área')
+        look = p.get('lookout')
+        if not isinstance(look, dict):
+            continue
+        watched = found.get(look.get('watch'))
+        if watched is None or look.get('watch') == pid:
+            r.error('LOOKOUT', f'presença {pid}', f'`watch` precisa ser outra presença da quest: '
+                                                   f'{look.get("watch")!r}')
+        elif watched.get('area') != p.get('area'):
+            r.error('LOOKOUT', f'presença {pid}', 'o vigia vigia uma presença da mesma área')
+        elif isinstance(watched.get('lookout'), dict):
+            r.error('LOOKOUT', f'presença {pid}', 'o vigia não vigia outro vigia')
     return found
+
+
+def _dialogue(r: Report, raw: object, step_ids: list[str], giver: object) -> None:
+    """ADR-0153: the quest's conversations in the game's own dialogue."""
+    if raw is None:
+        return
+    try:
+        d = parse_dialogue(raw, step_ids)
+    except DialogueError as exc:
+        r.error('DIALOGUE', 'dialogue', str(exc))
+        return
+    if d is not None and giver not in d.trees:
+        r.error('DIALOGUE', 'dialogue', 'quem dá a quest precisa ter a árvore dela (a oferta)')
+
+
+def _fail(r: Report, raw: object, presences: dict[str, dict]) -> None:
+    """ADR-0152: o que acontece quando a quest falha."""
+    looks = [pid for pid, p in presences.items() if p.get('lookout') is not None]
+    if raw is None:
+        if looks:
+            r.error('FAIL', 'fail', 'a quest tem vigia (' + ', '.join(looks) + ') e nenhum `fail`: '
+                                    'diga o que quem deu a quest fala e o diário da falha')
+        return
+    if not isinstance(raw, dict) or not set(raw) <= {'fact', 'journal', 'hostages'}:
+        r.error('FAIL', 'fail', '`fail` é {"fact", "journal", "hostages"}')
+        return
+    _text(r, 'fail.fact', raw.get('fact'), MAX_FACT)
+    _text(r, 'fail.journal', raw.get('journal'), MAX_JOURNAL)
+    hostages = raw.get('hostages', [])
+    if not isinstance(hostages, list) or not all(isinstance(h, str) for h in hostages):
+        r.error('FAIL', 'fail.hostages', 'precisa ser uma lista de presenças')
+        return
+    for h in hostages:
+        if h not in presences:
+            r.error('FAIL', 'fail.hostages', f'{h!r} não é presença da quest')
+    if len(hostages) != len(set(hostages)):
+        r.error('FAIL', 'fail.hostages', 'presença repetida')
+    if not hostages:
+        r.warn('FAIL', 'fail.hostages', 'sem reféns, a quest só falha pelo vigia')
 
 
 def _passages(r: Report, raw: object, step_ids: list[str], ctx: AuthoringContext | None) -> None:
@@ -446,6 +558,8 @@ def check_quest(doc: object, context: AuthoringContext | None = None) -> Report:
     _call(r, doc.get('call'), context,
           {str(p.get('name', '')).upper() for p in found.values()})
     _passages(r, doc.get('passages'), step_ids, context)
+    _fail(r, doc.get('fail'), found)
+    _dialogue(r, doc.get('dialogue'), step_ids, giver.get('npc_id') if isinstance(giver, dict) else None)
     if r.ok and parse_quest(doc) is None:
         r.error('FORMAT', 'arquivo', 'o carregador recusou a quest por um motivo que o '
                                      'verificador não nomeou; avise para incluí-lo')

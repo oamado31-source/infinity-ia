@@ -242,6 +242,8 @@ class Curation:
     wisdom: int | None = None
     intelligence: int | None = None
     character: str | None = None         # CR-2026-035: who it is (temper, wants), never a fact
+    # ADR-0152 (lab): the name a person of ours goes by (the game shows a generic one, "Pescador").
+    display_name: str | None = None
 
 
 def load_curations(pack: CanonPack, base: Path = DEFAULT_CURATION_DIR) -> dict[str, Curation]:
@@ -286,6 +288,10 @@ def load_curations(pack: CanonPack, base: Path = DEFAULT_CURATION_DIR) -> dict[s
                 for v in mind.values())):
             continue
         mind = mind or {}
+        name = doc.get('display_name')
+        if name is not None and (not isinstance(name, str) or not 0 < len(name.strip()) <= 40
+                                 or any(ord(c) < 32 for c in name)):
+            continue
         years = doc.get('years_here')
         out[doc['npc_id']] = Curation(
             doc['npc_id'], doc.get('occupation'), doc.get('origin_region'),
@@ -293,7 +299,7 @@ def load_curations(pack: CanonPack, base: Path = DEFAULT_CURATION_DIR) -> dict[s
             tuple(doc.get('places_visited') or ()), facts,
             tuple(sorted(set(raw_affiliations))), standing, morale, milestones,
             speech.strip() if speech else None, mind.get('wis'), mind.get('int'),
-            character.strip() if character else None)
+            character.strip() if character else None, name.strip() if name else None)
     return out
 
 

@@ -58,7 +58,7 @@
         "water",
         "open-obstacle",
         "wall",
-        "snow"
+        "shallow-water"
       ]
     },
     "draw": {

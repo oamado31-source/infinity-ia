@@ -52,9 +52,23 @@ SPAWN, DESPAWN, COUNT, SET_HOSTILE = 'SPAWN_CREATURE', 'DESPAWN', 'COUNT', 'SET_
 CALL, ESCAPE = 'CALL', 'ESCAPE'                     # ADR-0144
 WHERE = 'WHERE'                                     # ADR-0146: where the party leader stands
 REWARD = 'REWARD'                                   # ADR-0148: a resolved quest pays, once
+RUN = 'RUN'                                         # ADR-0152: ours with the name run to a point
+ATTACK = 'ATTACK'                                   # ADR-0152: ours with the name attack ours
+NOTICE = 'NOTICE'                                   # ADR-0152 (lab): a quest line in the message log
+MAX_NOTICE = 400
+SET_VAR, VARS, JOURNAL = 'SET_VAR', 'VARS', 'JOURNAL'   # ADR-0153: the quest's state in the save
+WRITE = 'WRITE'                                     # teste 2026-11-30: SET_VAR and JOURNAL at once
+MAX_WRITES = 16
+_WRITE_ITEM = re.compile(r'V:INFAI_[A-Z0-9_]{1,26}=\d|J:\d{1,6}:[01]')
+VARS_NAME = 'INFAI_VARS'                            # VARS names no creature: the list is in `text`
+MAX_VARS, MAX_VALUE = 32, 9
+MAX_TARGETS = 4
 PARTY_NAME = 'INFAI_PARTY'                          # REWARD: no creature of ours is named
+PARTY_NEAR, PARTY_FAR = 'INFAI_PARTY_NEAR', 'INFAI_PARTY_FAR'   # ADR-0152: WHERE of the party
+READ_NAMES = frozenset({'INFAI_LEADER', PARTY_NEAR, PARTY_FAR})   # read only, nobody of ours
 MAX_GOLD, MAX_XP = 10000, 50000
-OPERATIONS = (SPAWN, DESPAWN, COUNT, SET_HOSTILE, CALL, ESCAPE, WHERE, REWARD)   # COUNT (ADR-0140): read only;
+OPERATIONS = (SPAWN, DESPAWN, COUNT, SET_HOSTILE, CALL, ESCAPE, WHERE, REWARD, RUN, ATTACK, NOTICE,
+              SET_VAR, VARS, JOURNAL, WRITE)   # COUNT (ADR-0140): read only;
 #   SET_HOSTILE (ADR-0142): Enemy() on ours; CALL (ADR-0144): a line over a giver's head, display
 #   only; ESCAPE (ADR-0144): EscapeArea() on ours
 REMOVALS = (DESPAWN, ESCAPE)                        # none of ours left after them
@@ -62,6 +76,8 @@ ARR_RESREF = 'INFAIARR'                             # ADR-0145: the arrival plan
 PLACEHOLDER_ARR = 'INFAI_ARR_Plan = {}\n'
 DOOR_RESREF = 'INFAIDOR'                            # ADR-0146: the passages a quest has opened
 PLACEHOLDER_DOOR = 'INFAI_DOOR_Plan = {}\n'
+FIGHT_RESREF = 'INFAIFGT'                           # teste 2026-11-30: who fights, by name
+PLACEHOLDER_FIGHT = 'INFAI_FIGHT_Plan = {}\n'
 _OUR_AREA = re.compile(r'IA\d{4}')
 PASSAGE_RADIUS = 60                                 # px around the point where the leader stands
 """Kept in override/ at all times (present at launch); an empty plan creates nothing."""
@@ -77,6 +93,7 @@ _ID = re.compile(r'[a-z0-9]{10}')
 _CRE = re.compile(r'[A-Z0-9_#-]{1,8}')
 _AREA = re.compile(r'[A-Z0-9]{1,8}')
 _NAME = re.compile(r'INFAI_[A-Z0-9_]{1,26}')
+_SPOTS = re.compile(r'\d{1,5}\.\d{1,5}(?:,\d{1,5}\.\d{1,5}){0,7}')      # ADR-0152 (lab)
 _GAME_NAME = re.compile(r'[A-Z0-9_]{1,32}')         # ADR-0144: a script name of the game
 MAX_STRREF = 999999
 _TEMPLATE = re.compile(r'IA[A-Z0-9]{1,6}')
@@ -114,6 +131,10 @@ class ActionRequest:
     to_y: int = -1
     gold: int = 0             # ADR-0148, REWARD only
     xp: int = 0
+    target: str = ''          # ADR-0152, ATTACK only: our names to attack, comma-separated
+    spots: str = ''           # ADR-0152 (lab), SPAWN only: a point per copy, "x.y,x.y"
+    text: str = ''            # ADR-0152 (lab), NOTICE only: the quest's own line; VARS: the names
+    value: int = 0            # ADR-0153: SET_VAR's value; JOURNAL: 0 open quest, 1 finished
 
 
 def new_action_id() -> str:
@@ -137,9 +158,11 @@ def make_template(source: bytes, script_name: str) -> bytes:
 
 def spawn_request(cre: str, area: str, *, x: int = -1, y: int = -1, facing: int = 0,
                   templates: dict[str, str], action_id: str | None = None,
-                  count: int = 1, to_x: int = -1, to_y: int = -1) -> ActionRequest:
+                  count: int = 1, to_x: int = -1, to_y: int = -1,
+                  spots: tuple[tuple[int, int], ...] = ()) -> ActionRequest:
     """A valid SPAWN_CREATURE, or ActionError. `templates`: our creature files deployed in this
-    build (resref -> the script name inside the file)."""
+    build (resref -> the script name inside the file). ADR-0152 (lab): `spots`, a point per copy
+    of the presence (the missing copies are made at the last ones), instead of side by side."""
     cre, area = (cre or '').upper(), (area or '').upper()
     action_id = action_id or new_action_id()
     if not _ID.fullmatch(action_id):
@@ -162,8 +185,13 @@ def spawn_request(cre: str, area: str, *, x: int = -1, y: int = -1, facing: int 
     if isinstance(count, bool) or not isinstance(count, int) or not 1 <= count <= MAX_COUNT:
         raise ActionError('BAD_COUNT')
     _check_walk(x, to_x, to_y)
+    if spots and (not count <= len(spots) <= MAX_COUNT or not all(
+            isinstance(p, tuple) and len(p) == 2 and all(
+                isinstance(n, int) and not isinstance(n, bool) and 0 <= n <= MAX_COORD for n in p)
+            for p in spots)):
+        raise ActionError('BAD_POINT')
     return ActionRequest(action_id, SPAWN, area, templates[cre], cre, x, y, facing, count,
-                         to_x=to_x, to_y=to_y)
+                         to_x=to_x, to_y=to_y, spots=','.join(f'{a}.{b}' for a, b in spots))
 
 
 def _check_walk(x: int, to_x: int, to_y: int) -> None:
@@ -252,10 +280,15 @@ def call_request(script_name: str, area: str, strref: int, *,
 
 
 def escape_request(name: str, area: str, *, owned: set[str] | frozenset[str],
-                   action_id: str | None = None) -> ActionRequest:
-    """ADR-0144: our creatures with this name walk to the nearest exit and vanish there."""
+                   action_id: str | None = None, to_x: int = -1, to_y: int = -1) -> ActionRequest:
+    """ADR-0144: our creatures with this name walk to the nearest exit and vanish there; teste
+    2026-12-01: with a point, they walk back to it (the door they came in by) and vanish there."""
     req = despawn_request(name, area, owned=owned, action_id=action_id)
-    return ActionRequest(req.action_id, ESCAPE, req.area, req.name)
+    if (to_x, to_y) != (-1, -1) and not all(
+            isinstance(n, int) and not isinstance(n, bool) and 0 <= n <= MAX_COORD
+            for n in (to_x, to_y)):
+        raise ActionError('BAD_POINT')
+    return ActionRequest(req.action_id, ESCAPE, req.area, req.name, to_x=to_x, to_y=to_y)
 
 
 @dataclass(frozen=True)
@@ -295,15 +328,204 @@ def render_passage_plan(entries: list[PassageEntry] | tuple[PassageEntry, ...]) 
     return 'INFAI_DOOR_Plan = {' + ', '.join(rows) + '}\n'
 
 
-def where_request(area: str, *, action_id: str | None = None) -> ActionRequest:
-    """ADR-0146 (lab): where the party leader stands, read only; for writing a passage's point."""
+def render_fight_plan(entries) -> str:
+    """`override/INFAIFGT.lua` (teste 2026-11-30, maintainer): the presences of ours that fight,
+    (area, script name, lookout or None, lookout's point), names of ours only. When one of them
+    (or its lookout) is provoked (a spell aimed at it, held, hurt or enchanted), the module turns
+    that whole group hostile at once, as the game turns a group that is attacked, and its lookout
+    turns hostile, shouts its line standing and runs to its point 3 s later (maintainer: a window
+    for the party); the service confirms at the next count."""
+    rows = []
+    for entry in entries:
+        area, name, lookout, to_x, to_y = entry[:5]
+        seen = len(entry) > 5 and entry[5] is True
+        sx, sy, sr, away = entry[6:10] if len(entry) >= 10 else (-1, -1, 0, False)
+        shout = entry[10] if len(entry) > 10 else -1
+        assault = entry[11] if len(entry) > 11 else ''
+        area = (area or '').upper()
+        if not _AREA.fullmatch(area) or not isinstance(name, str) or not _NAME.fullmatch(name):
+            raise ActionError('BAD_FIGHT')
+        row = f'area = {lua_string(area)}, name = {lua_string(name)}'
+        if lookout is not None:
+            if not isinstance(lookout, str) or not _NAME.fullmatch(lookout) or lookout == name \
+                    or not all(isinstance(n, int) and not isinstance(n, bool)
+                               and 0 <= n <= MAX_COORD for n in (to_x, to_y)):
+                raise ActionError('BAD_FIGHT')
+            row += f', lookout = {lua_string(lookout)}, to_x = {to_x}, to_y = {to_y}'
+            if shout != -1:                   # the line it shouts, standing, before it runs
+                if not isinstance(shout, int) or isinstance(shout, bool) or not 0 <= shout <= 999999:
+                    raise ActionError('BAD_FIGHT')
+                row += f', shout = {shout}'
+        if assault:                           # teste 2026-11-30: on turning, it attacks these
+            targets = assault.split(',') if isinstance(assault, str) else []
+            if not 1 <= len(targets) <= MAX_TARGETS or len(set(targets)) != len(targets) \
+                    or any(not _NAME.fullmatch(n) or n == name for n in targets):
+                raise ActionError('BAD_FIGHT')
+            row += f', assault = {lua_string(assault)}'
+        if seen:                              # turns on seeing a visible member in its area
+            row += ', seen = true'
+            if sx != -1:                      # ... near a point, or farther than it (`away`)
+                if not all(isinstance(n, int) and not isinstance(n, bool) for n in (sx, sy, sr)) \
+                        or not (0 <= sx <= MAX_COORD and 0 <= sy <= MAX_COORD and 1 <= sr <= 1000) \
+                        or not isinstance(away, bool):
+                    raise ActionError('BAD_FIGHT')
+                row += f', sx = {sx}, sy = {sy}, sr = {sr}, away = {"true" if away else "false"}'
+        rows.append('{' + row + '}')
+    return 'INFAI_FIGHT_Plan = {' + ', '.join(sorted(set(rows))) + '}\n'
+
+
+def party_where_request(area: str, *, to_x: int, to_y: int, far: bool = False,
+                        action_id: str | None = None) -> ActionRequest:
+    """ADR-0152 (lab): of the party's living, VISIBLE members in the area, the point of the one
+    nearest to (or farthest from) a point; read only. Hidden in shadows or invisible: not seen."""
     area = (area or '').upper()
     action_id = action_id or new_action_id()
     if not _ID.fullmatch(action_id):
         raise ActionError('BAD_ACTION_ID')
     if not _AREA.fullmatch(area):
         raise ActionError('BAD_AREA')
-    return ActionRequest(action_id, WHERE, area, 'INFAI_LEADER')
+    if not all(isinstance(n, int) and not isinstance(n, bool) and 0 <= n <= MAX_COORD
+               for n in (to_x, to_y)):
+        raise ActionError('BAD_POINT')
+    return ActionRequest(action_id, WHERE, area, PARTY_FAR if far else PARTY_NEAR,
+                         to_x=to_x, to_y=to_y)
+
+
+def where_request(area: str, *, name: str | None = None, owned: set[str] | frozenset[str] = (),
+                  action_id: str | None = None) -> ActionRequest:
+    """ADR-0146 (lab): where the party leader stands, read only; for writing a passage's point.
+    ADR-0152: with `name`, where our living creature with that name stands (only ours, only those
+    this branch knows); the module answers how many it found and the first one's point."""
+    area = (area or '').upper()
+    action_id = action_id or new_action_id()
+    if not _ID.fullmatch(action_id):
+        raise ActionError('BAD_ACTION_ID')
+    if not _AREA.fullmatch(area):
+        raise ActionError('BAD_AREA')
+    if name is None:
+        return ActionRequest(action_id, WHERE, area, 'INFAI_LEADER')
+    req = despawn_request(name, area, owned=owned, action_id=action_id)
+    return ActionRequest(req.action_id, WHERE, req.area, req.name)
+
+
+def set_var_request(area: str, name: str, value: int, *,
+                    action_id: str | None = None) -> ActionRequest:
+    """ADR-0153: one of OUR quest variables (`INFAI_*`, GLOBAL) set in the save, from the fixed
+    template SetGlobal(); never a variable of the game."""
+    area = (area or '').upper()
+    action_id = action_id or new_action_id()
+    if not _ID.fullmatch(action_id) or not _AREA.fullmatch(area):
+        raise ActionError('BAD_REQUEST')
+    if not isinstance(name, str) or not _NAME.fullmatch(name) or name in (PARTY_NAME, VARS_NAME):
+        raise ActionError('NOT_OURS')
+    if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= MAX_VALUE:
+        raise ActionError('BAD_VALUE')
+    return ActionRequest(action_id, SET_VAR, area, name, value=value)
+
+
+def vars_request(area: str, names: list[str] | tuple[str, ...], *,
+                 action_id: str | None = None) -> ActionRequest:
+    """ADR-0153: read our quest variables from the save (read only); the receipt's `values` come
+    in the same order (0 when the save never set one)."""
+    area = (area or '').upper()
+    action_id = action_id or new_action_id()
+    if not _ID.fullmatch(action_id) or not _AREA.fullmatch(area):
+        raise ActionError('BAD_REQUEST')
+    names = list(dict.fromkeys(names))
+    if not 1 <= len(names) <= MAX_VARS or any(
+            not isinstance(n, str) or not _NAME.fullmatch(n) for n in names):
+        raise ActionError('NOT_OURS')
+    return ActionRequest(action_id, VARS, area, VARS_NAME, text=','.join(names))
+
+
+def journal_request(area: str, strref: int, *, done: bool = False,
+                    action_id: str | None = None) -> ActionRequest:
+    """ADR-0153: a line of ours (in dialog.tlk) added to the game's own journal, from the fixed
+    template AddJournalEntry(); `done` files it under the finished quests."""
+    area = (area or '').upper()
+    action_id = action_id or new_action_id()
+    if not _ID.fullmatch(action_id) or not _AREA.fullmatch(area):
+        raise ActionError('BAD_REQUEST')
+    if isinstance(strref, bool) or not isinstance(strref, int) or not 0 <= strref <= MAX_STRREF:
+        raise ActionError('BAD_STRREF')
+    return ActionRequest(action_id, JOURNAL, area, PARTY_NAME, strref=strref, value=int(done))
+
+
+def write_request(area: str, items, *, action_id: str | None = None) -> ActionRequest:
+    """Teste 2026-11-30 (the journal a minute late): several of the save's writes in one request,
+    in order: ('var', name, value) as SET_VAR and ('journal', strref, done) as JOURNAL, the same
+    fixed templates and the same checks; one round trip instead of two per step."""
+    area = (area or '').upper()
+    action_id = action_id or new_action_id()
+    if not _ID.fullmatch(action_id) or not _AREA.fullmatch(area):
+        raise ActionError('BAD_REQUEST')
+    out = []
+    for item in items:
+        if item[0] == 'var':
+            _, name, value = item
+            if not isinstance(name, str) or not _NAME.fullmatch(name) \
+                    or name in (PARTY_NAME, VARS_NAME):
+                raise ActionError('NOT_OURS')
+            if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= MAX_VALUE:
+                raise ActionError('BAD_VALUE')
+            out.append(f'V:{name}={value}')
+        elif item[0] == 'journal':
+            _, strref, done = item
+            if isinstance(strref, bool) or not isinstance(strref, int) \
+                    or not 0 <= strref <= MAX_STRREF:
+                raise ActionError('BAD_STRREF')
+            out.append(f'J:{strref}:{int(bool(done))}')
+        else:
+            raise ActionError('BAD_REQUEST')
+    if not 1 <= len(out) <= MAX_WRITES:
+        raise ActionError('BAD_REQUEST')
+    return ActionRequest(action_id, WRITE, area, PARTY_NAME, text=','.join(out))
+
+
+def write_vars(req: ActionRequest) -> list[tuple[str, int]]:
+    """The variables a WRITE sets, in order (what its receipt reads back)."""
+    return [(i[2:].split('=')[0], int(i.split('=')[1])) for i in req.text.split(',')
+            if i.startswith('V:')]
+
+
+def notice_request(area: str, text: str, *, action_id: str | None = None) -> ActionRequest:
+    """ADR-0152 (lab): a line of a curated quest (its failure) shown in the game's message log;
+    display only, from the quest file, never player text."""
+    area = (area or '').upper()
+    action_id = action_id or new_action_id()
+    if not _ID.fullmatch(action_id):
+        raise ActionError('BAD_ACTION_ID')
+    if not _AREA.fullmatch(area):
+        raise ActionError('BAD_AREA')
+    text = ' '.join(str(text or '').split())
+    if not 1 <= len(text) <= MAX_NOTICE:
+        raise ActionError('BAD_TEXT')
+    return ActionRequest(action_id, NOTICE, area, PARTY_NAME, text=text)
+
+
+def attack_request(name: str, area: str, *, targets: list[str] | tuple[str, ...],
+                   owned: set[str] | frozenset[str], action_id: str | None = None) -> ActionRequest:
+    """ADR-0152 (the maintainer's adjustment): our creatures with this name attack ours with the
+    target names (the game's own Attack()); the module shares the attackers among the targets
+    still alive. Only ours on both sides, only those this branch knows."""
+    req = despawn_request(name, area, owned=owned, action_id=action_id)
+    names = list(dict.fromkeys(targets))
+    if not 1 <= len(names) <= MAX_TARGETS or any(
+            not isinstance(t, str) or not _NAME.fullmatch(t) or t not in owned or t == req.name
+            for t in names):
+        raise ActionError('BAD_TARGET')
+    return ActionRequest(req.action_id, ATTACK, req.area, req.name, target=','.join(names))
+
+
+def run_request(name: str, area: str, *, to_x: int, to_y: int, owned: set[str] | frozenset[str],
+                action_id: str | None = None) -> ActionRequest:
+    """ADR-0152: our creatures with this name run to a point (the game's own MoveToPoint()); only
+    ours, only those this branch knows, never anyone of the game."""
+    req = despawn_request(name, area, owned=owned, action_id=action_id)
+    if not all(isinstance(n, int) and not isinstance(n, bool) and 0 <= n <= MAX_COORD
+               for n in (to_x, to_y)):
+        raise ActionError('BAD_POINT')
+    return ActionRequest(req.action_id, RUN, req.area, req.name, to_x=to_x, to_y=to_y)
 
 
 def render_arrival_plan(entries: list[ActionRequest] | tuple[ActionRequest, ...]) -> str:
@@ -319,7 +541,8 @@ def render_arrival_plan(entries: list[ActionRequest] | tuple[ActionRequest, ...]
                     f'area = {lua_string(req.area)}, name = {lua_string(req.name)}, '
                     f'cre = {lua_string(req.cre)}, x = {int(req.x)}, y = {int(req.y)}, '
                     f'facing = {int(req.facing)}, count = {int(req.count)}, '
-                    f'to_x = {int(req.to_x)}, to_y = {int(req.to_y)}' '}')
+                    f'to_x = {int(req.to_x)}, to_y = {int(req.to_y)}'
+                    + (f', spots = {lua_string(req.spots)}' if req.spots else '') + '}')
     return 'INFAI_ARR_Plan = {' + ', '.join(rows) + '}\n'
 
 
@@ -328,13 +551,56 @@ def render_request(req: ActionRequest) -> str:
     name_ok = (_GAME_NAME.fullmatch(req.name)
                and isinstance(req.strref, int) and not isinstance(req.strref, bool)
                and 0 <= req.strref <= MAX_STRREF) if req.op == CALL \
-        else (_NAME.fullmatch(req.name) and req.strref == -1)
+        else (req.name == PARTY_NAME and isinstance(req.strref, int)
+              and not isinstance(req.strref, bool) and 0 <= req.strref <= MAX_STRREF) \
+        if req.op == JOURNAL else (_NAME.fullmatch(req.name) and req.strref == -1)
     numbers = (req.to_x, req.to_y, req.gold, req.xp)
     if not all(isinstance(n, int) and not isinstance(n, bool) for n in numbers):
         raise ActionError('BAD_REQUEST')
     if req.op == SPAWN:
         _check_walk(req.x, req.to_x, req.to_y)
+    elif req.op == RUN or (req.op == WHERE and req.name in (PARTY_NEAR, PARTY_FAR)):
+        if not (0 <= req.to_x <= MAX_COORD and 0 <= req.to_y <= MAX_COORD):   # ADR-0152: a point
+            raise ActionError('BAD_REQUEST')
+    elif req.op == ESCAPE and (req.to_x, req.to_y) != (-1, -1):   # back to a point
+        if not (0 <= req.to_x <= MAX_COORD and 0 <= req.to_y <= MAX_COORD):
+            raise ActionError('BAD_REQUEST')
     elif (req.to_x, req.to_y) != (-1, -1):
+        raise ActionError('BAD_REQUEST')
+    if req.op == ATTACK:                      # ADR-0152: our names only, never the attacker
+        targets = req.target.split(',') if isinstance(req.target, str) else []
+        if not 1 <= len(targets) <= MAX_TARGETS or len(set(targets)) != len(targets) or any(
+                not _NAME.fullmatch(t) or t == req.name for t in targets):
+            raise ActionError('BAD_REQUEST')
+    elif req.target != '':
+        raise ActionError('BAD_REQUEST')
+    if req.spots and (req.op != SPAWN or not _SPOTS.fullmatch(req.spots)):    # ADR-0152 (lab)
+        raise ActionError('BAD_REQUEST')
+    if req.op == NOTICE:                      # ADR-0152 (lab): text only, no control characters
+        if req.name != PARTY_NAME or not 1 <= len(req.text) <= MAX_NOTICE \
+                or any(ord(c) < 32 for c in req.text):
+            raise ActionError('BAD_REQUEST')
+    elif req.op == VARS:                      # ADR-0153: our names only
+        names = req.text.split(',')
+        if req.name != VARS_NAME or not 1 <= len(names) <= MAX_VARS \
+                or any(not _NAME.fullmatch(n) for n in names):
+            raise ActionError('BAD_REQUEST')
+    elif req.op == WRITE:                     # teste 2026-11-30: our variables and lines only
+        items = req.text.split(',')
+        if req.name != PARTY_NAME or not 1 <= len(items) <= MAX_WRITES \
+                or any(not _WRITE_ITEM.fullmatch(i) for i in items) \
+                or any(i[2:].split('=')[0] in (PARTY_NAME, VARS_NAME) for i in items
+                       if i.startswith('V:')):
+            raise ActionError('BAD_REQUEST')
+    elif req.text != '':
+        raise ActionError('BAD_REQUEST')
+    if req.op == SET_VAR:
+        if req.name in (PARTY_NAME, VARS_NAME) or not 0 <= req.value <= MAX_VALUE:
+            raise ActionError('BAD_REQUEST')
+    elif req.op == JOURNAL:
+        if req.value not in (0, 1):
+            raise ActionError('BAD_REQUEST')
+    elif req.value != 0:
         raise ActionError('BAD_REQUEST')
     if req.op == REWARD:
         if req.name != PARTY_NAME or not 0 <= req.gold <= MAX_GOLD or not 0 <= req.xp <= MAX_XP \
@@ -354,7 +620,10 @@ def render_request(req: ActionRequest) -> str:
             f'cre = {lua_string(req.cre)}, x = {int(req.x)}, y = {int(req.y)}, '
             f'facing = {int(req.facing)}, count = {int(req.count)}, '
             f'strref = {int(req.strref)}, to_x = {int(req.to_x)}, to_y = {int(req.to_y)}, '
-            f'gold = {int(req.gold)}, xp = {int(req.xp)}}}\n')
+            f'gold = {int(req.gold)}, xp = {int(req.xp)}, target = {lua_string(req.target)}'
+            + (f', spots = {lua_string(req.spots)}' if req.spots else '')
+            + (f', text = {lua_string(req.text)}' if req.text else '')
+            + (f', value = {int(req.value)}' if req.op in (SET_VAR, JOURNAL) else '') + '}\n')
 
 
 @dataclass(frozen=True)
@@ -368,6 +637,8 @@ class ActionReceipt:
     seen_before: int | None = None   # and before the action
     x: int | None = None      # ADR-0146 (WHERE): the party leader's point
     y: int | None = None
+    hostile: int | None = None   # ADR-0152 (COUNT): how many of them are hostile
+    values: tuple[int, ...] | None = None   # ADR-0153 (VARS): the variables, in order
 
 
 def parse_receipt(line: str) -> ActionReceipt | None:
@@ -385,6 +656,17 @@ def parse_receipt(line: str) -> ActionReceipt | None:
     observed, reason, before = doc.get('observed'), doc.get('reason'), doc.get('before')
     seen, seen_before = doc.get('seen'), doc.get('seen_before')
     px, py = doc.get('x'), doc.get('y')
+    hostile = doc.get('hostile')
+    if hostile is not None and (isinstance(hostile, bool) or not isinstance(hostile, int)
+                                or not 0 <= hostile <= 99):
+        return None
+    values = doc.get('values')
+    if values is not None:
+        if not isinstance(values, list) or len(values) > MAX_VARS or any(
+                isinstance(v, bool) or not isinstance(v, int) or not -2**31 <= v < 2**31
+                for v in values):
+            return None
+        values = tuple(values)
     if not isinstance(action_id, str) or not _ID.fullmatch(action_id) or status not in STATUSES:
         return None
     for count in (observed, before):
@@ -401,7 +683,8 @@ def parse_receipt(line: str) -> ActionReceipt | None:
             return None
     if reason is not None and (not isinstance(reason, str) or not _REASON.fullmatch(reason)):
         return None
-    return ActionReceipt(action_id, status, observed, reason, before, seen, seen_before, px, py)
+    return ActionReceipt(action_id, status, observed, reason, before, seen, seen_before, px, py,
+                         hostile, values)
 
 
 def parse_receipts(text: str) -> list[ActionReceipt]:
@@ -423,6 +706,21 @@ def confirmed(req: ActionRequest, receipt: ActionReceipt) -> bool:
             and receipt.seen == receipt.seen_before + req.count
     if req.op in (COUNT, WHERE):              # the count (or the point) is the host's word
         return receipt.status == DONE
+    if req.op in (RUN, ATTACK):               # ADR-0152: how many got the order (0: none)
+        return receipt.status == DONE
+    if req.op == NOTICE:                      # ADR-0152 (lab): the line was shown
+        return receipt.status == DONE and receipt.observed == 1
+    if req.op == SET_VAR:                     # ADR-0153: the value read back is the one asked
+        return receipt.status == DONE and receipt.observed == req.value
+    if req.op == VARS:                        # ADR-0153: one value per name asked
+        return receipt.status == DONE and receipt.values is not None \
+            and len(receipt.values) == len(req.text.split(','))
+    if req.op == WRITE:                       # every variable read back is the one asked
+        wanted = [v for _n, v in write_vars(req)]
+        return receipt.status == DONE and receipt.values is not None \
+            and list(receipt.values) == wanted
+    if req.op == JOURNAL:                     # ADR-0153: the entry was added
+        return receipt.status == DONE and receipt.observed == 1
     if req.op == REWARD:                      # ADR-0148: the gold rose by exactly that (observed 1)
         return receipt.status == DONE and receipt.observed == 1
     if req.op == CALL:                        # ADR-0144: the giver was there and saw the line
@@ -430,9 +728,11 @@ def confirmed(req: ActionRequest, receipt: ActionReceipt) -> bool:
     if req.op == ESCAPE:                      # ADR-0144: they walked out; none of ours is left
         return receipt.status == DONE and receipt.observed == 0 \
             and receipt.before is not None and receipt.before >= 1
-    if req.op == SET_HOSTILE:                 # every living one of ours with the name is hostile
+    if req.op == SET_HOSTILE:                 # ours with the name are hostile (teste 2026-11-30:
+        # 4 of 5 turned after Entangle, the module repeating the order; the group fights, and the
+        # one left is turned by the game when attacked: at least one, never none)
         return receipt.status == DONE and receipt.before is not None and receipt.before >= 1 \
-            and receipt.observed == receipt.before
+            and 1 <= receipt.observed <= receipt.before
     return receipt.observed == 0 and (receipt.status == DONE or (
         receipt.status == REFUSED and receipt.reason == 'NOT_FOUND'))
 
@@ -486,6 +786,22 @@ def record_result(store: CampaignStore, branch_id: str, req: ActionRequest,
         payload['count'] = req.count
     if receipt.seen is not None:                 # ADR-0143: the area's total, for the record
         payload['seen'], payload['seen_before'] = receipt.seen, receipt.seen_before
+    if req.op == WHERE and receipt.x is not None and receipt.y is not None:
+        payload['x'], payload['y'] = receipt.x, receipt.y        # ADR-0152: where it stood
+    if req.op == RUN:
+        payload['to_x'], payload['to_y'] = req.to_x, req.to_y
+    if req.op == ATTACK:
+        payload['target'] = req.target
+    if receipt.hostile is not None:
+        payload['hostile'] = receipt.hostile      # ADR-0152 (lab): provoked from the boat
+    if req.op == VARS and receipt.values is not None:   # ADR-0153: the save's quest variables
+        payload['vars'] = dict(zip(req.text.split(','), receipt.values))
+    if req.op == WRITE:                       # what it wrote, our names and lines only
+        payload['text'] = req.text
+    if req.op in (SET_VAR, JOURNAL):
+        payload['value'] = req.value
+        if req.op == JOURNAL:
+            payload['strref'] = req.strref
     _with_cause(payload, cause)
     with store.transaction():
         store.append_event(branch_id=branch_id, host_epoch=host_epoch, event_type=event_type,
@@ -505,7 +821,8 @@ def creature_counts(store: CampaignStore, branch_id: str) -> dict[str, tuple[str
         p = event.payload
         if p.get('op') in REMOVALS:
             out[p['name']] = (p['area'], 0)
-        elif p.get('op') in (SPAWN, COUNT) and isinstance(p.get('observed'), int):
+        elif p.get('op') in (SPAWN, COUNT, RUN, WHERE) and isinstance(p.get('observed'), int) \
+                and p.get('name') not in READ_NAMES:      # ADR-0152: RUN and WHERE also count
             out[p['name']] = (p['area'], p['observed'])
     return out
 

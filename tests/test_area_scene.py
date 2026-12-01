@@ -218,6 +218,20 @@ class OpenSeaTests(unittest.TestCase):
         self.assertEqual(size, 618)                   # (2560/32 + 1) x (1920/32 + 1) = 4941 bits
         self.assertEqual(set(are[off:off + size]), {0xFF})
 
+    def test_the_sea_is_impassable_water(self):
+        """ADR-0152 (lab, 2026-11-29): the party and the pirates fought on the open sea, which
+        was code 6 (water you walk through); the game's own docks use 12, impassable."""
+        from infinity_ai.areas.maps import TERRAIN, read_bmp
+        self.assertEqual(TERRAIN['water'], 12)
+        self.assertIn(12, IMPASSABLE)
+        self.assertNotIn(6, IMPASSABLE)
+        path = AREAS / 'ia0002-conves-superior.json'
+        r = parse_recipe(json.loads(path.read_text(encoding='utf-8')), path.parent)
+        sr = build_area_files(r, bytes(r.width_px * r.height_px * 3))['IA0002SR.BMP']
+        mw, _mh, _bpp, codes = read_bmp(sr)
+        self.assertEqual(codes[0], 12)                       # a corner of the open sea
+        self.assertEqual(codes[(1142 // CELL_H) * mw + 1463 // CELL_W] in IMPASSABLE, False)  # the boat
+
     def test_nothing_on_the_open_deck_blocks_the_sight(self):
         sc = parse_scene(json.loads((AREAS / 'scenes' / 'ia0002-conves-superior.json')
                                     .read_text(encoding='utf-8')))

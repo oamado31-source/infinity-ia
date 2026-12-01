@@ -189,6 +189,9 @@ _RETRY_HINTS = (
     ('THIRD_PARTY:STRANGER', 'você falou de alguém que não está no que você sabe como se o '
                              'conhecesse; diga que não conhece essa pessoa, sem inventar nada sobre '
                              'ela'),
+    ('INSTRUCTION_ECHO', 'você repetiu as instruções dos seus fatos; fale direto com o grupo, '
+                         'chamando-os de "vocês", com as suas próprias palavras, e faça o que a '
+                         'instrução pede em vez de repeti-la'),
     ('PAST_CONTACT', 'você disse que já falou ou tratou com {names}, e isso não está no que você '
                      'sabe; não diga o que já fez com alguém se não estiver nas seções'),
     ('UNKNOWN_NAMES', 'você citou nomes que não estão no que você sabe ({names}); não os use, ou '
@@ -283,6 +286,32 @@ def echoes(speech: str, player_text: str | None) -> bool:
     return bool(a and b) and (a == b or difflib.SequenceMatcher(None, a, b).ratio() >= 0.9)
 
 
+# CR-2026-038 (quest dos reféns, 2026-11-27): with a long quest fact, a local model repeated it word
+# for word, instructions included ("Você quer que o grupo traga…", "Pergunte se o grupo aceita.",
+# "Diga que leva o grupo…"). A reply that carries an instruction of its quest fact is asked again.
+_INSTRUCTION_VERBS = ('Diga', 'Pergunte', 'Conte', 'Agradeça', 'Avise', 'Mostre', 'Entregue', 'Peça',
+                      'Grite', 'Termine', 'Ria', 'Responda', 'Explique')
+_GROUP = re.compile(r"\b(?:o|ao|do|no|pelo|para o|pro|com o) grupo\b", re.I)
+_VERB_AT_START = re.compile(r"(?:^|[.!?…:;]\s+|\s—\s)(" + '|'.join(_INSTRUCTION_VERBS) + r")\b")
+
+
+def instruction_echo(speech: str, context: DialogueContext) -> tuple[str, ...]:
+    """The instructions of this turn's quest facts the reply repeats: "o grupo" (the person talks
+    to the group as "vocês") and a sentence opened by an instruction verb the fact uses."""
+    quest = ' '.join(f.text for f in context.facts if f.event_id.startswith(('quest:', 'quest-told:')))
+    if not quest:
+        return ()
+    found: list[str] = []
+    if _GROUP.search(quest) and _GROUP.search(speech):
+        found.append('GROUP')
+    used = set(_VERB_AT_START.findall(quest)) | {v for v in _INSTRUCTION_VERBS
+                                                 if re.search(rf"\b{v}\b", quest)}
+    for verb in _VERB_AT_START.findall(speech):
+        if verb in used and verb not in found:
+            found.append(verb)
+    return tuple(found)
+
+
 def validate_reply(raw: str, context: DialogueContext, player_text: str | None = None) -> Verdict:
     reasons: list[str] = []
     try:
@@ -331,6 +360,9 @@ def validate_reply(raw: str, context: DialogueContext, player_text: str | None =
     other = third_party_claim(speech, context, asked)   # ADR-0121: facts about someone else
     if other:
         reasons.append(f'THIRD_PARTY:{other}')
+    echoed = instruction_echo(speech, context)         # CR-2026-038
+    if echoed:
+        reasons.append('INSTRUCTION_ECHO:' + ','.join(echoed))
     contacted = past_contact_claim(speech, context)    # CR-2026-037
     if contacted:
         reasons.append('PAST_CONTACT:' + ','.join(contacted))

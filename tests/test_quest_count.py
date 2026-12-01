@@ -202,7 +202,7 @@ class CountTests(unittest.TestCase):
         self.assertNotIn('guardas-cairam', state_of(self.store, ROOT_BRANCH, self.qid).steps_done)
 
     def test_counts_are_rules_of_their_own(self):
-        self.assertEqual(set(COUNT_RULES), {VERIFY, DEFEAT_WATCH})
+        self.assertEqual(set(COUNT_RULES), {VERIFY, DEFEAT_WATCH, 'HOSTAGE_WATCH'})   # ADR-0152
 
 
 if __name__ == '__main__':

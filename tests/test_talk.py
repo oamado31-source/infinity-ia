@@ -254,6 +254,9 @@ class ReplyTests(unittest.TestCase):
             ('override/M_INFAIT.lua', 'a'), ('override/INFAIPTT.lua', 'c'))))
         self.assertEqual(modpack_hash(base), modpack_hash(manifest(        # ADR-0134
             ('override/M_INFAIT.lua', 'a'), ('override/INFAIQST.lua', 'd'))))
+        for plan in ('INFAIARR', 'INFAIDOR', 'INFAIFGT'):     # the service's plans, while playing
+            self.assertEqual(modpack_hash(base), modpack_hash(manifest(
+                ('override/M_INFAIT.lua', 'a'), (f'override/{plan}.lua', 'e'))), plan)
         self.assertNotEqual(modpack_hash(base), modpack_hash(manifest(
             ('override/M_INFAIT.lua', 'a'), ('override/OTHER.lua', 'b'))))
 

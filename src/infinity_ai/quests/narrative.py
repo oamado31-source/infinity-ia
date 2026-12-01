@@ -33,13 +33,15 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ..state.store import CampaignStore
+from .dialogue import Dialogue, DialogueError, parse_dialogue
 from .milestones import record_overlay_milestone
 
 QUEST_SCHEMA = 'infinity-ai.narrative-quest.v1'
 POLICY = 'spec-011-narrative-quest-v1'
 OFFERED, ACCEPTED = 'NarrativeQuestOffered', 'NarrativeQuestAccepted'
 STEP_DONE, RESOLVED = 'NarrativeQuestStepDone', 'NarrativeQuestResolved'
-QUEST_EVENTS = (OFFERED, ACCEPTED, STEP_DONE, RESOLVED)
+FAILED = 'NarrativeQuestFailed'                       # ADR-0152: the quest failed on this branch
+QUEST_EVENTS = (OFFERED, ACCEPTED, STEP_DONE, RESOLVED, FAILED)
 DEFAULT_QUEST_DIR = Path(__file__).resolve().parents[3] / 'knowledge' / 'quests'
 MAX_FACT, MAX_JOURNAL = 400, 200
 
@@ -54,8 +56,12 @@ START_ACCEPTED, END_RESOLVED = 'ACCEPTED', 'RESOLVED'
 START_BEGIN = 'START'                 # ADR-0148: from the campaign's start
 MAX_GOLD, MAX_XP = 10000, 50000       # ADR-0148: the turn-in's reward, at most
 TALK, ARRIVE, DEFEATED = 'TALK', 'ARRIVE', 'DEFEATED'
+REACH = 'REACH'                       # ADR-0152: a visible party member near (or away from) a point
+MAX_REACH = 200                       # how near the point counts, at most (px)
 WHEN_ANY, WHEN_NIGHT = 'ANY', 'NIGHT'
 LEAVE_DESPAWN, LEAVE_ESCAPE = 'DESPAWN', 'ESCAPE'     # ADR-0144: how a presence goes
+LEAVE_DOOR = 'DOOR'                   # teste 2026-12-01: back to where it appeared, then gone
+MIN_RADIUS, MAX_RADIUS = 30, 120                      # ADR-0152: how near the lookout's point counts
 JOURNAL_SHOWN = 'NarrativeQuestJournalShown'
 
 
@@ -71,6 +77,11 @@ class Step:
     night: bool = False                # ARRIVE: only at night (ADR-0139 D1)
     after: tuple[str, ...] = ()        # steps that must be done first
     presence_id: str | None = None     # DEFEATED (ADR-0140): the presence whose count falls to 0
+    x: int = -1                        # REACH (ADR-0152): the point the leader reaches
+    y: int = -1
+    radius: int = 0
+    away: bool = False                 # REACH: done when one is farther than `radius` (off the boat)
+    seen: bool = False                 # REACH `seen`: a visible member anywhere in the area
 
 
 @dataclass(frozen=True)
@@ -92,6 +103,13 @@ class Presence:
     leave: str = LEAVE_DESPAWN        # ADR-0144: how it goes when its window closes (or ESCAPE)
     walk_x: int = -1                  # ADR-0148: once created at (x, y), it walks here and stays
     walk_y: int = -1
+    lookout_watch: str | None = None  # ADR-0152: the presence whose first casualty makes it run
+    lookout_x: int = -1               # where it runs (the hatch, the cell)
+    lookout_y: int = -1
+    lookout_radius: int = 60          # how near that point counts as there
+    assault: tuple[str, ...] = ()     # ADR-0152: once hostile, they attack these presences
+    spots: tuple[tuple[int, int], ...] = ()   # ADR-0152 (lab): a point per copy, spread out
+    lookout_shout: int = -1           # ADR-0152 (lab): a dialog.tlk line it shouts as it runs
 
 
 @dataclass(frozen=True)
@@ -140,6 +158,10 @@ class NarrativeQuest:
     passages: tuple[Passage, ...] = ()
     reward_gold: int = 0               # ADR-0148: paid once, on resolution
     reward_xp: int = 0
+    fail_fact: str | None = None       # ADR-0152: what the giver says once the quest failed
+    fail_journal: str | None = None
+    fail_hostages: tuple[str, ...] = ()   # presences whose death before the end fails the quest
+    dialogue: Dialogue | None = None   # ADR-0153: its conversations in the game's own dialogue
 
 
 def _norm(text: str) -> str:
@@ -188,6 +210,13 @@ def _presence(raw: object, step_ids: set[str]) -> tuple[Presence, ...] | None:
         hostile_from = item.get('hostile_from')
         leave = item.get('leave', LEAVE_DESPAWN)
         walk = _walk(item.get('walk_to'))
+        look = _lookout(item.get('lookout'))
+        raw_look = item.get('lookout')
+        shout = raw_look.get('shout', -1) if isinstance(raw_look, dict) else -1
+        assault = _assault(item.get('assault'))
+        spots = _spots(item.get('spots'), copies)
+        if spots and x < 0:                   # the first spot is the presence's point
+            x, y = spots[0]
         numbers = (x, y, facing, copies)
         if not (isinstance(pid, str) and _ID.fullmatch(pid) and isinstance(cre, str)
                 and _CRE.fullmatch(cre) and isinstance(name, str) and _OWN_NAME.fullmatch(name)
@@ -198,14 +227,86 @@ def _presence(raw: object, step_ids: set[str]) -> tuple[Presence, ...] | None:
                 and 0 <= facing <= 15 and when in (WHEN_ANY, WHEN_NIGHT) and 1 <= copies <= 8
                 and (hostile_from is None or (hostile_from in points[0]
                                               and hostile_from != START_BEGIN))
-                and leave in (LEAVE_DESPAWN, LEAVE_ESCAPE)
-                and walk is not None and (walk == (-1, -1) or x >= 0)):
+                and leave in (LEAVE_DESPAWN, LEAVE_ESCAPE, LEAVE_DOOR)
+                and walk is not None and (walk == (-1, -1) or x >= 0)
+                and look is not None and (look[0] is None or hostile_from is None)
+                and assault is not None and (not assault or hostile_from is not None)
+                and spots is not None):
             return None
         if pid in {o.presence_id for o in out} or name in {o.name for o in out}:
             return None
         out.append(Presence(pid, cre, name, area, start, end, x, y, facing, when, copies,
-                            hostile_from, leave, walk[0], walk[1]))
+                            hostile_from, leave, walk[0], walk[1], *look, assault, spots,
+                            shout if isinstance(shout, int) and not isinstance(shout, bool) else -1))
+    by_id = {o.presence_id: o for o in out}
+    for o in out:                          # ADR-0152: it watches another presence of its area
+        if o.lookout_watch is not None and (
+                o.lookout_watch == o.presence_id or o.lookout_watch not in by_id
+                or by_id[o.lookout_watch].area != o.area
+                or by_id[o.lookout_watch].lookout_watch is not None):
+            return None
+        if any(t == o.presence_id or t not in by_id or by_id[t].area != o.area
+               for t in o.assault):
+            return None
     return tuple(out)
+
+
+def _spots(raw: object, copies: object) -> tuple[tuple[int, int], ...] | None:
+    """ADR-0152 (lab): `spots` [{x, y}], one per copy; () when absent, None when invalid."""
+    if raw is None:
+        return ()
+    if not isinstance(raw, list) or not isinstance(copies, int) or len(raw) != copies:
+        return None
+    out = [_walk(p) for p in raw]
+    if any(p is None or p == (-1, -1) for p in out):
+        return None
+    return tuple(out)
+
+
+def _assault(raw: object) -> tuple[str, ...] | None:
+    """ADR-0152 (the maintainer's adjustment): `assault` {targets: [presence ids]}, 1 to 4."""
+    if raw is None:
+        return ()
+    if not isinstance(raw, dict) or set(raw) != {'targets'} or not isinstance(raw['targets'], list):
+        return None
+    targets = raw['targets']
+    if not 1 <= len(targets) <= 4 or len(set(targets)) != len(targets) \
+            or not all(isinstance(t, str) and _ID.fullmatch(t) for t in targets):
+        return None
+    return tuple(targets)
+
+
+def _lookout(raw: object) -> tuple[str | None, int, int, int] | None:
+    """ADR-0152: `lookout` {watch, to: {x, y}, radius, shout}, strictly; (None, -1, -1, 60) when
+    absent, None when invalid. `shout`: a line of the game's dialog.tlk, shown over its head."""
+    if raw is None:
+        return (None, -1, -1, 60)
+    if not isinstance(raw, dict) or not set(raw) <= {'watch', 'to', 'radius', 'shout'} \
+            or not {'watch', 'to'} <= set(raw):
+        return None
+    watch, to, radius = raw['watch'], _walk(raw['to']), raw.get('radius', 60)
+    shout = raw.get('shout', -1)
+    if not isinstance(watch, str) or not _ID.fullmatch(watch) or to is None or to == (-1, -1) \
+            or isinstance(radius, bool) or not isinstance(radius, int) \
+            or not MIN_RADIUS <= radius <= MAX_RADIUS \
+            or isinstance(shout, bool) or not isinstance(shout, int) or not -1 <= shout <= 999999:
+        return None
+    return (watch, to[0], to[1], radius)
+
+
+def _fail(raw: object, presence_ids: set[str]) -> tuple[str | None, str | None, tuple[str, ...]] | None:
+    """ADR-0152: `fail` {fact, journal, hostages}, strictly; (None, None, ()) when absent."""
+    if raw is None:
+        return (None, None, ())
+    if not isinstance(raw, dict) or not set(raw) <= {'fact', 'journal', 'hostages'}:
+        return None
+    fact, journal = _text(raw.get('fact'), MAX_FACT), _text(raw.get('journal'), MAX_JOURNAL)
+    hostages = raw.get('hostages', [])
+    if fact is None or journal is None or not isinstance(hostages, list) \
+            or not all(isinstance(h, str) and h in presence_ids for h in hostages) \
+            or len(hostages) != len(set(hostages)):
+        return None
+    return (fact, journal, tuple(hostages))
 
 
 def _walk(raw: object) -> tuple[int, int] | None:
@@ -312,6 +413,25 @@ def _step(s: object, earlier: set[str]) -> Step | None:
                 or any(k in s for k in ('npc_id', 'cues', 'fact', 'arrive')):
             return None
         return Step(sid, None, (), None, journal, DEFEATED, None, False, after, fell['presence'])
+    if 'reach' in s:                           # ADR-0152: the leader at a point (on the deck)
+        where = s['reach']
+        seen = isinstance(where, dict) and set(where) == {'area', 'seen'} and where['seen'] is True
+        if seen:
+            # a visible member anywhere in the area (the farthest from the map's corner, which
+            # nobody stands on); hidden or invisible, nobody is seen (teste 2026-11-30)
+            where = {'area': where['area'], 'x': 0, 'y': 0, 'radius': MIN_RADIUS, 'away': True}
+        if not isinstance(where, dict) or not {'area', 'x', 'y', 'radius'} <= set(where) \
+                or not set(where) <= {'area', 'x', 'y', 'radius', 'away'} \
+                or not isinstance(where.get('away', False), bool) \
+                or not isinstance(where['area'], str) or not _AREA.fullmatch(where['area']) \
+                or not all(isinstance(where[k], int) and not isinstance(where[k], bool)
+                           for k in ('x', 'y', 'radius')) \
+                or not (0 <= where['x'] <= 32767 and 0 <= where['y'] <= 32767) \
+                or not MIN_RADIUS <= where['radius'] <= MAX_REACH \
+                or any(k in s for k in ('npc_id', 'cues', 'fact', 'arrive', 'defeated')):
+            return None
+        return Step(sid, None, (), None, journal, REACH, where['area'], False, after, None,
+                    where['x'], where['y'], where['radius'], where.get('away', False), seen)
     if 'arrive' in s:
         where = s['arrive']
         if not isinstance(where, dict) or set(where) - {'area', 'night'} \
@@ -370,6 +490,15 @@ def parse_quest(doc: object) -> NarrativeQuest | None:
     reward = _reward(turn_in.get('reward'))
     if presence is None or call is False or passages is None or reward is None:
         return None
+    fail = _fail(doc.get('fail'), {p.presence_id for p in presence})
+    if fail is None or (fail[0] is None and any(p.lookout_watch for p in presence)):
+        return None
+    try:
+        dialogue = parse_dialogue(doc.get('dialogue'), [s.step_id for s in steps])
+    except DialogueError:
+        return None
+    if dialogue is not None and giver_id not in dialogue.trees:
+        return None                            # the giver offers in the game's own dialogue
     fallen = [s.presence_id for s in steps if s.kind == DEFEATED]
     if any(f not in {p.presence_id for p in presence} for f in fallen) \
             or len(fallen) != len(set(fallen)):
@@ -377,7 +506,7 @@ def parse_quest(doc: object) -> NarrativeQuest | None:
     return NarrativeQuest(qid, title, area, giver_id, offer_cues, offer_fact, accept_cues,
                           waiting, accept_journal, tuple(steps), turn_cues, turn_fact,
                           turn_journal, doc['milestone'], presence, call or None, passages,
-                          reward[0], reward[1])
+                          reward[0], reward[1], fail[0], fail[1], fail[2], dialogue)
 
 
 def load_quests(base: Path = DEFAULT_QUEST_DIR) -> dict[str, NarrativeQuest]:
@@ -398,8 +527,11 @@ class QuestState:
     accepted: bool = False
     steps_done: frozenset[str] = frozenset()
     resolved: bool = False
+    failed: bool = False              # ADR-0152
 
     def label(self) -> str:
+        if self.failed:
+            return 'FALHOU'
         if self.resolved:
             return 'RESOLVIDA'
         if self.accepted:
@@ -414,7 +546,7 @@ def state_of(store: CampaignStore, branch_id: str, quest_id: str) -> QuestState:
                             if e.payload.get('quest_id') == quest_id]
     return QuestState(bool(seen[OFFERED]), bool(seen[ACCEPTED]),
                       frozenset(e.payload.get('step_id') for e in seen[STEP_DONE]),
-                      bool(seen[RESOLVED]))
+                      bool(seen[RESOLVED]), bool(seen[FAILED]))
 
 
 @dataclass(frozen=True)
@@ -491,6 +623,25 @@ def advance(store: CampaignStore, branch_id: str, quests: dict[str, NarrativeQue
             continue
         st = state_of(store, branch_id, quest.quest_id)
         if closed:
+            states.append(f'{quest.quest_id}={st.label()}')
+            continue
+        if quest.dialogue is not None:    # ADR-0153: the game's own dialogue moves the quest;
+            # in the box the person only knows where it stands (never a word that moves it)
+            if speaker == quest.giver:
+                fact = quest.fail_fact if st.failed else quest.turn_in_fact if st.resolved \
+                    else quest.waiting_fact if st.accepted else quest.offer_fact
+                if fact:
+                    facts.append(fact)
+            else:
+                told = [s for s in mine if s.step_id in st.steps_done]
+                if told:
+                    facts.append(told[-1].fact)
+            states.append(f'{quest.quest_id}={st.label()}')
+            continue
+        if st.failed:                     # ADR-0152: nothing moves; the giver tells the news,
+            if speaker == quest.giver and quest.fail_fact:      # marked (agora) so it is said
+                facts.append(quest.fail_fact)
+                fresh.append(quest.fail_fact)
             states.append(f'{quest.quest_id}={st.label()}')
             continue
 
@@ -572,6 +723,26 @@ def arrive(store: CampaignStore, branch_id: str, quests: dict[str, NarrativeQues
     return tuple(done)
 
 
+def fail_quest(store: CampaignStore, branch_id: str, quest: NarrativeQuest, *, reason: str,
+               game_time: int | None, host_epoch: int = 0, evidence: str = 'LAB_OBSERVED') -> bool:
+    """ADR-0152: the quest fails on this branch, by code (the lookout reached its point, or a
+    hostage died). Records the failure and the milestone `quest:<id>:FAILED` once; False when it
+    had already failed or ended."""
+    st = state_of(store, branch_id, quest.quest_id)
+    if st.failed or st.resolved or not st.accepted:
+        return False
+    with store.transaction():
+        store.append_event(branch_id=branch_id, host_epoch=host_epoch, event_type=FAILED,
+                           category='CAMPAIGN_OBSERVATION', game_time=game_time,
+                           payload={'quest_id': quest.quest_id, 'reason': reason, 'policy': POLICY},
+                           evidence=evidence,
+                           idempotency_key=f'nquest|{branch_id}|{quest.quest_id}|{FAILED}')
+    record_overlay_milestone(store, branch_id, f'quest:{quest.quest_id}:FAILED',
+                             quest_id=quest.quest_id, game_time=game_time, host_epoch=host_epoch,
+                             evidence=evidence)
+    return True
+
+
 def mark_step(store: CampaignStore, branch_id: str, quest: NarrativeQuest, step_id: str, *,
               game_time: int | None, host_epoch: int = 0, evidence: str = 'LAB_OBSERVED') -> None:
     """A step done by code without a conversation (ADR-0140: the defeat seen by the count)."""
@@ -586,13 +757,28 @@ def pending_journal(store: CampaignStore, branch_id: str,
     shown = {(e.payload.get('quest_id'), e.payload.get('step_id'))
              for e in store.visible_events(branch_id, JOURNAL_SHOWN)}
     out: list[tuple[str, str, str]] = []
+    states: dict[str, QuestState] = {}
+
+    def accepted(quest_id: str) -> bool:      # (lab) never a line of a quest not taken here
+        if quest_id not in states:
+            states[quest_id] = state_of(store, branch_id, quest_id)
+        return states[quest_id].accepted
     for e in store.visible_events(branch_id, STEP_DONE):
+        if not accepted(e.payload.get('quest_id')):
+            continue
         quest = quests.get(e.payload.get('quest_id'))
+        if quest is not None and quest.dialogue is not None:
+            continue                          # ADR-0153: the game's own journal has it
         step = next((s for s in quest.steps if s.step_id == e.payload.get('step_id')), None) \
             if quest else None
-        if step is not None and step.kind in (ARRIVE, DEFEATED) \
+        if step is not None and step.kind in (ARRIVE, DEFEATED, REACH) \
                 and (quest.quest_id, step.step_id) not in shown:
             out.append((quest.quest_id, step.step_id, step.journal))
+    for e in store.visible_events(branch_id, FAILED):        # ADR-0152: the failure's line
+        quest = quests.get(e.payload.get('quest_id'))
+        if quest is not None and quest.fail_journal and quest.dialogue is None \
+                and (quest.quest_id, FAILED) not in shown:
+            out.append((quest.quest_id, FAILED, quest.fail_journal))
     return tuple(out)
 
 

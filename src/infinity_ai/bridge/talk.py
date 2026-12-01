@@ -228,12 +228,16 @@ PLACEHOLDER_REPLY = 'INFAI_TALK_Reply = {req_id = "", speech = ""}\n'
 """Kept in override/ at all times: the engine only finds override files present at launch."""
 
 
-def render_reply(req_id: str, speech: str) -> str:
-    """Contents of `override/INFAIRSP.lua` for one reply."""
+def render_reply(req_id: str, speech: str, name: str | None = None) -> str:
+    """Contents of `override/INFAIRSP.lua` for one reply. ADR-0152 (lab): `name`, the curated
+    name of a person of ours, shown by the box instead of the game's generic one."""
     if not _REQ_ID.fullmatch(req_id):
         raise ValueError('bad req_id')
     speech = ' '.join(speech.split())[:MAX_SPEECH]
-    return f'INFAI_TALK_Reply = {{req_id = {lua_string(req_id)}, speech = {lua_string(speech)}}}\n'
+    shown = ' '.join((name or '').split())[:40]
+    extra = f', name = {lua_string(shown)}' if shown else ''
+    return (f'INFAI_TALK_Reply = {{req_id = {lua_string(req_id)}, speech = {lua_string(speech)}'
+            f'{extra}}}\n')
 
 
 # ADR-0134: the allowlist of game variables the box may read, from the local quest catalog. The

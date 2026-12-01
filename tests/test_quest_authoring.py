@@ -48,6 +48,17 @@ BAD = {
     'PASSAGE': lambda d: d['passages'][0].update(to='AR0400'),
     'CALL': lambda d: d['call'].update(every=10),
     'STEP_KIND': lambda d: d['steps'][0].update(arrive={'area': 'AR0800'}),
+    # ADR-0152: the point, the lookout and the failure
+    'REACH': lambda d: d['steps'].append({'step_id': 'ponto', 'journal': 'x',
+                                           'reach': {'area': 'AR0800', 'x': 1, 'y': 1,
+                                                     'radius': 999}}),
+    'LOOKOUT': lambda d: (d['presence'][1].update(lookout={'watch': 'ninguem',
+                                                           'to': {'x': 1, 'y': 1}}),
+                          d.update(fail={'fact': 'x', 'journal': 'x', 'hostages': []})),
+    'SPOTS': lambda d: d['presence'][4].update(spots=[{'x': 1, 'y': 1}]),
+    'ASSAULT': lambda d: d['presence'][3].update(assault={'targets': ['ninguem']}),
+    'FAIL': lambda d: d['presence'][1].update(lookout={'watch': 'carcereiros',
+                                                       'to': {'x': 1, 'y': 1}}),
 }
 
 
@@ -102,6 +113,24 @@ class ContextTests(unittest.TestCase):
         self.assertIn('OUR_AREA', codes(report, 'warnings'))
         bad_area = broken(lambda d: d['presence'][0].update(area='AR9999'))
         self.assertIn('AREA', codes(check_quest(bad_area, ctx)))
+
+    def test_the_checker_reads_the_newest_fingerprint_folder(self):
+        import importlib.util
+        import os
+        spec = importlib.util.spec_from_file_location(
+            'check_quest_tool', ROOT / 'tools' / 'quest-author' / 'check_quest.py')
+        tool = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(tool)
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            for i, name in enumerate(('install-d4', 'install-3f')):   # 3f is newer, sorts first
+                f = home / 'templates' / name / 'templates.json'
+                f.parent.mkdir(parents=True)
+                f.write_text('{}')
+                os.utime(f, (1000 + i, 1000 + i))
+            self.assertEqual(tool._single('templates/install-*/templates.json', home).parent.name,
+                             'install-3f')
+            self.assertIsNone(tool._single('nothing/*.json', home))
 
     def test_unknown_names_are_a_warning(self):
         ctx = AuthoringContext(names=frozenset({'Tamoko'}))

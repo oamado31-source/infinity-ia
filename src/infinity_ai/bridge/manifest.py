@@ -73,7 +73,8 @@ def build_fingerprint(manifest: dict[str, Any]) -> str:
 TRANSIENT_OVERRIDE = frozenset({'override/infairsp.lua', 'override/infaiptt.lua',
                                 'override/infaiqst.lua', 'override/infaiact.lua',
                                 'override/infaiarr.lua',    # ADR-0145: the arrival plan
-                                'override/infaidor.lua'})   # ADR-0146: the passage plan
+                                'override/infaidor.lua',    # ADR-0146: the passage plan
+                                'override/infaifgt.lua'})   # teste 2026-11-30: who fights
 
 
 def modpack_hash(manifest: dict[str, Any]) -> str:

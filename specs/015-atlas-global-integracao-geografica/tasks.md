@@ -1,6 +1,6 @@
 # Tarefas — SPEC-015 Atlas Global de Faerûn
 
-**Status:** P2.3a merged no PR #88; P2.3b primeiro passe executado e CI do código aprovada; diagnóstico e revisão integral pendentes.
+**Status:** P2.3a merged no PR #88; P2.3b concluída (coleta v2 com 429/429 áreas, gate fechado em 2026-12-01); próxima fase: P3, POC visual.
 
 ## Governança e auditoria
 
@@ -47,10 +47,12 @@
 - [x] P2.3a: revisão e merge do PR #88 após CI final aprovada; inspeção detalhada das conexões permanece pendente.
 - [x] P2.3b: implementar leitura WED/TIS selecionada, referências PVRZ/BMP/MOS/BCS catalogadas, grafo estático e vínculos candidatos das subáreas curadas, sem promoção.
 - [x] P2.3b: CI e primeira coleta real (375 WED, 390 TIS, 2.365 nomes PVRZ catalogados, 427/429 referências visuais observadas, 649 pares direcionados, nove vínculos candidatos, 93 sugestões, zero homologações).
-- [ ] P2.3b: diagnosticar as duas exceções visuais e as duas entradas UNKNOWN; revisar sugestões, causas e eventuais correções antes de fechar o gate.
-- [ ] P2.3b: validar páginas PVRZ, mapas auxiliares, dependências ambientais e curar novas associações com evidência SPEC-010/012 antes de fechar o gate.
+- [x] P2.3b: diagnosticar as duas exceções visuais e as duas entradas UNKNOWN; revisar sugestões, causas e eventuais correções antes de fechar o gate (falso positivo do WED AR0510 corrigido; coleta v2 com 429/429; AR0603 e AR2900 classificadas como indisponíveis).
+- [x] P2.3b: gate fechado pelo mantenedor em 2026-12-01; a validação de páginas PVRZ, mapas auxiliares, dependências ambientais e novas associações SPEC-010/012 passa para a P4, por área promovida.
 
 ## Mapa e navegação
+
+- [ ] P4: para cada área promovida, coletar de novo na build em uso e validar páginas PVRZ, mapas auxiliares e dependências ambientais.
 
 - [ ] Executar POC WMP/UI nativa para mapa-base, imagem, marcadores, ícones e posições.
 - [ ] Implementar POC de estados cinza/parcial/ativo.

@@ -1,6 +1,6 @@
 # Plano — SPEC-015 Atlas Global de Faerûn
 
-**Status:** escopo P0 aprovado pelo mantenedor em 2026-11-28; P1 concluída; P2.1 validada em worktree limpa e merged; P2.2 concluída e merged no PR #87; P2.3a concluída e merged no PR #88; P2.3b: primeiro passe real e CI do código aprovados; exceções e dependências integrais pendentes.  
+**Status:** escopo P0 aprovado pelo mantenedor em 2026-11-28; P1 concluída; P2.1 validada em worktree limpa e merged; P2.2 concluída e merged no PR #87; P2.3a concluída e merged no PR #88; P2.3b concluída: coleta v2 com 429/429 áreas e gate fechado em 2026-12-01, com páginas PVRZ e mapas auxiliares adiados para a P4. Próxima fase: P3.  
 **Baseline main:** `40e1495a560c1ea2cb42b1e7cfc1528e19ea63b6` (merge do PR #84).  
 **Branch P1:** `feat/spec-015-wmp-readonly-p1`, criada a partir do merge aprovado do PR #84.  
 **Primeiro alvo:** BG2:EE em laboratório isolado; single-player. Nenhuma build cumulativa é presumida.
@@ -49,6 +49,8 @@ Evidência de terminal do mantenedor (2026-11-28, worktree Atlas no head d967872
 **P2.3b — CR-2026-041:** primeiro passe de dependências WED/TIS, referências PVRZ e candidatos BMP/MOS/BCS no catálogo, pares estáticos e sugestões de adjacência, vínculos candidatos das subáreas curadas. Sem promoção. CI/coleta real do primeiro passe aprovadas; inspeção completa de páginas, mapas auxiliares e curadoria de novas associações continuam abertas. Ver docs/gamedata/area-dependencies-p2-3b.md.
 
 Evidência de terminal do mantenedor (2026-11-29, worktree Atlas no head 6023ac6): 429 áreas, 375/375 WED e 390/390 TIS interpretados nos campos selecionados; 2.365/2.365 nomes candidatos PVRZ listados no catálogo, 427 áreas REFERENCES_OBSERVED (duas restantes exigem inspeção), 649 pares direcionados distintos de transições estáticas, 761 entradas MATCH e duas UNKNOWN (763 registros), nove vínculos candidatos e 93 sugestões de adjacência, zero homologações. Revisão `sha256:05dc8fea2cf8734db7499f086c2480f72814785d5b0c14b9212128303e1aadb3`. Relatório local preservado fora do Git; CI do head de código aprovada (run 46224333351). Evidência agregada, sem inspeção independente dos registros: faltam identificar as duas exceções visuais e as duas entradas UNKNOWN, verificar se há sobreposição e investigar causas. PVRZ apenas catalogadas, não lidas/descomprimidas; adjacência não comprova contenção; não inferir que todas as 93 sugestões sejam novas em relação ao cânone. Nenhuma promoção. O primeiro passe pode ser revisado separadamente, mas G2/P2.3b integral permanece aberto até revisão das dependências, exceções e associações.
+
+**Fechamento P2.3b (2026-12-01):** a coleta após a correção do WED (schema v2, revisão `sha256:320288ef9cd7b96dbac1ea0279024a570f401b331ab3e89b687fa3834f8de815`) tem 429/429 áreas com referências observadas e nenhuma com alerta; as demais contagens não mudaram. As duas entradas UNKNOWN ficam indisponíveis no Atlas. O mantenedor fechou o gate e passou a validação de páginas PVRZ, mapas auxiliares e dependências ambientais para a P4, por área promovida. Ver a seção de fechamento em docs/gamedata/area-dependencies-p2-3b.md.
 
 ## 3. POCs obrigatórias
 

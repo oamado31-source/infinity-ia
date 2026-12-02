@@ -28,7 +28,7 @@ Espera-se 429 áreas e nove vínculos candidatos, nenhum homologado. As contagen
 
 ## Gates restantes
 
-Revisar dados reais, páginas PVRZ e mapas auxiliares, variantes e scripts conforme necessário; curadoria explícita de novas associações, inclusive dependências SPEC-010/012. A P2.3 não declara áreas jogáveis. P4 requer prova no motor.
+Fechados em 2026-12-01; ver "Coleta completa após a correção" e "Fechamento do gate P2.3b" no fim deste documento. A P2.3 não declara áreas jogáveis. P4 requer prova no motor.
 
 ## Evidência real do primeiro passe
 
@@ -67,3 +67,33 @@ O campo secundário é condicional: representa tile alternativo de porta e/ou ti
 O parser passa a separar max_primary_tile, max_active_secondary_tile e max_inactive_secondary_tile, contando flags e door tile cells. max_referenced_tile passa a refletir apenas referências selecionadas. A schema de saída muda para infinity-ai.area-dependencies.v2. São preservados os valores secundários inativos para diagnóstico; não são descartados nem corrigidos. Testes sintéticos cobrem secundário inativo, overlay ativo e porta ativa.
 
 Implicação esperada para a coleta completa: AR0510 e AR0523 deixam de receber falso positivo TILE_INDEX_OUT_OF_RANGE, desde que os relatórios reais confirmem as mesmas flags e zero door cells, como já observado no diagnóstico. O novo relatório local terá nova revisão; não sobrescrever o relatório anterior. O número final de áreas com referências selecionadas observadas só será conhecido após executar a nova coleta.
+
+
+## Coleta completa após a correção — schema v2 (2026-11-29)
+
+Relatório local `area-dependencies.320288ef9cd7b96d.json`, gerado em 2026-11-29 01:57, depois do commit da correção (`10a5a7f`, 01:47), com schema `infinity-ai.area-dependencies.v2`. Entradas: auditoria ARE `sha256:18f2064965039de322c55f88bab976bbdc543abc1e73cb5df4ef309e3fc353af` e registry `sha256:fbb95500e5a02a51a1b55ccbf9ebf9e172ad749b0ba5ab6fa27c734d9c429c4e`, build `sha256:c05b2b973695b622…`. O relatório anterior (`05dc8fea…`) foi preservado.
+
+| Campo | Primeiro passe (v1) | Após a correção (v2) |
+|---|---|---|
+| Áreas | 429 | 429 |
+| WED interpretados | 375/375 | 375/375 |
+| TIS interpretados | 390/390 | 390/390 |
+| Nomes PVRZ no catálogo | 2.365/2.365 | 2.365/2.365 |
+| Áreas REFERENCES_OBSERVED | 427 | **429** |
+| Pares direcionados distintos | 649 | 649 |
+| Entradas MATCH / UNKNOWN | 761 / 2 | 761 / 2 |
+| Vínculos candidatos | 9 | 9 |
+| Sugestões de adjacência | 93 | 93 |
+| Homologações | 0 | 0 |
+| Secundários ativos / inativos / células de porta | — | 16.509 / 1.435 / 7.187 |
+
+Conferência do JSON nesta etapa (leitura direta, não só a saída do terminal): as 429 áreas têm `visual_chain_status` REFERENCES_OBSERVED e nenhuma tem `issues`; AR0510 e AR0523 deixaram de acusar TILE_INDEX_OUT_OF_RANGE, como previsto pela releitura dirigida. As demais contagens não mudaram, o que confirma que a correção só alterou a semântica do índice secundário.
+
+## Fechamento do gate P2.3b (decisão do mantenedor, 2026-12-01)
+
+- **Exceções visuais:** resolvidas. Eram falso positivo do índice secundário inativo do WED AR0510, compartilhado por AR0510 e AR0523.
+- **Entradas UNKNOWN:** classificadas, sem virar rota. AR0603 região 19 depende do script TELE0700, sem destino estático; AR2900 região 5 aponta para AR2906, ausente nesta build. As duas ficam indisponíveis no Atlas.
+- **AR0600 → AR0700:** variante de estado, REVIEW_ONLY.
+- **Adiado para a P4, por área promovida:** a leitura das páginas PVRZ, os mapas auxiliares (altura, luz, busca), as dependências ambientais e a curadoria de novas associações SPEC-010/012. Só fazem sentido para a área que for ativada, e nenhuma área é promovida antes da P4 com prova no motor.
+- **Build atual:** depois desta coleta, a build do laboratório mudou de impressão (`sha256:c16d44dc341e99b3…`) por causa do `dialog.tlk` das quests (ADR-0153) e de um mod que só troca os shaders de iluminação; os dois não mexem em ARE, WED ou TIS. A evidência fica ligada a `c05b2b…`; a P4 coleta de novo na build em uso antes de qualquer promoção.
+

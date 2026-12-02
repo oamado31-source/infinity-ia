@@ -41,6 +41,23 @@ def _homologated(homologations: dict | None, build_fingerprint: str) -> dict[tup
     return out
 
 
+def merge_homologations(docs: list[dict]) -> dict | None:
+    """One homologations document from several (one file per curation); none gives None."""
+    if not docs:
+        return None
+    seen, merged = set(), []
+    for doc in docs:
+        if doc.get('schema') != HOMOLOGATIONS_SCHEMA:
+            raise GameDataError('unsupported homologations document')
+        for h in doc.get('homologations', []):
+            key = (h.get('subarea_id'), h.get('resref'), h.get('build_fingerprint'))
+            if key in seen:
+                raise GameDataError(f'subarea homologated twice: {key[0]}')
+            seen.add(key)
+            merged.append(h)
+    return {'schema': HOMOLOGATIONS_SCHEMA, 'homologations': merged}
+
+
 def derive_state(bindings: dict, registry: dict, *, homologations: dict | None = None) -> dict:
     """The technical atlas state of one build, from its bindings and the homologations."""
     _verified(bindings, BINDINGS_SCHEMA, 'bindings_revision')

@@ -1,0 +1,42 @@
+{
+  "schema": "infinity-ai.canon-entry.v1",
+  "id": "region:umar-hills",
+  "kind": "REGION",
+  "partition_year_dr": 1369,
+  "title": "Colinas de Umar (Umar Hills)",
+  "summary": "Contrafortes das Small Teeth, nas encostas norte e sul, no sul de Amn. O nome vem de uma bruxa antiga que atormentou Amn e sumiu há mais de 700 anos, sem prova de que morreu. A trilha Imnescourse cruza as colinas, segura de dia; à noite, lobos, goblins e um fogo-fátuo caçam ali.",
+  "valid_from_dr": 1369,
+  "valid_to_dr": 1370,
+  "date_precision": "RANGE",
+  "region_id": "region:amn",
+  "area_resrefs": [
+    "AR1100"
+  ],
+  "source_refs": [
+    {
+      "source_id": "lands-of-intrigue",
+      "locator": "Livro Dois, p. 54 (verbete \"Umar Hills\")"
+    },
+    {
+      "source_id": "bg2-manual",
+      "locator": "perfil de Mazzy Fentan (PDF p. 31)"
+    },
+    {
+      "source_id": "game-data-local",
+      "locator": "AR1100, área das Colinas de Umar no jogo, no mapa regional de Amn"
+    }
+  ],
+  "verification_status": "SOURCE_CHECKED",
+  "access_scope": "COMMON_REGIONAL",
+  "knowledge_layers": {
+    "POPULAR": "Colinas perigosas à noite, por causa dos lobos.",
+    "INFORMED": "São os contrafortes das Small Teeth; a trilha Imnescourse as atravessa e é segura de dia.",
+    "STUDIED": "O nome vem de uma bruxa antiga que atormentou Amn e parou há mais de 700 anos; nunca se provou a morte dela."
+  },
+  "curation": {
+    "curated_by": "claude-code",
+    "curated_at": "2026-12-02",
+    "checked_by": "mantenedor",
+    "checked_at": "2026-12-02"
+  }
+}

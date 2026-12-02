@@ -1,0 +1,32 @@
+{
+  "schema": "infinity-ai.canon-entry.v1",
+  "id": "region:windspear-hills",
+  "kind": "REGION",
+  "partition_year_dr": 1369,
+  "title": "Colinas Lança-de-vento (Windspear Hills)",
+  "summary": "Colinas no interior de Amn, terras da família Windspear. Os livros do cenário consultados não as descrevem; o que se sabe vem do jogo, que as mostra no mapa regional de Amn.",
+  "valid_from_dr": 1369,
+  "valid_to_dr": 1370,
+  "date_precision": "RANGE",
+  "region_id": "region:amn",
+  "area_resrefs": [
+    "AR1200"
+  ],
+  "source_refs": [
+    {
+      "source_id": "game-data-local",
+      "locator": "AR1200, área das Colinas Lança-de-vento no jogo, no mapa regional de Amn"
+    }
+  ],
+  "verification_status": "SOURCE_CHECKED",
+  "access_scope": "COMMON_REGIONAL",
+  "knowledge_layers": {
+    "POPULAR": "Colinas de Amn, terras da família Windspear."
+  },
+  "curation": {
+    "curated_by": "claude-code",
+    "curated_at": "2026-12-02",
+    "checked_by": "mantenedor",
+    "checked_at": "2026-12-02"
+  }
+}

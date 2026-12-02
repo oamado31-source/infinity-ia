@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT / 'src'))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from infinity_ai.canon.pack import load_partition  # noqa: E402
+from infinity_ai.canon.gate import CHECKED  # noqa: E402
 from infinity_ai.dialogue.context import (  # noqa: E402
     Catalog, DialogueContext, Fact, Persona, build_resident_context,
 )
@@ -601,13 +602,15 @@ class StandingTests(unittest.TestCase):
                     if (e.id if e.kind == 'REGION' else e.region_id) in realms}
 
         def cities(*realms):                                  # CR-2026-025: and its cities
-            return {e.id for e in PACK.entries.values()
-                    if e.kind == 'REGION' and e.region_id in realms}
+            return {e.id for e in PACK.entries.values()       # research-only is never told
+                    if e.kind == 'REGION' and e.region_id in realms
+                    and e.verification_status in CHECKED}
         full, shallow = known('HABITANTE', None)
         self.assertIn('org:council-of-six', full)
         self.assertEqual(set(shallow), {e.id for e in PACK.entries.values()       # CR-2026-015
                                         if e.kind == 'REGION' and e.region_id == 'region:amn'
-                                        and e.id != 'region:athkatla'}
+                                        and e.id != 'region:athkatla'
+                                        and e.verification_status in CHECKED}
                          | level('region:tethyr', 'region:sword-coast',      # the realms next door
                                  'region:calimshan')
                          | cities('region:tethyr', 'region:sword-coast', 'region:calimshan'))

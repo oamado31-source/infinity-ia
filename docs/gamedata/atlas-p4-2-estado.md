@@ -1,5 +1,7 @@
 # SPEC-015 — P4.2: estado do atlas e regra de composição com a campanha
 
+> **Retirado em parte pela ADR-0156 (2026-12-02).** A regra de composição com o mapa da campanha e o arquivo `INFAIATL.lua` descritos abaixo saíram do código na P4.2r: o mapa nativo do jogo virou o mapa da região, e só a campanha revela os pontos dele. O estado técnico (subárea e localidade) continua, agora com a região acima de cada localidade (schema `infinity-ai.atlas-state.v2`). Ver `docs/gamedata/atlas-p4-2r-mapa-mundi.md`.
+
 **Estado:** implementada em 2026-12-01; só código, sem jogo. O arquivo do jogo é instalado na P4.3, com o jogo fechado.
 **Baseline:** P4.1 no main (PR #95). CR-2026-043, decisões D1(a) e D2(a).
 

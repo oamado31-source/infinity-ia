@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SPEC-015 world map v1 (ADR-0156): a tabletop map of Faerûn with schematic positions",
+  "type": "object",
+  "required": ["schema", "year_dr", "map_id", "frame", "regions", "places", "roads"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": "infinity-ai.world-map.v1"},
+    "year_dr": {"type": "integer"},
+    "map_id": {"type": "string", "pattern": "^[a-z0-9-]{1,64}$"},
+    "frame": {
+      "type": "object",
+      "required": ["width", "height", "projection", "north"],
+      "additionalProperties": false,
+      "properties": {
+        "width": {"type": "integer", "minimum": 100, "maximum": 10000},
+        "height": {"type": "integer", "minimum": 100, "maximum": 10000},
+        "projection": {"const": "SCHEMATIC"},
+        "north": {"const": "UP"},
+        "note": {"type": "string"}
+      }
+    },
+    "regions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "area_maps", "evidence"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "pattern": "^region:[a-z0-9-]+$"},
+          "label": {"$ref": "#/$defs/point"},
+          "area_maps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["game", "worldmap"],
+              "additionalProperties": false,
+              "properties": {
+                "game": {"enum": ["BG2EE"]},
+                "worldmap": {"type": "string", "pattern": "^[A-Z0-9_#-]{1,8}$"}
+              }
+            }
+          },
+          "evidence": {"$ref": "#/$defs/evidence"}
+        }
+      }
+    },
+    "places": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "region_id", "position", "evidence"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "pattern": "^(region|place):[a-z0-9-]+$"},
+          "kind": {"enum": ["CITY", "TOWN", "LANDMARK", "MOUNTAINS", "FOREST", "HILLS"]},
+          "region_id": {"type": "string", "pattern": "^region:[a-z0-9-]+$"},
+          "position": {
+            "type": "object",
+            "required": ["x", "y", "precision"],
+            "additionalProperties": false,
+            "properties": {
+              "x": {"type": "integer", "minimum": 0},
+              "y": {"type": "integer", "minimum": 0},
+              "precision": {"const": "SCHEMATIC"}
+            }
+          },
+          "evidence": {"$ref": "#/$defs/evidence"}
+        }
+      }
+    },
+    "roads": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "through", "evidence"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "pattern": "^road:[a-z0-9-]+$"},
+          "through": {"type": "array", "minItems": 2, "items": {"type": "string"}},
+          "evidence": {"$ref": "#/$defs/evidence"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "point": {
+      "type": "object",
+      "required": ["x", "y"],
+      "additionalProperties": false,
+      "properties": {"x": {"type": "integer", "minimum": 0}, "y": {"type": "integer", "minimum": 0}}
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["relation", "entry", "source_id"],
+        "additionalProperties": false,
+        "properties": {
+          "relation": {"enum": ["COAST", "RIVER", "LAKE", "NORTH_OF", "SOUTH_OF", "EAST_OF", "WEST_OF",
+                               "NEAR", "ON_ROAD", "SIDE_OF", "IN_REGION", "IN_MOUNTAINS", "IN_FOREST"]},
+          "entry": {"type": "string", "pattern": "^(region|place):[a-z0-9-]+$"},
+          "source_id": {"type": "string", "minLength": 1},
+          "target": {"type": "string", "pattern": "^(region|place|road):[a-z0-9-]+$"},
+          "side": {"enum": ["NORTH", "SOUTH", "EAST", "WEST", "CENTER"]},
+          "note": {"type": "string"}
+        }
+      }
+    }
+  }
+}

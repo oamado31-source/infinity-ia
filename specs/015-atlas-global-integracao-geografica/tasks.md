@@ -1,6 +1,6 @@
 # Tarefas — SPEC-015 Atlas Global de Faerûn
 
-**Status:** P2.3a merged no PR #88; P2.3b concluída (coleta v2 com 429/429 áreas, gate fechado em 2026-12-01); P3 concluída (S2r, ADR-0155: atlas híbrido); P4.1 e P4.2 concluídas (vínculos BOUND das nove áreas de Athkatla; estado e regra de composição); P4 revisada pela ADR-0156 (três camadas: área, região e mapa-múndi de mesa); P4.2r concluída (modelo do mapa-múndi); próxima: P4.3r.
+**Status:** P2.3a merged no PR #88; P2.3b concluída (coleta v2 com 429/429 áreas, gate fechado em 2026-12-01); P3 concluída (S2r, ADR-0155: atlas híbrido); P4.1 e P4.2 concluídas (vínculos BOUND das nove áreas de Athkatla; estado e regra de composição); P4 revisada pela ADR-0156 (três camadas: área, região e mapa-múndi de mesa); P4.2r e P4.3r concluídas (modelo e tela do mapa-múndi, S2s); próxima: P4.4.
 
 ## Governança e auditoria
 
@@ -62,8 +62,8 @@
 - [x] P4.2: derivação de estado (subárea e localidade), regra de composição testada nos 16 valores, gerador de INFAIATL.lua só com dados e marcas INFAI_ATL_*; ver docs/gamedata/atlas-p4-2-estado.md.
 - [x] ~~P4.3: módulo no M_INFAIA.lua aplicando o atlas ao mapa nativo~~: substituída pela ADR-0156 (2026-12-02, três camadas de mapa); o atlas não altera o mapa da região.
 - [x] P4.2r: modelo do mapa-múndi (manifesto knowledge/geography/1369-DR/mapa-mundi.v1.json, posições esquemáticas com evidência do cânone, região → mapa da região, cor pelas homologações); compose e o gerador do INFAIATL.lua retirados; ver docs/gamedata/atlas-p4-2r-mapa-mundi.md.
-- [ ] P4.3r: POC da tela do mapa-múndi no jogo (fundo de prova, regiões coloridas e cinza, clique em cinza recusado, região colorida abre o mapa da região).
-- [ ] P4.4: homologação das nove áreas de Athkatla e evidência S2s.
+- [x] P4.3r: POC da tela do mapa-múndi no jogo (fundo de prova, regiões coloridas e cinza, clique em cinza recusado, região colorida volta ao mapa da região, botão no mapa regional, "Mapa regional" no título e no botão do mapa da área); aprovada no jogo, evidência S2s; ver docs/gamedata/atlas-p4-3r-tela.md.
+- [ ] P4.4: homologação das nove áreas de Athkatla e evidência S2t; trocar no laboratório os arquivos da tela com dado de teste pelos do estado real.
 - [x] Decisões D5 (mapa licenciado no estilo dos jogos; sem licença adequada, desenho próprio), D6 (Amn colorida; Costa da Espada, Norte e Cormyr em cinza) e D7 (botão no mapa da região), 2026-12-02.
 - [x] D5: pesquisar mapas de Faerûn existentes, licenças e compatibilidade de estilo antes da P4.2r (docs/gamedata/atlas-mapa-mundi-fontes.md: nenhum com licença adequada; caminho de desenho próprio).
 - [ ] P4: gerador do arquivo de estados a partir do registry e módulo EEex de pedidos fechados (o probe M_INFAWM.lua da P3 já saiu do override).

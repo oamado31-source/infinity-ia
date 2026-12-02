@@ -122,7 +122,7 @@ Um PR por incremento, como nas fases anteriores.
 |---|---|---|
 | P4.2r — Modelo do mapa-múndi | Nós do mapa-múndi no registry: assentamentos, regiões, marcos e estradas, com posição curada no sistema de coordenadas do mapa-múndi, fonte e precisão. Cada região ligada ao seu mapa da região (`WORLDMAP` para Amn, `WORLDM25` para o Tethyr). Estado de cada região derivado das homologações. A regra de composição e o gerador do `INFAIATL.lua` saem. | Registry e testes, sem jogo |
 | P4.3r — POC da tela do mapa-múndi | Tela EEex própria com fundo de prova, regiões coloridas e cinza, tooltip, clique em cinza recusado e clique em região colorida abrindo o mapa da região nativo. | Teste no jogo, evidência |
-| P4.4 — Homologação de Athkatla | O mantenedor entra nas nove áreas; Amn fica colorida (PARTIAL ou ACTIVE) no mapa-múndi. | Homologações, evidência S2s |
+| P4.4 — Homologação de Athkatla | O mantenedor entra nas nove áreas; Amn fica colorida (PARTIAL ou ACTIVE) no mapa-múndi. | Homologações, evidência S2t |
 
 **Decisões do mantenedor (2026-12-02):**
 - **D5, a arte do mapa-múndi:** usar um mapa de Faerûn já existente, com licença que permita o uso e no estilo dos mapas dos jogos. Se não houver nenhum com licença adequada, o mapa é desenhado por nós a partir dos dados curados. A pesquisa de candidatos e licenças vem antes da P4.2r, porque as posições dos lugares dependem do mapa-base escolhido.

@@ -87,7 +87,7 @@ class WorldMapTests(unittest.TestCase):
 
     def test_each_problem_is_named(self):
         cases = {
-            'contradicts SOUTH_OF': lambda d: self.place(d, 'region:beregost')['position'].update(y=300),
+            'contradicts SOUTH_OF': lambda d: self.place(d, 'region:beregost')['position'].update(y=200),
             'is not a source of': lambda d: self.place(d, 'region:murann')['evidence'][0].update(
                 source_id='volos-guide-to-cormyr'),
             'not in the canon pack': lambda d: d['places'].append(dict(

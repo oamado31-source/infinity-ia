@@ -46,6 +46,8 @@ ALLOWED = frozenset({
     'EEex_EngineGlobal_CBaldurChitin', 'EEex_Sprite_GetActiveStats',  # read the gold and XP (ADR-0148)
     'Infinity_DisplayString',                              # a quest's failure line, NOTICE (ADR-0152)
     'EEex_Variable_Find',                                  # our quest variables, VARS (ADR-0153)
+    # SPEC-015 P4.3r (ADR-0156): the world map screen and its button over the game's region map
+    'Infinity_PopMenu', 'EEex_Menu_Find', 'EEex_Menu_GetItemFunction', 'EEex_Menu_SetItemFunction',
 })
 
 

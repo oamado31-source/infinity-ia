@@ -13,8 +13,8 @@
     {
       "id": "region:the-north",
       "label": {
-        "x": 260,
-        "y": 110
+        "x": 330,
+        "y": 70
       },
       "area_maps": [],
       "evidence": [
@@ -30,8 +30,8 @@
     {
       "id": "region:sword-coast",
       "label": {
-        "x": 230,
-        "y": 280
+        "x": 340,
+        "y": 215
       },
       "area_maps": [],
       "evidence": [
@@ -53,8 +53,8 @@
     {
       "id": "region:amn",
       "label": {
-        "x": 290,
-        "y": 470
+        "x": 380,
+        "y": 585
       },
       "area_maps": [
         {
@@ -75,8 +75,8 @@
     {
       "id": "region:tethyr",
       "label": {
-        "x": 250,
-        "y": 600
+        "x": 120,
+        "y": 670
       },
       "area_maps": [
         {
@@ -97,8 +97,8 @@
     {
       "id": "region:cormyr",
       "label": {
-        "x": 600,
-        "y": 300
+        "x": 640,
+        "y": 250
       },
       "area_maps": [],
       "evidence": [
@@ -118,8 +118,8 @@
       "kind": "CITY",
       "region_id": "region:the-north",
       "position": {
-        "x": 200,
-        "y": 170,
+        "x": 190,
+        "y": 160,
         "precision": "SCHEMATIC"
       },
       "evidence": [
@@ -136,8 +136,8 @@
       "kind": "CITY",
       "region_id": "region:the-north",
       "position": {
-        "x": 180,
-        "y": 110,
+        "x": 170,
+        "y": 95,
         "precision": "SCHEMATIC"
       },
       "evidence": [
@@ -154,8 +154,8 @@
       "kind": "CITY",
       "region_id": "region:sword-coast",
       "position": {
-        "x": 195,
-        "y": 320,
+        "x": 180,
+        "y": 260,
         "precision": "SCHEMATIC"
       },
       "evidence": [
@@ -172,8 +172,8 @@
       "kind": "LANDMARK",
       "region_id": "region:sword-coast",
       "position": {
-        "x": 170,
-        "y": 345,
+        "x": 150,
+        "y": 300,
         "precision": "SCHEMATIC"
       },
       "evidence": [
@@ -190,8 +190,8 @@
       "kind": "TOWN",
       "region_id": "region:sword-coast",
       "position": {
-        "x": 210,
-        "y": 365,
+        "x": 200,
+        "y": 330,
         "precision": "SCHEMATIC"
       },
       "evidence": [
@@ -222,8 +222,8 @@
       "kind": "TOWN",
       "region_id": "region:amn",
       "position": {
-        "x": 215,
-        "y": 400,
+        "x": 190,
+        "y": 350,
         "precision": "SCHEMATIC"
       },
       "evidence": [
@@ -249,8 +249,8 @@
       "kind": "MOUNTAINS",
       "region_id": "region:amn",
       "position": {
-        "x": 230,
-        "y": 415,
+        "x": 255,
+        "y": 378,
         "precision": "SCHEMATIC"
       },
       "evidence": [
@@ -269,8 +269,8 @@
       "kind": "CITY",
       "region_id": "region:amn",
       "position": {
-        "x": 190,
-        "y": 450,
+        "x": 160,
+        "y": 435,
         "precision": "SCHEMATIC"
       },
       "evidence": [
@@ -287,8 +287,8 @@
       "kind": "CITY",
       "region_id": "region:amn",
       "position": {
-        "x": 232,
-        "y": 445,
+        "x": 255,
+        "y": 418,
         "precision": "SCHEMATIC"
       },
       "evidence": [
@@ -312,8 +312,8 @@
       "kind": "CITY",
       "region_id": "region:amn",
       "position": {
-        "x": 180,
-        "y": 505,
+        "x": 160,
+        "y": 510,
         "precision": "SCHEMATIC"
       },
       "evidence": [
@@ -330,8 +330,8 @@
       "kind": "TOWN",
       "region_id": "region:amn",
       "position": {
-        "x": 225,
-        "y": 475,
+        "x": 215,
+        "y": 470,
         "precision": "SCHEMATIC"
       },
       "evidence": [
@@ -349,8 +349,8 @@
       "kind": "LANDMARK",
       "region_id": "region:amn",
       "position": {
-        "x": 250,
-        "y": 462,
+        "x": 300,
+        "y": 500,
         "precision": "SCHEMATIC"
       },
       "evidence": [
@@ -368,8 +368,8 @@
       "kind": "CITY",
       "region_id": "region:amn",
       "position": {
-        "x": 275,
-        "y": 482,
+        "x": 350,
+        "y": 480,
         "precision": "SCHEMATIC"
       },
       "evidence": [
@@ -386,8 +386,8 @@
       "kind": "TOWN",
       "region_id": "region:amn",
       "position": {
-        "x": 300,
-        "y": 455,
+        "x": 395,
+        "y": 420,
         "precision": "SCHEMATIC"
       },
       "evidence": [
@@ -413,8 +413,8 @@
       "kind": "CITY",
       "region_id": "region:amn",
       "position": {
-        "x": 340,
-        "y": 450,
+        "x": 500,
+        "y": 440,
         "precision": "SCHEMATIC"
       },
       "evidence": [
@@ -433,8 +433,8 @@
       "kind": "TOWN",
       "region_id": "region:amn",
       "position": {
-        "x": 235,
-        "y": 505,
+        "x": 240,
+        "y": 520,
         "precision": "SCHEMATIC"
       },
       "evidence": [
@@ -453,8 +453,8 @@
       "kind": "TOWN",
       "region_id": "region:amn",
       "position": {
-        "x": 262,
-        "y": 522,
+        "x": 300,
+        "y": 545,
         "precision": "SCHEMATIC"
       },
       "evidence": [
@@ -472,7 +472,7 @@
       "kind": "FOREST",
       "region_id": "region:amn",
       "position": {
-        "x": 368,
+        "x": 500,
         "y": 490,
         "precision": "SCHEMATIC"
       },
@@ -492,8 +492,8 @@
       "kind": "CITY",
       "region_id": "region:amn",
       "position": {
-        "x": 392,
-        "y": 520,
+        "x": 520,
+        "y": 540,
         "precision": "SCHEMATIC"
       },
       "evidence": [
@@ -512,8 +512,8 @@
       "kind": "CITY",
       "region_id": "region:tethyr",
       "position": {
-        "x": 190,
-        "y": 600,
+        "x": 170,
+        "y": 620,
         "precision": "SCHEMATIC"
       },
       "evidence": [
@@ -530,8 +530,8 @@
       "kind": "CITY",
       "region_id": "region:tethyr",
       "position": {
-        "x": 262,
-        "y": 612,
+        "x": 250,
+        "y": 645,
         "precision": "SCHEMATIC"
       },
       "evidence": [
@@ -550,8 +550,8 @@
       "kind": "CITY",
       "region_id": "region:cormyr",
       "position": {
-        "x": 610,
-        "y": 322,
+        "x": 640,
+        "y": 300,
         "precision": "SCHEMATIC"
       },
       "evidence": [

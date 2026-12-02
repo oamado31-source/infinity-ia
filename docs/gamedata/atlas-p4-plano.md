@@ -1,6 +1,6 @@
 # SPEC-015 — P4: as primeiras áreas do BG2:EE no atlas
 
-**Estado:** APROVADA pelo mantenedor em 2026-12-01, com D1(a), D2(a), D3(a) e D4(a) (§3). P4.1 concluída (docs/gamedata/atlas-p4-1-vinculos.md). Nada foi instalado nem alterado no jogo.
+**Estado:** APROVADA pelo mantenedor em 2026-12-01, com D1(a), D2(a), D3(a) e D4(a) (§3). P4.1 e P4.2 concluídas; **revisado em 2026-12-02 pela ADR-0156, três camadas de mapa (§7)**: D1 e D2 substituídas, incrementos refeitos.
 **Baseline:** P3 concluída (ADR-0155, evidência S2r), main `eca6fb6`. CR-2026-043.
 **Gate:** G4, testes e evidência no jogo.
 
@@ -97,3 +97,34 @@ Um PR por incremento, como nas fases anteriores.
 - **Bits de área que o jogo usa com outro sentido:** o T1 cobriu 0, 1, 3, 5, 7, 9 e 15. Qualquer outro valor visto na coleta fica fora da composição até ser testado.
 - **Build mudada de novo:** cada coleta e cada vínculo carrega a impressão; vínculo de outra impressão não é aplicado.
 - **Revelação no meio do jogo:** o módulo precisa reagir sem esperar uma nova carga. O teste 2 cobre isso.
+
+## 7. Revisão de 2026-12-02: três camadas de mapa (ADR-0156)
+
+**O que mudou.** O mantenedor definiu três camadas:
+- **Mapa da área:** como o jogo já faz.
+- **Mapa da região:** o que o jogo chama hoje de mapa-múndi. O `WORLDMAP` do BG2 é o mapa da região de Amn. Ele mostra só os pontos que o grupo descobriu: numa região ainda não explorada, nenhum.
+- **Mapa-múndi:** uma tela própria, de mesa, de toda Faerûn, com assentamentos, regiões, estradas e marcos. Região desenvolvida fica colorida e abre o mapa da região; região sem nada, como Cormyr, fica cinza e não abre.
+
+**D1 e D2 ficam substituídas:** o atlas não mexe mais nos bits do mapa da região; quem acende os pontos é a campanha. D3 (as nove áreas de Athkatla) e D4 (cidades sem área ficam fora do mapa nativo) continuam.
+
+**O que fica:**
+- P4.1, os vínculos;
+- o estado técnico da P4.2 (subárea e localidade);
+- a evidência S2r.
+
+**O que sai:**
+- a regra `compose` e o gerador do `INFAIATL.lua` da P4.2;
+- o módulo do atlas da P4.3, que nunca foi para o main e fica guardado como referência, com o achado de que o `RevealAreaOnMap` muda 1 para 3.
+
+**Incrementos revisados:**
+
+| Incremento | Trabalho | Saída |
+|---|---|---|
+| P4.2r — Modelo do mapa-múndi | Nós do mapa-múndi no registry: assentamentos, regiões, marcos e estradas, com posição curada no sistema de coordenadas do mapa-múndi, fonte e precisão. Cada região ligada ao seu mapa da região (`WORLDMAP` para Amn, `WORLDM25` para o Tethyr). Estado de cada região derivado das homologações. A regra de composição e o gerador do `INFAIATL.lua` saem. | Registry e testes, sem jogo |
+| P4.3r — POC da tela do mapa-múndi | Tela EEex própria com fundo de prova, regiões coloridas e cinza, tooltip, clique em cinza recusado e clique em região colorida abrindo o mapa da região nativo. | Teste no jogo, evidência |
+| P4.4 — Homologação de Athkatla | O mantenedor entra nas nove áreas; Amn fica colorida (PARTIAL ou ACTIVE) no mapa-múndi. | Homologações, evidência S2s |
+
+**Decisões abertas:**
+- **D5:** a fonte da arte do mapa-múndi.
+- **D6:** a primeira região a mostrar, com regiões cinza de exemplo, como Cormyr.
+- **D7:** como o jogador abre o mapa-múndi a partir do mapa da região.

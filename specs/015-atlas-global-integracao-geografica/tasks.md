@@ -1,6 +1,6 @@
 # Tarefas — SPEC-015 Atlas Global de Faerûn
 
-**Status:** P2.3a merged no PR #88; P2.3b concluída (coleta v2 com 429/429 áreas, gate fechado em 2026-12-01); P3 concluída (S2r, ADR-0155: atlas híbrido); P4.1 concluída (vínculos BOUND das nove áreas de Athkatla); próxima: P4.2.
+**Status:** P2.3a merged no PR #88; P2.3b concluída (coleta v2 com 429/429 áreas, gate fechado em 2026-12-01); P3 concluída (S2r, ADR-0155: atlas híbrido); P4.1 e P4.2 concluídas (vínculos BOUND das nove áreas de Athkatla; estado e regra de composição); próxima: P4.3, no jogo.
 
 ## Governança e auditoria
 
@@ -59,7 +59,7 @@
 - [x] Avaliar camada UI própria se WMP não suportar os estados exigidos (ADR-0155: só para fora de Amn, na P5).
 - [x] P4: plano aprovado (CR-2026-043, docs/gamedata/atlas-p4-plano.md; D1(a) nunca rebaixar área revelada, D2(a) cinza para não reveladas, D3(a) as nove de Athkatla, D4(a) cidades sem área na P5).
 - [x] P4.1: nova coleta na build em uso (áreas iguais às da c05b2b), 374/374 páginas PVRZ e os mapas auxiliares das nove áreas, 9/9 vínculos BOUND; ver docs/gamedata/atlas-p4-1-vinculos.md.
-- [ ] P4.2: derivação de estado, regra de composição testada, gerador de INFAIATL.lua e marcas INFAI_ATL_*.
+- [x] P4.2: derivação de estado (subárea e localidade), regra de composição testada nos 16 valores, gerador de INFAIATL.lua só com dados e marcas INFAI_ATL_*; ver docs/gamedata/atlas-p4-2-estado.md.
 - [ ] P4.3: módulo no M_INFAIA.lua com pedidos fechados, testes no jogo, homologação das nove áreas e evidência S2s.
 - [ ] P4: gerador do arquivo de estados a partir do registry e módulo EEex de pedidos fechados (o probe M_INFAWM.lua da P3 já saiu do override).
 - [ ] P5: tela própria do atlas para localidades fora de Amn, com fundo próprio ou licenciado.

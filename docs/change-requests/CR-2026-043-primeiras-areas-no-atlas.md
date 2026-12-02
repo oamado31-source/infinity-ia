@@ -1,6 +1,6 @@
 # CR-2026-043 — As primeiras áreas do BG2:EE no atlas (SPEC-015 P4)
 
-Estado: aprovada pelo mantenedor em 2026-12-01, com D1(a), D2(a), D3(a) e D4(a); P4.1 implementada (9/9 vínculos BOUND); P4.2 a seguir.
+Estado: aprovada pelo mantenedor em 2026-12-01, com D1(a), D2(a), D3(a) e D4(a); P4.1 implementada (9/9 vínculos BOUND); P4.2 implementada (estado e regra de composição); P4.3 a seguir.
 Baseline: P3 concluída (ADR-0155, S2r), main `eca6fb6`.
 REQ-WORLD-002/003/004/006/007/008/010/014/018/022.
 Motivo: vincular e homologar áreas da build a localidades do registry e mostrar o estado delas no mapa-múndi nativo, como decidido no G3.

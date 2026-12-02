@@ -1,3 +1,6 @@
 # Test-only dependencies; install into an isolated virtual environment.
 # Matches the JSON Schema Draft 2020-12 validators used by synthetic tests.
 jsonschema==4.26.0
+# Runs the Lua of the EEex modules (tools/eeex-probe) in the synthetic tests; without it those
+# tests are skipped.
+lupa==2.8

@@ -64,7 +64,8 @@
 - [ ] P4.2r: modelo do mapa-múndi no registry (nós de mesa com posição curada, região → mapa da região, estado pelas homologações); retirar compose e o gerador do INFAIATL.lua.
 - [ ] P4.3r: POC da tela do mapa-múndi no jogo (fundo de prova, regiões coloridas e cinza, clique em cinza recusado, região colorida abre o mapa da região).
 - [ ] P4.4: homologação das nove áreas de Athkatla e evidência S2s.
-- [ ] Decisões D5 (arte do mapa-múndi), D6 (primeira região e regiões cinza de exemplo) e D7 (como abrir o mapa-múndi a partir do mapa da região).
+- [x] Decisões D5 (mapa licenciado no estilo dos jogos; sem licença adequada, desenho próprio), D6 (Amn colorida; Costa da Espada, Norte e Cormyr em cinza) e D7 (botão no mapa da região), 2026-12-02.
+- [x] D5: pesquisar mapas de Faerûn existentes, licenças e compatibilidade de estilo antes da P4.2r (docs/gamedata/atlas-mapa-mundi-fontes.md: nenhum com licença adequada; caminho de desenho próprio).
 - [ ] P4: gerador do arquivo de estados a partir do registry e módulo EEex de pedidos fechados (o probe M_INFAWM.lua da P3 já saiu do override).
 - [ ] P5: tela própria do atlas para localidades fora de Amn, com fundo próprio ou licenciado.
 - [ ] Vincular uma área BG2:EE existente a uma localidade canônica com evidência.

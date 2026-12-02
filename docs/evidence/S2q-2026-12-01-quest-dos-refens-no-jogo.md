@@ -58,19 +58,22 @@ Cada linha tem a sua entrada na tabela de achados da ADR-0152 ou da ADR-0153.
 9. **Os ajustes finais do mantenedor.**
    - O efreeti aparecia calmo: quem aparece depois do seu ponto passou a vir lutando.
    - Na entrega, Doran passou a voltar à porta por onde entrou e a sumir lá (`leave` `DOOR`).
-   - Os dois ainda não foram vistos no jogo.
+   - Os dois foram vistos no jogo depois, pelo mantenedor, e passaram (2026-12-01).
 
 ## Falhas vistas, como desenhadas
 
 - **Alarme:** o vigia alcançou a escotilha, a quest falhou, e a falha apareceu na hora no registro de mensagens.
 - **Refém perdido:** Ilvara morreu, a quest falhou, e Doran ficou desconfiado.
 
-## Pendente
+## Conferido depois do merge (2026-12-01)
 
-- **As últimas correções do módulo ainda não foram instaladas:** a ordem de ataque aos reféns só conta quando algum pirata a recebe, e a volta de Doran à porta. Entram na próxima vez que o jogo fechar. Na rodada final, o serviço repetiu a ordem de ataque, e ela valeu.
-- **Não conferido no jogo:**
-  - o ouro e o XP da entrega (2000 e 7500);
-  - os nós do Tobin do barco na volta.
+Com as últimas correções do módulo instaladas, o mantenedor conferiu no jogo, e passou:
+- o efreeti já aparece hostil;
+- na entrega, Doran volta à porta por onde entrou e some lá;
+- o ouro e o XP da entrega (2000 e 7500);
+- os nós do Tobin do barco na volta.
+
+Nada da S2q ficou pendente.
 
 ## Verificação do ramo
 

@@ -1,0 +1,99 @@
+# SPEC-015 — P4: as primeiras áreas do BG2:EE no atlas
+
+**Estado:** APROVADA pelo mantenedor em 2026-12-01, com D1(a), D2(a), D3(a) e D4(a) (§3). P4.1 concluída (docs/gamedata/atlas-p4-1-vinculos.md). Nada foi instalado nem alterado no jogo.
+**Baseline:** P3 concluída (ADR-0155, evidência S2r), main `eca6fb6`. CR-2026-043.
+**Gate:** G4, testes e evidência no jogo.
+
+## 1. Objetivo
+
+Sair dos dados de teste da P3 para dados reais:
+- áreas do BG2:EE vinculadas a localidades do registry e homologadas no jogo;
+- o mapa-múndi nativo mostrando o estado de cada uma, a partir do registry;
+- o critério de aceite 5 da SPEC-015: uma área da build vinculada a uma localidade e inspecionada no jogo.
+
+## 2. O que já existe
+
+| Peça | Estado |
+|---|---|
+| Registry | 75 nós canônicos e o piloto de Athkatla: 9 subáreas candidatas (oito exteriores, AR0020, AR0300, AR0400, AR0500, AR0700, AR0800, AR0900 e AR1000, e a Coroa de Cobre, AR0406). Nenhum vínculo homologado. Posições de atlas: UNKNOWN. |
+| Amn no cânone | Athkatla, Fortaleza de'Arnise e Trademeet têm área no jogo; Crimmor, Eshpurta, Esmeltaran, Imnescar, Keczulla, Murann, Purskul, Riatavin, Shilmista e os Picos das Nuvens não têm (PLANNED). |
+| Auditorias | ARE, WED e TIS lidos na build `c05b2b…` (P2.3a e P2.3b). A build em uso agora é `c16d44…`. |
+| Mapa nativo | O mapa da campanha tem 33 áreas, todas com posição; o EEex muda os bits em memória e o estado vai para o save (S2r). |
+| Regra da ADR-0155 | O atlas não libera o que a campanha não liberou. |
+
+## 3. Decisões que a P4 precisa do mantenedor
+
+**D1. As áreas nativas que a campanha já revelou.**
+- **(a) Recomendado:** o atlas nunca rebaixa uma área nativa que a campanha revelou. Uma área do BG2:EE ainda não homologada continua jogável quando o jogo a libera; no relatório do mestre ela aparece como não homologada.
+- **(b) Estrito:** área nativa não homologada fica cinza mesmo depois de revelada. Isso trava a campanha do BG2 e só serviria a campanhas de desenvolvimento.
+
+**D2. As áreas nativas que a campanha ainda não revelou.** Valor padrão de uma opção por campanha (SPEC-015 §6: a descoberta é por campanha).
+- **(a) Recomendado:** aparecem em cinza (estado 1): o mundo fica visível, mas sem rota nem clique. Quando o jogo revelar a área, ela vira normal.
+- **(b) Clássico:** continuam ocultas até o jogo revelar.
+
+**D3. As primeiras áreas a homologar.**
+- **(a) Recomendado:** as nove do piloto de Athkatla. Entre elas estão as Docas e a Coroa de Cobre, já usadas nas quests.
+- **(b) Menor:** só uma, por exemplo as Docas, para fechar o critério 5 mais depressa.
+
+**D4. Localidades sem área no jogo (Crimmor, Murann, Esmeltaran e as outras).**
+- **(a) Recomendado:** ficam para a tela própria da P5. Pôr um marcador no mapa nativo exige uma posição curada, com fonte e precisão, num mapa artístico que nem sempre mostra a cidade.
+- **(b)** Um marcador piloto no mapa nativo nesta fase, com posição curada e precisão declarada.
+
+**Decisões do mantenedor (2026-12-01):**
+- **D1(a):** o atlas nunca rebaixa área nativa revelada pela campanha.
+- **D2(a):** áreas ainda não reveladas aparecem em cinza; é o padrão da opção por campanha.
+- **D3(a):** as nove subáreas do piloto de Athkatla são as primeiras a homologar.
+- **D4(a):** cidades sem área no jogo ficam para a tela própria da P5.
+
+## 4. Incrementos
+
+Um PR por incremento, como nas fases anteriores.
+
+### P4.1 — Vínculos homologáveis (só leitura do jogo)
+
+- Coletar de novo na build em uso, em sequência: inventário e WMP, registry, auditoria ARE e dependências. Cada coleta entra numa revisão nova; as antigas ficam.
+- Validar as páginas PVRZ e os mapas auxiliares só das áreas escolhidas em D3 (adiado da P2.3b).
+- Registry: um vínculo curado por subárea, com resref da build, impressão, evidências (ARE presente, WMP, dependências) e estado `BOUND`, ainda não homologado.
+- Testes sintéticos; nenhum vínculo inferido por nome.
+
+### P4.2 — Estado do atlas e arquivo do jogo (código Python, sem jogo)
+
+- Derivar o estado de cada subárea e localidade (PLANNED, PARTIAL, ACTIVE, RESTRICTED, UNKNOWN) dos vínculos e homologações, sem sobrescrever os estados da SPEC-010.
+- A regra de composição com o estado da campanha (D1 e D2), como função pura e testada, por exemplo:
+
+| Estado da campanha | Atlas: ACTIVE | Atlas: não homologada, D1(a) e D2(a) |
+|---|---|---|
+| 0 (oculta) | 0 | 1 (cinza) |
+| revelada (1, 3, 5, 7, 9, 15) | sem mudança | sem mudança |
+
+- Gerador de `override\INFAIATL.lua`: só a tabela de áreas e o modo de cada uma (`KEEP`, `GREY`, `HIDE`), sem código.
+- O que o atlas mudou no save fica marcado em variáveis nossas (`INFAI_ATL_*`), para desfazer exatamente o que é nosso quando o atlas mudar ou for desligado.
+
+### P4.3 — Módulo do jogo e homologação (com jogo)
+
+- O módulo do produto entra no `M_INFAIA.lua`, com pedidos fechados: na carga do jogo e depois de uma revelação, ele lê o `INFAIATL.lua`, aplica a composição e grava as marcas. Ele não executa código vindo de arquivo, ao contrário do probe da P3.
+- `INFAIATL.lua` entra na lista de arquivos voláteis da impressão, como o `INFAIFGT.lua`.
+- Testes no jogo, em save descartável:
+  1. Carga: as áreas ocultas ficam cinza (se D2(a)) e as reveladas não mudam.
+  2. Revelação pelo jogo: uma área cinza revelada pela ação do próprio jogo (`RevealAreaOnMap`) fica normal, com rota.
+  3. Salvar e recarregar: o estado e as marcas voltam iguais.
+  4. Atlas desligado: as áreas voltam exatamente aos bits da campanha.
+  5. Progressão: uma área revelada pela campanha continua com rota.
+- Homologação: o mantenedor entra em cada área de D3, confere carga, entrada, saída e transição, e a área passa a homologada no registry. Athkatla fica PARTIAL ou ACTIVE conforme o escopo declarado.
+- Evidência S2s.
+
+## 5. Fora desta fase
+
+- A tela própria e os marcadores de cidades sem área (P5, salvo D4(b)).
+- Pacotes externos (P5).
+- Viagem mecânica nova (P6). A viagem continua a do jogo.
+- Escrever o WMP da instalação (REQ-WORLD-026).
+- O mapa de ToB (`WORLDM25`), que entra quando houver área do Tethyr a homologar.
+- Multiplayer.
+
+## 6. Riscos
+
+- **Quebrar a progressão:** coberto por D1(a), pelas marcas `INFAI_ATL_*` e pelos testes 2, 4 e 5.
+- **Bits de área que o jogo usa com outro sentido:** o T1 cobriu 0, 1, 3, 5, 7, 9 e 15. Qualquer outro valor visto na coleta fica fora da composição até ser testado.
+- **Build mudada de novo:** cada coleta e cada vínculo carrega a impressão; vínculo de outra impressão não é aplicado.
+- **Revelação no meio do jogo:** o módulo precisa reagir sem esperar uma nova carga. O teste 2 cobre isso.

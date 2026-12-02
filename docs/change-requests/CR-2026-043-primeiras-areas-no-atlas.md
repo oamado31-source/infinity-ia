@@ -9,3 +9,4 @@ Riscos: quebrar a progressão da campanha; bits de área com outro sentido; buil
 Migração: os saves ganham só variáveis nossas `INFAI_ATL_*`; desligar o atlas devolve os bits da campanha.
 Aceite: testes sintéticos e no jogo, homologação das áreas escolhidas pelo mantenedor e evidência. Não autoriza escrever o WMP da instalação, importar pacotes externos nem criar viagem nova.
 Revisão (2026-12-02): D1 e D2 substituídas pela ADR-0156 (três camadas: mapa da área, mapa da região e mapa-múndi de mesa). O atlas não altera os bits do mapa da região (o mapa-múndi nativo do jogo); a regra de composição e o gerador do INFAIATL.lua saíram na P4.2r (2026-12-02), que trouxe o modelo do mapa-múndi. P4.1 e o estado técnico da P4.2 continuam.
+Conclusão (2026-12-02): P4.1, P4.2/P4.2r, P4.3r e P4.4 concluídas; as nove áreas de Athkatla homologadas (S2t), tela do mapa-múndi aprovada no jogo (S2s).

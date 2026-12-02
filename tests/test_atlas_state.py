@@ -91,5 +91,21 @@ class StateTests(unittest.TestCase):
                 write_state(state, Path(tmp), repo_root=Path(tmp))
 
 
+class ShippedHomologationsTests(unittest.TestCase):
+    def test_athkatla_homologations_match_the_pilot(self):
+        import json
+        geo = ROOT / 'knowledge' / 'geography' / '1369-DR'
+        doc = json.loads((geo / 'athkatla-homologacoes.v1.json').read_text(encoding='utf-8'))
+        pilot = json.loads((geo / 'athkatla-pilot.v1.json').read_text(encoding='utf-8'))
+        self.assertEqual(doc['schema'], 'infinity-ai.atlas-homologations.v1')
+        expected = {(s['id'], s['candidate_resrefs'][0]) for s in pilot['subareas']}
+        found = {(h['subarea_id'], h['resref']) for h in doc['homologations']}
+        self.assertEqual(found, expected)                        # the nine of D3, nothing else
+        for h in doc['homologations']:
+            self.assertRegex(h['build_fingerprint'], r'^sha256:[a-f0-9]{64}$')
+            self.assertEqual((h['evidence'], h['by']), ('S2t', 'mantenedor'))
+            self.assertTrue(h['checks']['loads'] and h['checks']['transition'])
+
+
 if __name__ == '__main__':
     unittest.main()

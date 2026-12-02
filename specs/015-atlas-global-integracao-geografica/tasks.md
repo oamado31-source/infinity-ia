@@ -1,6 +1,6 @@
 # Tarefas — SPEC-015 Atlas Global de Faerûn
 
-**Status:** P2.3a merged no PR #88; P2.3b concluída (coleta v2 com 429/429 áreas, gate fechado em 2026-12-01); P3 concluída (S2r, ADR-0155: atlas híbrido); P4.1 e P4.2 concluídas (vínculos BOUND das nove áreas de Athkatla; estado e regra de composição); P4 revisada pela ADR-0156 (três camadas: área, região e mapa-múndi de mesa); próxima: P4.2r.
+**Status:** P2.3a merged no PR #88; P2.3b concluída (coleta v2 com 429/429 áreas, gate fechado em 2026-12-01); P3 concluída (S2r, ADR-0155: atlas híbrido); P4.1 e P4.2 concluídas (vínculos BOUND das nove áreas de Athkatla; estado e regra de composição); P4 revisada pela ADR-0156 (três camadas: área, região e mapa-múndi de mesa); P4.2r concluída (modelo do mapa-múndi); próxima: P4.3r.
 
 ## Governança e auditoria
 
@@ -61,7 +61,7 @@
 - [x] P4.1: nova coleta na build em uso (áreas iguais às da c05b2b), 374/374 páginas PVRZ e os mapas auxiliares das nove áreas, 9/9 vínculos BOUND; ver docs/gamedata/atlas-p4-1-vinculos.md.
 - [x] P4.2: derivação de estado (subárea e localidade), regra de composição testada nos 16 valores, gerador de INFAIATL.lua só com dados e marcas INFAI_ATL_*; ver docs/gamedata/atlas-p4-2-estado.md.
 - [x] ~~P4.3: módulo no M_INFAIA.lua aplicando o atlas ao mapa nativo~~: substituída pela ADR-0156 (2026-12-02, três camadas de mapa); o atlas não altera o mapa da região.
-- [ ] P4.2r: modelo do mapa-múndi no registry (nós de mesa com posição curada, região → mapa da região, estado pelas homologações); retirar compose e o gerador do INFAIATL.lua.
+- [x] P4.2r: modelo do mapa-múndi (manifesto knowledge/geography/1369-DR/mapa-mundi.v1.json, posições esquemáticas com evidência do cânone, região → mapa da região, cor pelas homologações); compose e o gerador do INFAIATL.lua retirados; ver docs/gamedata/atlas-p4-2r-mapa-mundi.md.
 - [ ] P4.3r: POC da tela do mapa-múndi no jogo (fundo de prova, regiões coloridas e cinza, clique em cinza recusado, região colorida abre o mapa da região).
 - [ ] P4.4: homologação das nove áreas de Athkatla e evidência S2s.
 - [x] Decisões D5 (mapa licenciado no estilo dos jogos; sem licença adequada, desenho próprio), D6 (Amn colorida; Costa da Espada, Norte e Cormyr em cinza) e D7 (botão no mapa da região), 2026-12-02.

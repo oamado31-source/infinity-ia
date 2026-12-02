@@ -1,0 +1,602 @@
+{
+  "schema": "infinity-ai.world-map.v1",
+  "year_dr": 1369,
+  "map_id": "faerun-mesa",
+  "frame": {
+    "width": 1000,
+    "height": 700,
+    "projection": "SCHEMATIC",
+    "north": "UP",
+    "note": "Coordenadas do nosso desenho (ADR-0156, D5): esquemáticas, fora de escala; cada posição guarda as relações do cânone que a justificam."
+  },
+  "regions": [
+    {
+      "id": "region:the-north",
+      "label": {
+        "x": 260,
+        "y": 110
+      },
+      "area_maps": [],
+      "evidence": [
+        {
+          "relation": "NEAR",
+          "entry": "region:the-north",
+          "source_id": "fr-campaign-setting-1993",
+          "target": "region:waterdeep",
+          "note": "ao norte e a leste de Águas Profundas"
+        }
+      ]
+    },
+    {
+      "id": "region:sword-coast",
+      "label": {
+        "x": 230,
+        "y": 280
+      },
+      "area_maps": [],
+      "evidence": [
+        {
+          "relation": "NORTH_OF",
+          "entry": "region:sword-coast",
+          "source_id": "volos-guide-to-the-sword-coast",
+          "target": "region:amn",
+          "note": "entre Águas Profundas, ao norte, e Amn, ao sul"
+        },
+        {
+          "relation": "SOUTH_OF",
+          "entry": "region:sword-coast",
+          "source_id": "volos-guide-to-the-sword-coast",
+          "target": "region:waterdeep"
+        }
+      ]
+    },
+    {
+      "id": "region:amn",
+      "label": {
+        "x": 290,
+        "y": 470
+      },
+      "area_maps": [
+        {
+          "game": "BG2EE",
+          "worldmap": "WORLDMAP"
+        }
+      ],
+      "evidence": [
+        {
+          "relation": "SOUTH_OF",
+          "entry": "region:amn",
+          "source_id": "lands-of-intrigue",
+          "target": "region:sword-coast",
+          "note": "sul da Costa da Espada"
+        }
+      ]
+    },
+    {
+      "id": "region:tethyr",
+      "label": {
+        "x": 250,
+        "y": 600
+      },
+      "area_maps": [
+        {
+          "game": "BG2EE",
+          "worldmap": "WORLDM25"
+        }
+      ],
+      "evidence": [
+        {
+          "relation": "SOUTH_OF",
+          "entry": "region:tethyr",
+          "source_id": "lands-of-intrigue",
+          "target": "region:amn",
+          "note": "reino ao sul de Amn"
+        }
+      ]
+    },
+    {
+      "id": "region:cormyr",
+      "label": {
+        "x": 600,
+        "y": 300
+      },
+      "area_maps": [],
+      "evidence": [
+        {
+          "relation": "IN_REGION",
+          "entry": "region:cormyr",
+          "source_id": "volos-guide-to-cormyr",
+          "target": "region:faerun",
+          "note": "sem relação de direção no cânone do pacote; posição esquemática a refinar"
+        }
+      ]
+    }
+  ],
+  "places": [
+    {
+      "id": "region:waterdeep",
+      "kind": "CITY",
+      "region_id": "region:the-north",
+      "position": {
+        "x": 200,
+        "y": 170,
+        "precision": "SCHEMATIC"
+      },
+      "evidence": [
+        {
+          "relation": "COAST",
+          "entry": "region:waterdeep",
+          "source_id": "fr-campaign-setting-1993",
+          "note": "grande porto"
+        }
+      ]
+    },
+    {
+      "id": "region:neverwinter",
+      "kind": "CITY",
+      "region_id": "region:the-north",
+      "position": {
+        "x": 180,
+        "y": 110,
+        "precision": "SCHEMATIC"
+      },
+      "evidence": [
+        {
+          "relation": "COAST",
+          "entry": "region:neverwinter",
+          "source_id": "the-north-1996",
+          "note": "porto que não congela"
+        }
+      ]
+    },
+    {
+      "id": "region:baldurs-gate",
+      "kind": "CITY",
+      "region_id": "region:sword-coast",
+      "position": {
+        "x": 195,
+        "y": 320,
+        "precision": "SCHEMATIC"
+      },
+      "evidence": [
+        {
+          "relation": "COAST",
+          "entry": "region:baldurs-gate",
+          "source_id": "volos-guide-to-the-sword-coast",
+          "note": "grande porto"
+        }
+      ]
+    },
+    {
+      "id": "place:candlekeep",
+      "kind": "LANDMARK",
+      "region_id": "region:sword-coast",
+      "position": {
+        "x": 170,
+        "y": 345,
+        "precision": "SCHEMATIC"
+      },
+      "evidence": [
+        {
+          "relation": "COAST",
+          "entry": "place:candlekeep",
+          "source_id": "volos-guide-to-the-sword-coast",
+          "note": "cidadela à beira-mar"
+        }
+      ]
+    },
+    {
+      "id": "region:beregost",
+      "kind": "TOWN",
+      "region_id": "region:sword-coast",
+      "position": {
+        "x": 210,
+        "y": 365,
+        "precision": "SCHEMATIC"
+      },
+      "evidence": [
+        {
+          "relation": "ON_ROAD",
+          "entry": "region:beregost",
+          "source_id": "volos-guide-to-the-sword-coast",
+          "target": "road:coast-way",
+          "note": "na Estrada da Costa"
+        },
+        {
+          "relation": "SOUTH_OF",
+          "entry": "region:beregost",
+          "source_id": "volos-guide-to-the-sword-coast",
+          "target": "region:baldurs-gate",
+          "note": "entre Baldur's Gate e Amn"
+        },
+        {
+          "relation": "NORTH_OF",
+          "entry": "region:beregost",
+          "source_id": "volos-guide-to-the-sword-coast",
+          "target": "region:amn"
+        }
+      ]
+    },
+    {
+      "id": "region:nashkel",
+      "kind": "TOWN",
+      "region_id": "region:amn",
+      "position": {
+        "x": 215,
+        "y": 400,
+        "precision": "SCHEMATIC"
+      },
+      "evidence": [
+        {
+          "relation": "SIDE_OF",
+          "entry": "region:nashkel",
+          "source_id": "lands-of-intrigue",
+          "target": "region:amn",
+          "side": "NORTH",
+          "note": "a cidade mais ao norte de Amn"
+        },
+        {
+          "relation": "IN_MOUNTAINS",
+          "entry": "region:nashkel",
+          "source_id": "lands-of-intrigue",
+          "target": "region:cloud-peaks",
+          "note": "nas encostas dos Picos das Nuvens"
+        }
+      ]
+    },
+    {
+      "id": "region:cloud-peaks",
+      "kind": "MOUNTAINS",
+      "region_id": "region:amn",
+      "position": {
+        "x": 230,
+        "y": 415,
+        "precision": "SCHEMATIC"
+      },
+      "evidence": [
+        {
+          "relation": "SIDE_OF",
+          "entry": "region:cloud-peaks",
+          "source_id": "lands-of-intrigue",
+          "target": "region:amn",
+          "side": "NORTH",
+          "note": "cordilheira que marca o norte de Amn"
+        }
+      ]
+    },
+    {
+      "id": "region:athkatla",
+      "kind": "CITY",
+      "region_id": "region:amn",
+      "position": {
+        "x": 190,
+        "y": 450,
+        "precision": "SCHEMATIC"
+      },
+      "evidence": [
+        {
+          "relation": "COAST",
+          "entry": "region:athkatla",
+          "source_id": "lands-of-intrigue",
+          "note": "um dos portos mais movimentados"
+        }
+      ]
+    },
+    {
+      "id": "region:crimmor",
+      "kind": "CITY",
+      "region_id": "region:amn",
+      "position": {
+        "x": 232,
+        "y": 445,
+        "precision": "SCHEMATIC"
+      },
+      "evidence": [
+        {
+          "relation": "RIVER",
+          "entry": "region:crimmor",
+          "source_id": "lands-of-intrigue",
+          "note": "rio Alandor, acima de Athkatla"
+        },
+        {
+          "relation": "NEAR",
+          "entry": "region:crimmor",
+          "source_id": "lands-of-intrigue",
+          "target": "region:athkatla",
+          "note": "as barcaças sobem o Alandor desde Athkatla"
+        }
+      ]
+    },
+    {
+      "id": "region:murann",
+      "kind": "CITY",
+      "region_id": "region:amn",
+      "position": {
+        "x": 180,
+        "y": 505,
+        "precision": "SCHEMATIC"
+      },
+      "evidence": [
+        {
+          "relation": "COAST",
+          "entry": "region:murann",
+          "source_id": "lands-of-intrigue",
+          "note": "porto no mar das Espadas"
+        }
+      ]
+    },
+    {
+      "id": "region:purskul",
+      "kind": "TOWN",
+      "region_id": "region:amn",
+      "position": {
+        "x": 225,
+        "y": 475,
+        "precision": "SCHEMATIC"
+      },
+      "evidence": [
+        {
+          "relation": "IN_REGION",
+          "entry": "region:purskul",
+          "source_id": "lands-of-intrigue",
+          "target": "region:amn",
+          "note": "cidade-celeiro; sem relação de direção no pacote"
+        }
+      ]
+    },
+    {
+      "id": "place:arnise-hold",
+      "kind": "LANDMARK",
+      "region_id": "region:amn",
+      "position": {
+        "x": 250,
+        "y": 462,
+        "precision": "SCHEMATIC"
+      },
+      "evidence": [
+        {
+          "relation": "IN_REGION",
+          "entry": "place:arnise-hold",
+          "source_id": "volos-guide-to-baldurs-gate-ii",
+          "target": "region:amn",
+          "note": "forte nas terras de Amn"
+        }
+      ]
+    },
+    {
+      "id": "region:esmeltaran",
+      "kind": "CITY",
+      "region_id": "region:amn",
+      "position": {
+        "x": 275,
+        "y": 482,
+        "precision": "SCHEMATIC"
+      },
+      "evidence": [
+        {
+          "relation": "LAKE",
+          "entry": "region:esmeltaran",
+          "source_id": "lands-of-intrigue",
+          "note": "à beira do lago Esmel"
+        }
+      ]
+    },
+    {
+      "id": "region:keczulla",
+      "kind": "TOWN",
+      "region_id": "region:amn",
+      "position": {
+        "x": 300,
+        "y": 455,
+        "precision": "SCHEMATIC"
+      },
+      "evidence": [
+        {
+          "relation": "SIDE_OF",
+          "entry": "region:keczulla",
+          "source_id": "lands-of-intrigue",
+          "target": "region:amn",
+          "side": "EAST",
+          "note": "cidade mineira do leste de Amn"
+        },
+        {
+          "relation": "ON_ROAD",
+          "entry": "region:keczulla",
+          "source_id": "lands-of-intrigue",
+          "target": "road:gem-road",
+          "note": "a Estrada das Gemas a liga a Esmeltaran"
+        }
+      ]
+    },
+    {
+      "id": "region:eshpurta",
+      "kind": "CITY",
+      "region_id": "region:amn",
+      "position": {
+        "x": 340,
+        "y": 450,
+        "precision": "SCHEMATIC"
+      },
+      "evidence": [
+        {
+          "relation": "SIDE_OF",
+          "entry": "region:eshpurta",
+          "source_id": "lands-of-intrigue",
+          "target": "region:amn",
+          "side": "EAST",
+          "note": "a Cidade-Escudo, no leste"
+        }
+      ]
+    },
+    {
+      "id": "region:imnescar",
+      "kind": "TOWN",
+      "region_id": "region:amn",
+      "position": {
+        "x": 235,
+        "y": 505,
+        "precision": "SCHEMATIC"
+      },
+      "evidence": [
+        {
+          "relation": "SIDE_OF",
+          "entry": "region:imnescar",
+          "source_id": "lands-of-intrigue",
+          "target": "region:amn",
+          "side": "SOUTH",
+          "note": "entreposto agrícola do sul de Amn"
+        }
+      ]
+    },
+    {
+      "id": "region:trademeet",
+      "kind": "TOWN",
+      "region_id": "region:amn",
+      "position": {
+        "x": 262,
+        "y": 522,
+        "precision": "SCHEMATIC"
+      },
+      "evidence": [
+        {
+          "relation": "IN_REGION",
+          "entry": "region:trademeet",
+          "source_id": "lands-of-intrigue",
+          "target": "region:amn",
+          "note": "cruzamento de caravanas; sem relação de direção no pacote"
+        }
+      ]
+    },
+    {
+      "id": "region:shilmista",
+      "kind": "FOREST",
+      "region_id": "region:amn",
+      "position": {
+        "x": 368,
+        "y": 490,
+        "precision": "SCHEMATIC"
+      },
+      "evidence": [
+        {
+          "relation": "SIDE_OF",
+          "entry": "region:shilmista",
+          "source_id": "lands-of-intrigue",
+          "target": "region:amn",
+          "side": "EAST",
+          "note": "floresta élfica no extremo leste"
+        }
+      ]
+    },
+    {
+      "id": "region:riatavin",
+      "kind": "CITY",
+      "region_id": "region:amn",
+      "position": {
+        "x": 392,
+        "y": 520,
+        "precision": "SCHEMATIC"
+      },
+      "evidence": [
+        {
+          "relation": "SIDE_OF",
+          "entry": "region:riatavin",
+          "source_id": "lands-of-intrigue",
+          "target": "region:amn",
+          "side": "EAST",
+          "note": "no extremo leste de Amn"
+        }
+      ]
+    },
+    {
+      "id": "region:zazesspur",
+      "kind": "CITY",
+      "region_id": "region:tethyr",
+      "position": {
+        "x": 190,
+        "y": 600,
+        "precision": "SCHEMATIC"
+      },
+      "evidence": [
+        {
+          "relation": "COAST",
+          "entry": "region:zazesspur",
+          "source_id": "lands-of-intrigue",
+          "note": "o grande porto de Tethyr"
+        }
+      ]
+    },
+    {
+      "id": "region:darromar",
+      "kind": "CITY",
+      "region_id": "region:tethyr",
+      "position": {
+        "x": 262,
+        "y": 612,
+        "precision": "SCHEMATIC"
+      },
+      "evidence": [
+        {
+          "relation": "SIDE_OF",
+          "entry": "region:darromar",
+          "source_id": "lands-of-intrigue",
+          "target": "region:tethyr",
+          "side": "CENTER",
+          "note": "no centro do reino"
+        }
+      ]
+    },
+    {
+      "id": "region:suzail",
+      "kind": "CITY",
+      "region_id": "region:cormyr",
+      "position": {
+        "x": 610,
+        "y": 322,
+        "precision": "SCHEMATIC"
+      },
+      "evidence": [
+        {
+          "relation": "IN_REGION",
+          "entry": "region:suzail",
+          "source_id": "cormyr-1994",
+          "target": "region:cormyr",
+          "note": "capital real de Cormyr"
+        }
+      ]
+    }
+  ],
+  "roads": [
+    {
+      "id": "road:coast-way",
+      "through": [
+        "region:baldurs-gate",
+        "region:beregost"
+      ],
+      "evidence": [
+        {
+          "relation": "ON_ROAD",
+          "entry": "region:beregost",
+          "source_id": "volos-guide-to-the-sword-coast",
+          "target": "road:coast-way",
+          "note": "a Estrada da Costa passa por Beregost, entre Baldur's Gate e Amn"
+        }
+      ]
+    },
+    {
+      "id": "road:gem-road",
+      "through": [
+        "region:keczulla",
+        "region:esmeltaran"
+      ],
+      "evidence": [
+        {
+          "relation": "ON_ROAD",
+          "entry": "region:keczulla",
+          "source_id": "lands-of-intrigue",
+          "target": "road:gem-road",
+          "note": "terminada em 1366 DR, liga Keczulla a Esmeltaran"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,143 @@
+{
+  "schema": "infinity-ai.atlas-homologations.v1",
+  "year_dr": 1369,
+  "curation_id": "athkatla-pilot",
+  "note": "P4.4 (SPEC-015, CR-2026-043 D3): o mantenedor percorreu as nove áreas no jogo; conferido pelo save P44-ATHKATLA e pelo log (evidência S2t).",
+  "homologations": [
+    {
+      "subarea_id": "subarea:athkatla-bridge-exterior",
+      "resref": "AR0500",
+      "build_fingerprint": "sha256:c16d44dc341e99b3d6d7ecd7b6315b42ceccd12f764c5302e921a4be6720ef2f",
+      "date": "2026-12-02",
+      "by": "mantenedor",
+      "evidence": "S2t",
+      "checks": {
+        "loads": true,
+        "transition": true,
+        "are_sha256": "8990c44bb21267f1b069ba6cc3015a9d2029b12472101175bde3328e6429deee",
+        "in_save": true,
+        "entered_this_session": true
+      }
+    },
+    {
+      "subarea_id": "subarea:athkatla-copper-coronet-interior",
+      "resref": "AR0406",
+      "build_fingerprint": "sha256:c16d44dc341e99b3d6d7ecd7b6315b42ceccd12f764c5302e921a4be6720ef2f",
+      "date": "2026-12-02",
+      "by": "mantenedor",
+      "evidence": "S2t",
+      "checks": {
+        "loads": true,
+        "transition": true,
+        "are_sha256": "f402c098a609602e0c3aefa3b2b00149799ba974d5cffe4903f518733117f0c1",
+        "in_save": true,
+        "entered_this_session": false
+      }
+    },
+    {
+      "subarea_id": "subarea:athkatla-docks-exterior",
+      "resref": "AR0300",
+      "build_fingerprint": "sha256:c16d44dc341e99b3d6d7ecd7b6315b42ceccd12f764c5302e921a4be6720ef2f",
+      "date": "2026-12-02",
+      "by": "mantenedor",
+      "evidence": "S2t",
+      "checks": {
+        "loads": true,
+        "transition": true,
+        "are_sha256": "90f589af8d98cfb51da2484c23c23c06957413900b05d7ca9d4983db07deb9ae",
+        "in_save": true,
+        "entered_this_session": false
+      }
+    },
+    {
+      "subarea_id": "subarea:athkatla-gates-exterior",
+      "resref": "AR0020",
+      "build_fingerprint": "sha256:c16d44dc341e99b3d6d7ecd7b6315b42ceccd12f764c5302e921a4be6720ef2f",
+      "date": "2026-12-02",
+      "by": "mantenedor",
+      "evidence": "S2t",
+      "checks": {
+        "loads": true,
+        "transition": true,
+        "are_sha256": "afb2229689c91e28508f2474c4fdebe7797eadf71dd2e3c2472e53861b120444",
+        "in_save": true,
+        "entered_this_session": true
+      }
+    },
+    {
+      "subarea_id": "subarea:athkatla-government-exterior",
+      "resref": "AR1000",
+      "build_fingerprint": "sha256:c16d44dc341e99b3d6d7ecd7b6315b42ceccd12f764c5302e921a4be6720ef2f",
+      "date": "2026-12-02",
+      "by": "mantenedor",
+      "evidence": "S2t",
+      "checks": {
+        "loads": true,
+        "transition": true,
+        "are_sha256": "9bba8a27d949160390c3888d89eb4c45595a83a369d1da9084d4d3def6f37286",
+        "in_save": true,
+        "entered_this_session": true
+      }
+    },
+    {
+      "subarea_id": "subarea:athkatla-graveyard-exterior",
+      "resref": "AR0800",
+      "build_fingerprint": "sha256:c16d44dc341e99b3d6d7ecd7b6315b42ceccd12f764c5302e921a4be6720ef2f",
+      "date": "2026-12-02",
+      "by": "mantenedor",
+      "evidence": "S2t",
+      "checks": {
+        "loads": true,
+        "transition": true,
+        "are_sha256": "98b3d4ee6b0f917876b52207dc03a6b5a01ac7eb5edac160b62a264fe251b33d",
+        "in_save": true,
+        "entered_this_session": true
+      }
+    },
+    {
+      "subarea_id": "subarea:athkatla-slums-exterior",
+      "resref": "AR0400",
+      "build_fingerprint": "sha256:c16d44dc341e99b3d6d7ecd7b6315b42ceccd12f764c5302e921a4be6720ef2f",
+      "date": "2026-12-02",
+      "by": "mantenedor",
+      "evidence": "S2t",
+      "checks": {
+        "loads": true,
+        "transition": true,
+        "are_sha256": "68343cbd29119a57ea332fb7d1c74895d051eff37891ee76fd22cd1336158ac8",
+        "in_save": true,
+        "entered_this_session": false
+      }
+    },
+    {
+      "subarea_id": "subarea:athkatla-temple-exterior",
+      "resref": "AR0900",
+      "build_fingerprint": "sha256:c16d44dc341e99b3d6d7ecd7b6315b42ceccd12f764c5302e921a4be6720ef2f",
+      "date": "2026-12-02",
+      "by": "mantenedor",
+      "evidence": "S2t",
+      "checks": {
+        "loads": true,
+        "transition": true,
+        "are_sha256": "0c005090544352627916abe0f8bb399ebc27cf2f10fa57587ec78ba8e62c4402",
+        "in_save": true,
+        "entered_this_session": true
+      }
+    },
+    {
+      "subarea_id": "subarea:athkatla-waukeen-exterior",
+      "resref": "AR0700",
+      "build_fingerprint": "sha256:c16d44dc341e99b3d6d7ecd7b6315b42ceccd12f764c5302e921a4be6720ef2f",
+      "date": "2026-12-02",
+      "by": "mantenedor",
+      "evidence": "S2t",
+      "checks": {
+        "loads": true,
+        "transition": true,
+        "are_sha256": "5a49113832c08e82ea11fc15313a473dc5d2e072c774f7511b1945e55725e457",
+        "in_save": true,
+        "entered_this_session": true
+      }
+    }
+  ]
+}

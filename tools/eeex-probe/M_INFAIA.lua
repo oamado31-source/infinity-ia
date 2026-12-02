@@ -1226,6 +1226,111 @@ function INFAI_ACT_Tick()
 	return false
 end
 
+-- SPEC-015 P4.3r (ADR-0156, D7): o mapa-mundi de mesa, a terceira camada de mapa. Um botao
+-- "Mapa-mundi" fica sobre o mapa da regiao do jogo (menu WORLD_MAP) e abre a tela INFAI_MUNDI
+-- (INFAIMUN.menu, fundo INFAIMUN.MOS), cujos nomes, estados e textos vem de override\INFAIMUN.lua
+-- (gerado da vista do mapa-mundi: so dados). Regiao colorida: o clique volta ao mapa da regiao.
+-- Regiao cinza: o clique e recusado com uma linha na tela. O mapa da regiao nao e alterado.
+INFAI_MUNDI_Message = ""
+
+local function infai_mundi_load()
+	INFAI_MUNDI_Data = nil
+	infai_act_drop_cached("INFAIMUN")
+	pcall(Infinity_DoFile, "INFAIMUN")
+	if type(INFAI_MUNDI_Data) ~= "table" or type(INFAI_MUNDI_Data.regions) ~= "table" then
+		INFAI_MUNDI_Data = nil
+	end
+	return INFAI_MUNDI_Data
+end
+
+local function infai_mundi_text(key)
+	local d = INFAI_MUNDI_Data or infai_mundi_load()
+	if d == nil or type(d[key]) ~= "string" then return "" end
+	return d[key]
+end
+
+function INFAI_MUNDI_Title() return infai_mundi_text("title") end
+function INFAI_MUNDI_ButtonText() return infai_mundi_text("button") end
+
+local function infai_mundi_entry(id)
+	local d = INFAI_MUNDI_Data
+	if d == nil or type(id) ~= "string" then return nil end
+	return (d.regions or {})[id] or (d.places or {})[id]
+end
+
+function INFAI_MUNDI_Name(id)
+	local e = infai_mundi_entry(id)
+	if e == nil or type(e.name) ~= "string" then return "" end
+	return e.name
+end
+
+function INFAI_MUNDI_Tip(id)
+	local d = INFAI_MUNDI_Data
+	local r = d and d.regions and d.regions[id]
+	if r == nil then return "" end
+	return infai_mundi_text(r.coloured == true and "tip_open" or "tip_planned")
+end
+
+function INFAI_MUNDI_Open()
+	if infai_mundi_load() == nil then return end
+	INFAI_MUNDI_Message = ""
+	Infinity_PushMenu("INFAI_MUNDI")
+end
+
+function INFAI_MUNDI_Close()
+	Infinity_PopMenu("INFAI_MUNDI")
+end
+
+-- Regiao colorida: volta ao mapa da regiao (o que esta embaixo). Cinza: recusa, com uma linha.
+function INFAI_MUNDI_Click(id)
+	local d = INFAI_MUNDI_Data
+	local r = d and d.regions and d.regions[id]
+	if r == nil then return end
+	if r.coloured == true then
+		Infinity_PopMenu("INFAI_MUNDI")
+	else
+		INFAI_MUNDI_Message = INFAI_MUNDI_Name(id) .. infai_mundi_text("not_developed")
+	end
+end
+
+-- ADR-0156: o mapa-mundi do jogo e o mapa da regiao, e os textos dizem isso. O jogo le o titulo
+-- do WORLD_MAP e o texto do botao do mapa da area uma vez, quando carrega a interface (teste
+-- 2026-12-02: trocar a string depois nao muda nada); os nossos ficam por cima, no INFAIMUN.menu
+-- (o titulo sobre uma faixa preta; o botao igual ao do jogo, com a mesma acao).
+function INFAI_MUNDI_RegionTitle() return infai_mundi_text("region_map_title") end
+function INFAI_MUNDI_RegionButton() return infai_mundi_text("region_map_button") end
+
+-- A mesma acao do botao do jogo no mapa da area (UI.MENU, AREA_MAP_TITLE): abrir o mapa da regiao.
+function INFAI_MUNDI_OpenRegionMap()
+	worldMapScreen:StartWorldMap(0)
+	e:SelectEngine(worldMapScreen)
+end
+
+-- Um menu nosso vive sobre um menu do jogo enquanto ele esta aberto: entra no onOpen e sai no
+-- onClose, chamando as funcoes originais (o WORLD_MAP do jogo nao tem onOpen).
+local function infai_mundi_ride(game_menu, ours, also_close)
+	local ok, menu = pcall(EEex_Menu_Find, game_menu)
+	if not ok or menu == nil then return end
+	local old_open = EEex_Menu_GetItemFunction(menu.reference_onOpen)
+	EEex_Menu_SetItemFunction(menu.reference_onOpen, function()
+		local result = nil
+		if old_open ~= nil then result = old_open() end
+		pcall(Infinity_PushMenu, ours)
+		return result
+	end)
+	local old_close = EEex_Menu_GetItemFunction(menu.reference_onClose)
+	EEex_Menu_SetItemFunction(menu.reference_onClose, function()
+		if also_close ~= nil then pcall(Infinity_PopMenu, also_close) end
+		pcall(Infinity_PopMenu, ours)
+		if old_close ~= nil then return old_close() end
+	end)
+end
+
+function INFAI_MUNDI_Hook()
+	infai_mundi_ride("WORLD_MAP", "INFAI_MUNDI_BOTAO", "INFAI_MUNDI")     -- o mapa da regiao
+	infai_mundi_ride("AREA_MAP_TITLE", "INFAI_MUNDI_AREA", nil)           -- o mapa da area
+end
+
 -- ADR-0153: as nossas quests na aba Missoes do diario. O jogo agrupa as entradas pela tabela que
 -- buildQuestsTable monta ao carregar um jogo; as nossas entram depois das do jogo, de
 -- override\INFAIJRL.lua (gerado pela ferramenta de dialogos: so numeros, strrefs nossos). Nenhuma
@@ -1259,6 +1364,7 @@ infai_jrl_wrap()
 EEex_Menu_AddMainFileLoadedListener(function()
 	EEex_Menu_LoadFile("INFAIAM")
 	infai_jrl_wrap()
+	if pcall(EEex_Menu_LoadFile, "INFAIMUN") then pcall(INFAI_MUNDI_Hook) end   -- SPEC-015 P4.3r
 end)
 
 local function infai_act_push_menu()

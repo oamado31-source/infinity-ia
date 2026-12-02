@@ -121,6 +121,13 @@ def check_world_map(doc: dict, pack: CanonPack) -> list[str]:
         if len(through) < 2 or any(t not in places for t in through):
             p.append(f'{rid}: a road runs through at least two places of the map')
 
+    # Directions about a region are checked against the centre of its places (its label is only
+    # where its name is drawn); a region with no places stands at its label.
+    for rid in regions:
+        pts = [where[pid] for pid, pl in places.items() if pl.get('region_id') == rid and pid in where]
+        if pts:
+            where[rid] = (sum(x for x, _ in pts) // len(pts), sum(y for _, y in pts) // len(pts))
+
     def check_evidence(owner: str, evidence) -> None:
         if not evidence:
             p.append(f'{owner}: a position needs at least one piece of evidence')

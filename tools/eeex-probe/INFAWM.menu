@@ -1,0 +1,9 @@
+menu
+{
+	name "INFAI_WM_Menu"
+	ignoreEsc
+	label
+	{
+		enabled "INFAI_WM_Tick()"
+	}
+}

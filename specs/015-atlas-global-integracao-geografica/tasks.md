@@ -1,6 +1,6 @@
 # Tarefas — SPEC-015 Atlas Global de Faerûn
 
-**Status:** P2.2 merged no PR #87; P2.3a: coleta real e CI do código aprovadas; revisão/merge pendentes.
+**Status:** P2.3a merged no PR #88; P2.3b concluída (coleta v2 com 429/429 áreas, gate fechado em 2026-12-01); P3 concluída (S2r, ADR-0155: atlas híbrido); próxima fase: P4.
 
 ## Governança e auditoria
 
@@ -44,14 +44,22 @@
 - [x] P2.2: revisão/continuidade aprovada pelo mantenedor, PR #87 merged após CI verde.
 - [x] P2.3a: implementar auditoria de presença, origem e hash de ARE, metadados selecionados e cruzamento de regiões de viagem/entradas, com testes sintéticos.
 - [x] P2.3a: validar CI, executar coleta real e reconciliar os 429 candidatos (429 lidos e interpretados nos campos selecionados; 423 KEY/BIF, 6 override, 763 regiões estáticas de viagem; evidência agregada de terminal).
-- [ ] P2.3a: revisão e merge após CI final; inspeção detalhada das conexões permanece pendente.
-- [ ] P2.3b: auditar WED/TIS/PVRZ e dependências ambientais, definir bindings explícitos por build com evidência SPEC-010/012, sem promover jogabilidade.
+- [x] P2.3a: revisão e merge do PR #88 após CI final aprovada; inspeção detalhada das conexões permanece pendente.
+- [x] P2.3b: implementar leitura WED/TIS selecionada, referências PVRZ/BMP/MOS/BCS catalogadas, grafo estático e vínculos candidatos das subáreas curadas, sem promoção.
+- [x] P2.3b: CI e primeira coleta real (375 WED, 390 TIS, 2.365 nomes PVRZ catalogados, 427/429 referências visuais observadas, 649 pares direcionados, nove vínculos candidatos, 93 sugestões, zero homologações).
+- [x] P2.3b: diagnosticar as duas exceções visuais e as duas entradas UNKNOWN; revisar sugestões, causas e eventuais correções antes de fechar o gate (falso positivo do WED AR0510 corrigido; coleta v2 com 429/429; AR0603 e AR2900 classificadas como indisponíveis).
+- [x] P2.3b: gate fechado pelo mantenedor em 2026-12-01; a validação de páginas PVRZ, mapas auxiliares, dependências ambientais e novas associações SPEC-010/012 passa para a P4, por área promovida.
 
 ## Mapa e navegação
 
-- [ ] Executar POC WMP/UI nativa para mapa-base, imagem, marcadores, ícones e posições.
-- [ ] Implementar POC de estados cinza/parcial/ativo.
-- [ ] Avaliar camada UI própria se WMP não suportar os estados exigidos.
+- [ ] P4: para cada área promovida, coletar de novo na build em uso e validar páginas PVRZ, mapas auxiliares e dependências ambientais.
+
+- [x] Executar POC WMP/UI nativa para mapa-base, imagem, marcadores, ícones e posições (S2r).
+- [x] Implementar POC de estados cinza/parcial/ativo (S2r: bits aplicados pelo EEex em tempo de jogo, persistem no save).
+- [x] Avaliar camada UI própria se WMP não suportar os estados exigidos (ADR-0155: só para fora de Amn, na P5).
+- [ ] P4: definir e testar a regra de composição do estado do atlas com o da campanha (ADR-0155: o atlas não libera o que a campanha não liberou).
+- [ ] P4: gerador do arquivo de estados a partir do registry e módulo EEex de pedidos fechados (o probe M_INFAWM.lua da P3 já saiu do override).
+- [ ] P5: tela própria do atlas para localidades fora de Amn, com fundo próprio ou licenciado.
 - [ ] Vincular uma área BG2:EE existente a uma localidade canônica com evidência.
 - [ ] Definir viagem mecânica de PCs separada do grafo de NPCs do documento 69.
 - [ ] Provar transição entre áreas no motor; não presumir que TRAVEL do ADR-0146 cubra áreas nativas.

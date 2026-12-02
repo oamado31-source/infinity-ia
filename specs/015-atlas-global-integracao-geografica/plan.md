@@ -1,6 +1,6 @@
 # Plano — SPEC-015 Atlas Global de Faerûn
 
-**Status:** escopo P0 aprovado pelo mantenedor em 2026-11-28; P1 concluída; P2.1 validada em worktree limpa e merged; P2.2 concluída e merged no PR #87; P2.3a concluída e merged no PR #88; P2.3b concluída: coleta v2 com 429/429 áreas e gate fechado em 2026-12-01, com páginas PVRZ e mapas auxiliares adiados para a P4. Próxima fase: P3.  
+**Status:** escopo P0 aprovado pelo mantenedor em 2026-11-28; P1 concluída; P2.1 validada em worktree limpa e merged; P2.2 concluída e merged no PR #87; P2.3a concluída e merged no PR #88; P2.3b concluída: coleta v2 com 429/429 áreas e gate fechado em 2026-12-01, com páginas PVRZ e mapas auxiliares adiados para a P4. P3 concluída em 2026-12-01: o mapa-múndi nativo mostra PLANNED, PARTIAL e ACTIVE com bits aplicados pelo EEex (S2r); G3 fechado com o atlas híbrido (ADR-0155). Próxima fase: P4.  
 **Baseline main:** `40e1495a560c1ea2cb42b1e7cfc1528e19ea63b6` (merge do PR #84).  
 **Branch P1:** `feat/spec-015-wmp-readonly-p1`, criada a partir do merge aprovado do PR #84.  
 **Primeiro alvo:** BG2:EE em laboratório isolado; single-player. Nenhuma build cumulativa é presumida.

@@ -1,6 +1,6 @@
 # Tarefas — SPEC-015 Atlas Global de Faerûn
 
-**Status:** P2.3a merged no PR #88; P2.3b concluída (coleta v2 com 429/429 áreas, gate fechado em 2026-12-01); próxima fase: P3, POC visual.
+**Status:** P2.3a merged no PR #88; P2.3b concluída (coleta v2 com 429/429 áreas, gate fechado em 2026-12-01); P3 concluída (S2r, ADR-0155: atlas híbrido); próxima fase: P4.
 
 ## Governança e auditoria
 
@@ -54,9 +54,12 @@
 
 - [ ] P4: para cada área promovida, coletar de novo na build em uso e validar páginas PVRZ, mapas auxiliares e dependências ambientais.
 
-- [ ] Executar POC WMP/UI nativa para mapa-base, imagem, marcadores, ícones e posições.
-- [ ] Implementar POC de estados cinza/parcial/ativo.
-- [ ] Avaliar camada UI própria se WMP não suportar os estados exigidos.
+- [x] Executar POC WMP/UI nativa para mapa-base, imagem, marcadores, ícones e posições (S2r).
+- [x] Implementar POC de estados cinza/parcial/ativo (S2r: bits aplicados pelo EEex em tempo de jogo, persistem no save).
+- [x] Avaliar camada UI própria se WMP não suportar os estados exigidos (ADR-0155: só para fora de Amn, na P5).
+- [ ] P4: definir e testar a regra de composição do estado do atlas com o da campanha (ADR-0155: o atlas não libera o que a campanha não liberou).
+- [ ] P4: gerador do arquivo de estados a partir do registry e módulo EEex de pedidos fechados (o probe M_INFAWM.lua da P3 já saiu do override).
+- [ ] P5: tela própria do atlas para localidades fora de Amn, com fundo próprio ou licenciado.
 - [ ] Vincular uma área BG2:EE existente a uma localidade canônica com evidência.
 - [ ] Definir viagem mecânica de PCs separada do grafo de NPCs do documento 69.
 - [ ] Provar transição entre áreas no motor; não presumir que TRAVEL do ADR-0146 cubra áreas nativas.

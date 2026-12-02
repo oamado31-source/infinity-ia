@@ -83,6 +83,18 @@ class StateTests(unittest.TestCase):
                                                            'resref': 'AR0300',
                                                            'build_fingerprint': FP}]})
 
+    def test_homologation_files_are_read_together(self):
+        merged = atlas_state.merge_homologations([homologations(('subarea:docks', 'AR0300')),
+                                                  homologations(('subarea:slums', 'AR0400'))])
+        self.assertEqual(derive_state(*build(), homologations=merged)['localities'][0]['atlas_status'],
+                         'ACTIVE')
+        self.assertIsNone(atlas_state.merge_homologations([]))
+        with self.assertRaises(GameDataError):
+            atlas_state.merge_homologations([homologations(('subarea:docks', 'AR0300')),
+                                             homologations(('subarea:docks', 'AR0300'))])
+        with self.assertRaises(GameDataError):
+            atlas_state.merge_homologations([{'schema': 'other', 'homologations': []}])
+
     def test_written_outside_the_repository_only(self):
         state = derive_state(*build())
         with tempfile.TemporaryDirectory() as tmp:
@@ -105,6 +117,21 @@ class ShippedHomologationsTests(unittest.TestCase):
             self.assertRegex(h['build_fingerprint'], r'^sha256:[a-f0-9]{64}$')
             self.assertEqual((h['evidence'], h['by']), ('S2t', 'mantenedor'))
             self.assertTrue(h['checks']['loads'] and h['checks']['transition'])
+
+    def test_amn_homologations_match_the_new_exteriors(self):
+        import json
+        geo = ROOT / 'knowledge' / 'geography' / '1369-DR'
+        doc = json.loads((geo / 'amn-homologacoes.v1.json').read_text(encoding='utf-8'))
+        amn = json.loads((geo / 'amn.v1.json').read_text(encoding='utf-8'))
+        pilot = json.loads((geo / 'athkatla-pilot.v1.json').read_text(encoding='utf-8'))
+        new = {(s['id'], s['candidate_resrefs'][0]) for s in amn['subareas']} - \
+            {(s['id'], s['candidate_resrefs'][0]) for s in pilot['subareas']}
+        self.assertEqual({(h['subarea_id'], h['resref']) for h in doc['homologations']}, new)
+        for h in doc['homologations']:
+            self.assertEqual((h['evidence'], h['by']), ('S2u', 'mantenedor'))
+            self.assertTrue(h['checks']['loads'] and h['checks']['transition'])
+        athkatla = json.loads((geo / 'athkatla-homologacoes.v1.json').read_text(encoding='utf-8'))
+        self.assertIsNotNone(atlas_state.merge_homologations([athkatla, doc]))
 
 
 if __name__ == '__main__':

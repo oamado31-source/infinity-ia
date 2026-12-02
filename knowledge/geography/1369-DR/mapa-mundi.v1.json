@@ -563,6 +563,45 @@
           "note": "capital real de Cormyr"
         }
       ]
+    },
+    {
+      "id": "region:umar-hills",
+      "kind": "HILLS",
+      "region_id": "region:amn",
+      "position": {
+        "x": 345,
+        "y": 515,
+        "precision": "SCHEMATIC"
+      },
+      "evidence": [
+        {
+          "relation": "SIDE_OF",
+          "entry": "region:umar-hills",
+          "source_id": "lands-of-intrigue",
+          "target": "region:amn",
+          "side": "SOUTH",
+          "note": "contrafortes das Small Teeth, no sul de Amn"
+        }
+      ]
+    },
+    {
+      "id": "region:windspear-hills",
+      "kind": "HILLS",
+      "region_id": "region:amn",
+      "position": {
+        "x": 440,
+        "y": 380,
+        "precision": "SCHEMATIC"
+      },
+      "evidence": [
+        {
+          "relation": "IN_REGION",
+          "entry": "region:windspear-hills",
+          "source_id": "game-data-local",
+          "target": "region:amn",
+          "note": "colinas no interior de Amn; o cânone do pacote não dá direção"
+        }
+      ]
     }
   ],
   "roads": [

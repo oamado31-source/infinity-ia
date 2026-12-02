@@ -42,6 +42,21 @@ class HierarchyTests(unittest.TestCase):
         self.assertNotEqual(report['registry_revision'], self.base['registry_revision'])
         self.assertEqual(report['inputs']['base_registry_revision'], self.base['registry_revision'])
 
+    def test_amn_manifest_extends_the_pilot(self):
+        # SPEC-015 P4.5: Athkatla's nine plus Trademeet, Arnise Hold, Umar and Windspear Hills
+        amn = json.loads((ROOT / 'knowledge/geography/1369-DR/amn.v1.json').read_text(encoding='utf-8'))
+        report = self.build(amn)
+        self.assertEqual(report['summary']['curated_nodes'], 15)
+        self.assertEqual(report['summary']['declared_subareas'], 13)
+        pilot_ids = {s['id'] for s in self.pilot['subareas']}
+        amn_ids = {s['id'] for s in amn['subareas']}
+        self.assertLessEqual(pilot_ids, amn_ids)                 # the pilot is kept as it is
+        nodes = {n['canonical_id']: n for n in report['nodes']}
+        for cid in ('region:trademeet', 'place:arnise-hold', 'region:umar-hills',
+                    'region:windspear-hills'):
+            self.assertEqual((nodes[cid]['role'], nodes[cid]['geographic_parent_id']),
+                             ('LOCALITY', 'region:amn'))
+
     def test_schemas(self):
         from jsonschema import Draft202012Validator
         for name, document in [('curation.v1.schema.json', self.pilot),

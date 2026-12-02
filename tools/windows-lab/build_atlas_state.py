@@ -7,7 +7,9 @@ outside the repository. The game's maps are never changed (ADR-0156).
   DIR=~/.infinity-ai/knowledge/install-<fp>
   python tools/windows-lab/build_atlas_state.py --bindings $DIR/atlas-bindings.<rev>.json \
     --registry $DIR/atlas-registry.1369.pt_BR.<rev>.json \
-    [--homologations knowledge/geography/1369-DR/<file>.json]
+    [--homologations knowledge/geography/1369-DR/<file>.json ...]
+
+--homologations can be repeated (one file per curation); their records are read together.
 """
 import argparse
 import json
@@ -16,21 +18,22 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'src'))
-from infinity_ai.geography.atlas_state import derive_state, write_state  # noqa: E402
+from infinity_ai.geography.atlas_state import (  # noqa: E402
+    derive_state, merge_homologations, write_state)
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     for name in ('bindings', 'registry'):
         ap.add_argument('--' + name, required=True, type=Path)
-    ap.add_argument('--homologations', type=Path)
+    ap.add_argument('--homologations', type=Path, action='append', default=[])
     args = ap.parse_args()
     paths = {n: getattr(args, n).resolve() for n in ('bindings', 'registry')}
     if len({p.parent for p in paths.values()}) != 1 or any(ROOT in p.parents for p in paths.values()):
         ap.error('the build reports must be in the same local install directory outside the repository')
     docs = {n: json.loads(p.read_text(encoding='utf-8')) for n, p in paths.items()}
-    homologations = (json.loads(args.homologations.read_text(encoding='utf-8'))
-                     if args.homologations else None)
+    homologations = merge_homologations(
+        [json.loads(p.read_text(encoding='utf-8')) for p in args.homologations])
     state = derive_state(docs['bindings'], docs['registry'], homologations=homologations)
     out = write_state(state, paths['bindings'].parent)
     print(json.dumps(state['summary'], sort_keys=True))

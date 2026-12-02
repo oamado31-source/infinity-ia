@@ -1,0 +1,68 @@
+{
+  "schema": "infinity-ai.atlas-homologations.v1",
+  "year_dr": 1369,
+  "curation_id": "amn",
+  "note": "P4.5 (SPEC-015): o mantenedor viajou pelo mapa regional às quatro áreas exteriores novas de Amn; conferido pelo save P45-AMN e pelo log (evidência S2u).",
+  "homologations": [
+    {
+      "subarea_id": "subarea:arnise-hold-exterior",
+      "resref": "AR1300",
+      "build_fingerprint": "sha256:c16d44dc341e99b3d6d7ecd7b6315b42ceccd12f764c5302e921a4be6720ef2f",
+      "date": "2026-12-02",
+      "by": "mantenedor",
+      "evidence": "S2u",
+      "checks": {
+        "loads": true,
+        "transition": true,
+        "are_sha256": "5fdbc7c5fca74890e215ecd60a32b7483bdf3694235425de9f6670cdf39d17f4",
+        "in_save": true,
+        "entered_this_session": true
+      }
+    },
+    {
+      "subarea_id": "subarea:trademeet-exterior",
+      "resref": "AR2000",
+      "build_fingerprint": "sha256:c16d44dc341e99b3d6d7ecd7b6315b42ceccd12f764c5302e921a4be6720ef2f",
+      "date": "2026-12-02",
+      "by": "mantenedor",
+      "evidence": "S2u",
+      "checks": {
+        "loads": true,
+        "transition": true,
+        "are_sha256": "4f05cfa952f192c44767fddc42e665270584829b5df70d7af55759c89ec7d327",
+        "in_save": true,
+        "entered_this_session": true
+      }
+    },
+    {
+      "subarea_id": "subarea:umar-hills-exterior",
+      "resref": "AR1100",
+      "build_fingerprint": "sha256:c16d44dc341e99b3d6d7ecd7b6315b42ceccd12f764c5302e921a4be6720ef2f",
+      "date": "2026-12-02",
+      "by": "mantenedor",
+      "evidence": "S2u",
+      "checks": {
+        "loads": true,
+        "transition": true,
+        "are_sha256": "14c4e623125e15df6ddcaed4fa725e423640052835b51d814ca3efbf063f0597",
+        "in_save": true,
+        "entered_this_session": true
+      }
+    },
+    {
+      "subarea_id": "subarea:windspear-hills-exterior",
+      "resref": "AR1200",
+      "build_fingerprint": "sha256:c16d44dc341e99b3d6d7ecd7b6315b42ceccd12f764c5302e921a4be6720ef2f",
+      "date": "2026-12-02",
+      "by": "mantenedor",
+      "evidence": "S2u",
+      "checks": {
+        "loads": true,
+        "transition": true,
+        "are_sha256": "4640233241fdf30782b800effe09dead074abb738c4cb5df3b2a7928ecbe7163",
+        "in_save": true,
+        "entered_this_session": true
+      }
+    }
+  ]
+}

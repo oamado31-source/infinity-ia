@@ -124,7 +124,8 @@ Um PR por incremento, como nas fases anteriores.
 | P4.3r — POC da tela do mapa-múndi | Tela EEex própria com fundo de prova, regiões coloridas e cinza, tooltip, clique em cinza recusado e clique em região colorida abrindo o mapa da região nativo. | Teste no jogo, evidência |
 | P4.4 — Homologação de Athkatla | O mantenedor entra nas nove áreas; Amn fica colorida (PARTIAL ou ACTIVE) no mapa-múndi. | Homologações, evidência S2s |
 
-**Decisões abertas:**
-- **D5:** a fonte da arte do mapa-múndi.
-- **D6:** a primeira região a mostrar, com regiões cinza de exemplo, como Cormyr.
-- **D7:** como o jogador abre o mapa-múndi a partir do mapa da região.
+**Decisões do mantenedor (2026-12-02):**
+- **D5, a arte do mapa-múndi:** usar um mapa de Faerûn já existente, com licença que permita o uso e no estilo dos mapas dos jogos. Se não houver nenhum com licença adequada, o mapa é desenhado por nós a partir dos dados curados. A pesquisa de candidatos e licenças vem antes da P4.2r, porque as posições dos lugares dependem do mapa-base escolhido.
+  - **Resultado (2026-12-02):** nenhum mapa com licença adequada (docs/gamedata/atlas-mapa-mundi-fontes.md). O mantenedor escolheu o **desenho próprio**, no estilo de um mapa de Amn feito por fã e publicado no r/dndmaps. Esse mapa é só referência visual: paleta, relevo e letreiros; nada dele é copiado nem traçado. As posições vêm da curadoria, com fonte e precisão, no sistema de coordenadas do nosso desenho. O estilo está descrito em docs/gamedata/atlas-mapa-mundi-estilo.md.
+- **D6, a primeira região:** Amn (e o Tethyr de ToB) colorida. A Costa da Espada com Baldur's Gate, o Norte e Cormyr aparecem em cinza, como exemplos do que ainda não foi desenvolvido.
+- **D7, como abrir o mapa-múndi:** um botão "Mapa-múndi" na tela do mapa da região do jogo, seguindo as camadas área, região e mundo. A P4.3r prova que dá para acrescentar o botão.

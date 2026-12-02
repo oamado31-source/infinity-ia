@@ -1,6 +1,6 @@
 # Tarefas — SPEC-015 Atlas Global de Faerûn
 
-**Status:** P2.3a merged no PR #88; P2.3b concluída (coleta v2 com 429/429 áreas, gate fechado em 2026-12-01); P3 concluída (S2r, ADR-0155: atlas híbrido); P4.1 e P4.2 concluídas (vínculos BOUND das nove áreas de Athkatla; estado e regra de composição); próxima: P4.3, no jogo.
+**Status:** P2.3a merged no PR #88; P2.3b concluída (coleta v2 com 429/429 áreas, gate fechado em 2026-12-01); P3 concluída (S2r, ADR-0155: atlas híbrido); P4.1 e P4.2 concluídas (vínculos BOUND das nove áreas de Athkatla; estado e regra de composição); P4 revisada pela ADR-0156 (três camadas: área, região e mapa-múndi de mesa); próxima: P4.2r.
 
 ## Governança e auditoria
 
@@ -60,7 +60,11 @@
 - [x] P4: plano aprovado (CR-2026-043, docs/gamedata/atlas-p4-plano.md; D1(a) nunca rebaixar área revelada, D2(a) cinza para não reveladas, D3(a) as nove de Athkatla, D4(a) cidades sem área na P5).
 - [x] P4.1: nova coleta na build em uso (áreas iguais às da c05b2b), 374/374 páginas PVRZ e os mapas auxiliares das nove áreas, 9/9 vínculos BOUND; ver docs/gamedata/atlas-p4-1-vinculos.md.
 - [x] P4.2: derivação de estado (subárea e localidade), regra de composição testada nos 16 valores, gerador de INFAIATL.lua só com dados e marcas INFAI_ATL_*; ver docs/gamedata/atlas-p4-2-estado.md.
-- [ ] P4.3: módulo no M_INFAIA.lua com pedidos fechados, testes no jogo, homologação das nove áreas e evidência S2s.
+- [x] ~~P4.3: módulo no M_INFAIA.lua aplicando o atlas ao mapa nativo~~: substituída pela ADR-0156 (2026-12-02, três camadas de mapa); o atlas não altera o mapa da região.
+- [ ] P4.2r: modelo do mapa-múndi no registry (nós de mesa com posição curada, região → mapa da região, estado pelas homologações); retirar compose e o gerador do INFAIATL.lua.
+- [ ] P4.3r: POC da tela do mapa-múndi no jogo (fundo de prova, regiões coloridas e cinza, clique em cinza recusado, região colorida abre o mapa da região).
+- [ ] P4.4: homologação das nove áreas de Athkatla e evidência S2s.
+- [ ] Decisões D5 (arte do mapa-múndi), D6 (primeira região e regiões cinza de exemplo) e D7 (como abrir o mapa-múndi a partir do mapa da região).
 - [ ] P4: gerador do arquivo de estados a partir do registry e módulo EEex de pedidos fechados (o probe M_INFAWM.lua da P3 já saiu do override).
 - [ ] P5: tela própria do atlas para localidades fora de Amn, com fundo próprio ou licenciado.
 - [ ] Vincular uma área BG2:EE existente a uma localidade canônica com evidência.

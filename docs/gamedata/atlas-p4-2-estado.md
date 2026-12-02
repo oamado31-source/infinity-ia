@@ -60,6 +60,6 @@ O relatório e o `INFAIATL.<rev>.lua` ficam ao lado dos outros relatórios da bu
 ## O que a P4.3 faz com isso
 
 - **O módulo no `M_INFAIA.lua`:** lê o `INFAIATL.lua` na carga do jogo e depois de cada revelação, aplica `compose` em Lua e grava as marcas `INFAI_ATL_*`. Ele aceita só pedidos fechados.
-- **Paridade:** um teste com `lupa` compara a versão em Lua com esta, caso a caso.
+- **Paridade:** um teste com `lupa` compara a versão em Lua com esta, caso a caso. Hoje o `lupa` não está em `requirements-test.txt`, e os testes com Lua pulam no CI (55 em 2026-12-01); para a paridade valer no CI, ele precisa entrar nas dependências de teste.
 - **`INFAIATL.lua` volátil:** entra na lista de arquivos voláteis da impressão.
 - **Homologação:** testes no jogo, homologação das nove áreas e evidência S2s.

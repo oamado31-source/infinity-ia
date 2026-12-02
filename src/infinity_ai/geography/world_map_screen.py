@@ -44,10 +44,12 @@ PARCHMENT, OLIVE_WASH, GREY_WASH = (0, 1, 2), (3, 4, 5), (6, 7, 8)
 INK, SEPIA, GREY_INK, BAND, OLIVE, CART, CART_GREY = 9, 10, 11, 12, 13, 14, 15
 
 
-# The screen's own words (pt_BR), in the data file so the module carries no text.
+# The screen's own words (pt_BR), in the data file so the module carries no text. The world map
+# names the campaign's year everywhere it is named, so players know when they are (mantenedor,
+# 2026-12-02): '{year}' is filled from the view's year_dr.
 TEXTS = {
-    'title': 'Mapa-múndi de Faerûn',
-    'button': 'Mapa-múndi',
+    'title': 'Mapa-múndi de Faerûn, {year} DR',
+    'button': 'Mapa-múndi {year} DR',
     'tip_open': 'Região desenvolvida: abre o mapa da região',
     'tip_planned': 'Região ainda não desenvolvida',
     'not_developed': ': região ainda não desenvolvida.',
@@ -238,12 +240,20 @@ def _lua_string(text: str) -> str:
     return '"' + text.replace('\\', '\\\\').replace('"', '\\"') + '"'
 
 
+def texts(view: dict) -> dict[str, str]:
+    """The screen's words for this view, with the campaign's year filled in."""
+    year = view.get('year_dr')
+    if not isinstance(year, int):
+        raise ValueError('the view has no campaign year')
+    return {key: text.replace('{year}', str(year)) for key, text in TEXTS.items()}
+
+
 def render_data(view: dict, names: dict[str, str]) -> str:
     """INFAIMUN.lua: names and states only, no code."""
     lines = ['-- Infinity AI, SPEC-015 world map screen (generated; do not edit).',
              'INFAI_MUNDI_Data = {',
              f'\trevision = "{view["view_revision"][7:23]}",']
-    for key, text in TEXTS.items():
+    for key, text in texts(view).items():
         lines.append(f'\t{key} = {_lua_string(text)},')
     lines.append('\tregions = {')
     for r in view['regions']:

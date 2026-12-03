@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'src'))
 
 from infinity_ai.canon.pack import load_partition  # noqa: E402
-from infinity_ai.geography.hierarchy import apply_hierarchy  # noqa: E402
+from infinity_ai.geography.hierarchy import apply_hierarchy, merge_curations  # noqa: E402
 from infinity_ai.geography.registry import build_registry, write_registry  # noqa: E402
 
 
@@ -20,7 +20,8 @@ def main() -> int:
     ap.add_argument('--areas', required=True, type=Path)
     ap.add_argument('--worldmaps', required=True, type=Path)
     ap.add_argument('--year', type=int, default=1369)
-    ap.add_argument('--hierarchy', type=Path, help='explicit versioned curation manifest')
+    ap.add_argument('--hierarchy', type=Path, action='append', default=[],
+                    help='explicit versioned curation manifest; repeat for one per region')
     args = ap.parse_args()
     try:
         areas_path, wmp_path = args.areas.resolve(), args.worldmaps.resolve()
@@ -32,9 +33,9 @@ def main() -> int:
         report = build_registry(pack,
                                 json.loads(areas_path.read_text(encoding='utf-8')),
                                 json.loads(wmp_path.read_text(encoding='utf-8')))
-        if args.hierarchy is not None:
-            report = apply_hierarchy(pack, report,
-                                     json.loads(args.hierarchy.read_text(encoding='utf-8')))
+        if args.hierarchy:
+            report = apply_hierarchy(pack, report, merge_curations(
+                [json.loads(p.read_text(encoding='utf-8')) for p in args.hierarchy]))
         revision = report['registry_revision'].split(':', 1)[1]
         target = areas_path.parent / (
             f"atlas-registry.{args.year}.{report['language']}.{revision[:16]}.json")

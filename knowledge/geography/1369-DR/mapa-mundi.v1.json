@@ -546,6 +546,26 @@
       ]
     },
     {
+      "id": "region:marching-mountains",
+      "kind": "MOUNTAINS",
+      "region_id": "region:tethyr",
+      "position": {
+        "x": 230,
+        "y": 685,
+        "precision": "SCHEMATIC"
+      },
+      "evidence": [
+        {
+          "relation": "SIDE_OF",
+          "entry": "region:marching-mountains",
+          "source_id": "lands-of-intrigue",
+          "target": "region:tethyr",
+          "side": "SOUTH",
+          "note": "as encostas norte marcam a fronteira sul do Tethyr"
+        }
+      ]
+    },
+    {
       "id": "region:suzail",
       "kind": "CITY",
       "region_id": "region:cormyr",

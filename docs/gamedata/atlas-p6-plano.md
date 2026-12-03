@@ -1,6 +1,6 @@
 # SPEC-015 — P6: viagem entre regiões
 
-**Estado:** APROVADA pelo mantenedor em 2026-12-02, com D1 a D4 na opção recomendada (§3). P6.1 concluída em 2026-12-02 (S2v): o motor faz a ida e a volta, e cada mapa regional guarda o seu estado no save. Próxima: P6.2.
+**Estado:** APROVADA pelo mantenedor em 2026-12-02, com D1 a D4 na opção recomendada (§3). P6.1 concluída em 2026-12-02 (S2v): o motor faz a ida e a volta, e cada mapa regional guarda o seu estado no save. P6.2 concluída em 2026-12-03 (S2w): entrada do Tethyr nas Montanhas Fronteiriças (AR5200); a chegada exige acender a área e corrigir a posição da tela do mapa regional. Próxima: P6.3.
 **Baseline:** P4.5 concluída (S2u). Main `e2b4617`. CR-2026-044.
 **Gate:** G6, a prova no motor com save/load (plano da SPEC-015, P6).
 **Requisitos:** REQ-WORLD-017, 018, 021, 022 e 024.

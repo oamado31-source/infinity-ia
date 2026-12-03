@@ -106,7 +106,8 @@ class ScreenModuleTests(unittest.TestCase):
     def test_open_names_and_tips(self):
         self.g.INFAI_MUNDI_Open()
         self.assertEqual(self.menus(), ['INFAI_MUNDI'])
-        self.assertEqual(self.g.INFAI_MUNDI_Title(), 'Mapa-múndi de Faerûn')
+        self.assertEqual(self.g.INFAI_MUNDI_Title(), 'Mapa-múndi de Faerûn, 1369 DR')
+        self.assertEqual(self.g.INFAI_MUNDI_ButtonText(), 'Mapa-múndi 1369 DR')
         self.assertEqual(self.g.INFAI_MUNDI_Name('place:arnise-hold'), "Fortaleza de'Arnise")
         self.assertEqual(self.g.INFAI_MUNDI_Tip('region:amn'), 'Região desenvolvida: abre o mapa da região')
         self.assertEqual(self.g.INFAI_MUNDI_Tip('region:cormyr'), 'Região ainda não desenvolvida')

@@ -133,6 +133,17 @@ class ShippedHomologationsTests(unittest.TestCase):
         athkatla = json.loads((geo / 'athkatla-homologacoes.v1.json').read_text(encoding='utf-8'))
         self.assertIsNotNone(atlas_state.merge_homologations([athkatla, doc]))
 
+    def test_tethyr_homologation_is_the_entry_and_kept_the_plot(self):
+        import json
+        geo = ROOT / 'knowledge' / 'geography' / '1369-DR'
+        doc = json.loads((geo / 'tethyr-homologacoes.v1.json').read_text(encoding='utf-8'))
+        tethyr = json.loads((geo / 'tethyr.v1.json').read_text(encoding='utf-8'))
+        self.assertEqual({(h['subarea_id'], h['resref']) for h in doc['homologations']},
+                         {(s['id'], s['candidate_resrefs'][0]) for s in tethyr['subareas']})
+        for h in doc['homologations']:
+            self.assertEqual((h['evidence'], h['by']), ('S2w', 'mantenedor'))
+            self.assertTrue(h['checks']['no_plot_globals_changed'])   # REQ-WORLD-021
+
 
 if __name__ == '__main__':
     unittest.main()

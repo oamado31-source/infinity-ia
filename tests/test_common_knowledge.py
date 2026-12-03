@@ -63,7 +63,9 @@ LOTE_C2_WORLD = {'char:selune', 'char:ilmater', 'char:kelemvor', 'char:cyric', '
 # Lote E: the Shoon Imperium and the renown of the far southern lands; Tethyr's queen and cities.
 LOTE_E_WORLD = {'event:shoon-imperium', 'topic:far-lands-renown'}
 LOTE_E_TETHYR = {'char:zaranda', 'region:darromar', 'region:zazesspur'}
-LOTE_B_TETHYR = LOTE_B_TETHYR | LOTE_E_TETHYR    # what someone from Tethyr knows of it (B and E)
+# SPEC-015 P6.2: the Marching Mountains, the atlas's entry into Tethyr, are regional knowledge there.
+ATLAS_TETHYR = {'region:marching-mountains'}
+LOTE_B_TETHYR = LOTE_B_TETHYR | LOTE_E_TETHYR | ATLAS_TETHYR    # what someone from Tethyr knows of it
 # Lote F: the organizations and villains the whole continent has heard of; Amn's and Athkatla's own.
 LOTE_F_WORLD = {'org:harpers', 'org:zhentarim', 'org:red-wizards', 'char:szass-tam',
                 'org:cult-of-the-dragon', 'org:lords-alliance'}

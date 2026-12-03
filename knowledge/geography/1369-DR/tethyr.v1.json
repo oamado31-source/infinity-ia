@@ -1,0 +1,45 @@
+{
+  "schema": "infinity-ai.geographic-curation.v1",
+  "year_dr": 1369,
+  "curation_id": "tethyr",
+  "roles": [
+    {
+      "canonical_id": "region:tethyr",
+      "role": "REGION",
+      "geographic_parent_id": "region:faerun",
+      "evidence": [
+        {
+          "canonical_id": "region:tethyr",
+          "source_id": "lands-of-intrigue"
+        }
+      ]
+    },
+    {
+      "canonical_id": "region:marching-mountains",
+      "role": "LOCALITY",
+      "geographic_parent_id": "region:tethyr",
+      "evidence": [
+        {
+          "canonical_id": "region:marching-mountains",
+          "source_id": "lands-of-intrigue"
+        }
+      ]
+    }
+  ],
+  "subareas": [
+    {
+      "id": "subarea:marching-mountains-exterior",
+      "parent_id": "region:marching-mountains",
+      "kind": "EXTERIOR",
+      "candidate_resrefs": [
+        "AR5200"
+      ],
+      "evidence": [
+        {
+          "canonical_id": "region:marching-mountains",
+          "source_id": "game-data-local"
+        }
+      ]
+    }
+  ]
+}

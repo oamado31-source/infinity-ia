@@ -1,0 +1,38 @@
+{
+  "schema": "infinity-ai.canon-entry.v1",
+  "id": "region:marching-mountains",
+  "kind": "REGION",
+  "partition_year_dr": 1369,
+  "title": "Montanhas Fronteiriças (Marching Mountains)",
+  "summary": "Cordilheira no sul do Tethyr: as encostas norte marcam a fronteira sul do reino. Entre elas, o rio Memnon e a Floresta de Mir ficam as terras de Mir, disputadas com Calimshan. A Proteção de Mir guarda o Tethyr dos perigos da floresta e das montanhas; poucas patrulhas vão lá.",
+  "valid_from_dr": 1369,
+  "valid_to_dr": 1370,
+  "date_precision": "RANGE",
+  "region_id": "region:tethyr",
+  "area_resrefs": [
+    "AR5200"
+  ],
+  "source_refs": [
+    {
+      "source_id": "lands-of-intrigue",
+      "locator": "Livro Um, p. 2 (fronteiras do Tethyr) e p. 90 (Mirkazar, a Proteção de Mir)"
+    },
+    {
+      "source_id": "game-data-local",
+      "locator": "AR5200, área das Montanhas Fronteiriças (Marching Mountains) no jogo, no mapa regional do Tethyr (WORLDM25)"
+    }
+  ],
+  "verification_status": "SOURCE_CHECKED",
+  "access_scope": "COMMON_REGIONAL",
+  "knowledge_layers": {
+    "POPULAR": "Montanhas perigosas no sul do Tethyr, na fronteira com Calimshan.",
+    "INFORMED": "As encostas norte marcam a fronteira sul do Tethyr; a Proteção de Mir guarda o reino dos perigos da Floresta de Mir e das montanhas.",
+    "STUDIED": "Entre o rio Memnon, a Floresta de Mir e as montanhas ficam as terras de Mir, reivindicadas pelo Tethyr e por Calimshan; nenhum dos dois as povoou de fato."
+  },
+  "curation": {
+    "curated_by": "claude-code",
+    "curated_at": "2026-12-03",
+    "checked_by": "mantenedor",
+    "checked_at": "2026-12-03"
+  }
+}

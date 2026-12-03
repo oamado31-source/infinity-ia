@@ -1,0 +1,24 @@
+{
+  "schema": "infinity-ai.atlas-homologations.v1",
+  "year_dr": 1369,
+  "curation_id": "tethyr",
+  "note": "P6.2 (SPEC-015, CR-2026-044): o grupo chegou às Montanhas Fronteiriças pela viagem do laboratório; área carregada, cenário inteiro, mapa regional aberto pela borda com as rotas do Tethyr; nenhuma variável global de enredo mudou (REQ-WORLD-021). Conferido pelo save P65-TETHYR e pelo log (evidência S2w).",
+  "homologations": [
+    {
+      "subarea_id": "subarea:marching-mountains-exterior",
+      "resref": "AR5200",
+      "build_fingerprint": "sha256:c16d44dc341e99b3d6d7ecd7b6315b42ceccd12f764c5302e921a4be6720ef2f",
+      "date": "2026-12-03",
+      "by": "mantenedor",
+      "evidence": "S2w",
+      "checks": {
+        "loads": true,
+        "transition": true,
+        "are_sha256": "c91380eea8e7cd2cdb4f89421278273ae11177549c151d741eda2701b75c2f0a",
+        "in_save": true,
+        "entered_this_session": true,
+        "no_plot_globals_changed": true
+      }
+    }
+  ]
+}

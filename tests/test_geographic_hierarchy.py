@@ -6,7 +6,7 @@ from dataclasses import replace
 
 from test_geographic_registry import ROOT, PACK, fixtures
 from infinity_ai.geography.registry import RegistryError, build_registry, _digest
-from infinity_ai.geography.hierarchy import apply_hierarchy
+from infinity_ai.geography.hierarchy import apply_hierarchy, merge_curations
 
 
 PILOT = ROOT / 'knowledge/geography/1369-DR/athkatla-pilot.v1.json'
@@ -56,6 +56,31 @@ class HierarchyTests(unittest.TestCase):
                     'region:windspear-hills'):
             self.assertEqual((nodes[cid]['role'], nodes[cid]['geographic_parent_id']),
                              ('LOCALITY', 'region:amn'))
+
+    def test_amn_and_tethyr_are_read_together(self):
+        # SPEC-015 P6.2: one manifest per region, merged for the registry
+        geo = ROOT / 'knowledge/geography/1369-DR'
+        amn = json.loads((geo / 'amn.v1.json').read_text(encoding='utf-8'))
+        tethyr = json.loads((geo / 'tethyr.v1.json').read_text(encoding='utf-8'))
+        merged = merge_curations([amn, tethyr])
+        self.assertEqual(merged['curation_id'], 'amn-tethyr')
+        report = self.build(merged)
+        self.assertEqual(report['summary']['declared_subareas'], 14)
+        nodes = {n['canonical_id']: n for n in report['nodes']}
+        self.assertEqual((nodes['region:marching-mountains']['role'],
+                          nodes['region:marching-mountains']['geographic_parent_id']),
+                         ('LOCALITY', 'region:tethyr'))
+        self.assertIs(merge_curations([amn]), amn)
+        clash = copy.deepcopy(tethyr)
+        clash['subareas'][0]['candidate_resrefs'] = ['AR2000']   # already Trademeet's
+        with self.assertRaises(RegistryError):
+            merge_curations([amn, clash])
+        other = copy.deepcopy(tethyr)
+        other['roles'][0]['geographic_parent_id'] = 'region:amn'
+        other['roles'].append(copy.deepcopy(amn['roles'][0]))
+        other['roles'][-1]['evidence'] = []
+        with self.assertRaises(RegistryError):
+            merge_curations([amn, other])
 
     def test_schemas(self):
         from jsonschema import Draft202012Validator

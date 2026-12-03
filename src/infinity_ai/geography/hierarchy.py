@@ -43,6 +43,34 @@ def _evidence(pack: CanonPack, value: object, owner: str) -> list[dict]:
     return sorted(refs, key=lambda r: (r['canonical_id'], r['source_id']))
 
 
+def merge_curations(docs: list[dict]) -> dict:
+    """One curation manifest from several (one per region), for the registry to read together.
+
+    Same schema and year; a role declared twice must be identical; a subarea or a resref belongs
+    to one manifest only. The merged ID joins the IDs in order (e.g. 'amn-tethyr').
+    """
+    _require(len(docs) > 0, 'no curation manifest')
+    if len(docs) == 1:
+        return docs[0]
+    for doc in docs:
+        _fields(doc, {'schema', 'year_dr', 'curation_id', 'roles', 'subareas'}, 'curation')
+    _require(len({(d['schema'], d['year_dr']) for d in docs}) == 1, 'curations of different schema/year')
+    roles, subareas, resrefs = {}, {}, set()
+    for doc in docs:
+        for role in doc['roles']:
+            prior = roles.setdefault(role['canonical_id'], role)
+            _require(prior == role, f"role declared differently twice: {role['canonical_id']}")
+        for sub in doc['subareas']:
+            _require(sub['id'] not in subareas, f"subarea in two curations: {sub['id']}")
+            for ref in sub.get('candidate_resrefs', []):
+                _require(ref not in resrefs, f'area in two curations: {ref}')
+                resrefs.add(ref)
+            subareas[sub['id']] = sub
+    return {'schema': docs[0]['schema'], 'year_dr': docs[0]['year_dr'],
+            'curation_id': '-'.join(d['curation_id'] for d in docs),
+            'roles': list(roles.values()), 'subareas': list(subareas.values())}
+
+
 def apply_hierarchy(pack: CanonPack, base: dict, curation: dict) -> dict:
     """Return a v2 projection of v1 and an explicit, versioned curation manifest.
 

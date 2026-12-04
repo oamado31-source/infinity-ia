@@ -199,12 +199,24 @@
                   "minimum": 1
                 },
                 "x": {
-                  "type": "integer",
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
                   "minimum": 0
                 },
                 "y": {
-                  "type": "integer",
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
                   "minimum": 0
+                },
+                "off_map": {
+                  "type": "boolean"
+                },
+                "in_declared_bounds": {
+                  "type": "boolean"
                 }
               },
               "required": [

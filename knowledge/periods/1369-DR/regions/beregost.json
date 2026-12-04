@@ -9,7 +9,9 @@
   "valid_to_dr": 1370,
   "date_precision": "RANGE",
   "region_id": "region:sword-coast",
-  "area_resrefs": [],
+  "area_resrefs": [
+    "BG3300"
+  ],
   "source_refs": [
     {
       "source_id": "volos-guide-to-the-sword-coast",
@@ -18,6 +20,10 @@
     {
       "source_id": "volos-guide-to-the-sword-coast",
       "locator": "p. 28–29, \"The Song of the Morning; Thunderhammer Smithy\""
+    },
+    {
+      "source_id": "game-data-local",
+      "locator": "BG3300, área de Beregost no jogo (BG1 no EET), no mapa regional do EET (WORLDMAP)"
     }
   ],
   "verification_status": "SOURCE_CHECKED",
@@ -31,6 +37,6 @@
     "curated_by": "claude-code",
     "curated_at": "2026-11-16",
     "checked_by": "mantenedor",
-    "checked_at": "2026-11-16"
+    "checked_at": "2026-12-04"
   }
 }

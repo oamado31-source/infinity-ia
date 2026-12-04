@@ -30,7 +30,7 @@ AMN = {'AR0020': 'subarea:athkatla-gates-exterior', 'AR2000': 'subarea:trademeet
        'AR1100': 'subarea:umar-hills-exterior'}
 
 
-def state(tethyr=True):
+def state(tethyr=True, coast=False):
     subs = [{'subarea_id': s, 'resref': r, 'locality_id': 'region:athkatla' if r == 'AR0020'
              else 'region:trademeet' if r == 'AR2000' else 'region:umar-hills',
              'atlas_status': 'ACTIVE'} for r, s in AMN.items()]
@@ -42,6 +42,11 @@ def state(tethyr=True):
                  'atlas_status': 'ACTIVE' if tethyr else 'PLANNED'})
     locs.append({'locality_id': 'region:marching-mountains', 'region_id': 'region:tethyr',
                  'atlas_status': 'ACTIVE' if tethyr else 'PLANNED'})
+    if coast:   # P5.1: Beregost (BG3300), on the EET's shared region map
+        subs.append({'subarea_id': 'subarea:beregost-exterior', 'resref': 'BG3300',
+                     'locality_id': 'region:beregost', 'atlas_status': 'ACTIVE'})
+        locs.append({'locality_id': 'region:beregost', 'region_id': 'region:sword-coast',
+                     'atlas_status': 'ACTIVE'})
     st = {'schema': 'infinity-ai.atlas-state.v2', 'subareas': subs, 'localities': locs}
     st['state_revision'] = _digest(st)
     return st
@@ -247,6 +252,23 @@ class TravelModuleTests(unittest.TestCase):
         self.assertEqual(list(self.g.traveled.values()), [])
         self.assertIn('não leva à passagem', list(self.g.displayed.values())[-1])
         self.assertIsNone(self.g.INFAI_MUNDI_Travel)
+        self.assertEqual(self.queued(), [])
+
+    def test_shared_region_map_leaves_travel_to_the_game(self):
+        # P5.1 D1: with EET, the Sword Coast and Amn share one region map; the module tells the
+        # region by the party's area, and a click on the other region just goes back to the map
+        pack = load_partition(1369)
+        view = build_world_view(MANIFEST, pack, state(coast=True), ROUTES)
+        coast = {r['id']: r for r in view['regions']}['region:sword-coast']
+        self.assertEqual((coast['coloured'], coast['areas']), (True, ['BG3300']))
+        ids = [r['id'] for r in view['regions']] + [p['id'] for p in view['places']]
+        self.g.files['INFAIMUN'] = render_data(view, {i: short_name(pack.entries[i].title) for i in ids})
+        self.g.INFAI_MUNDI_Open()
+        self.g.area = self.g.place('BG3300')
+        self.g.leader.m_pArea = self.g.area
+        self.g.INFAI_MUNDI_Click('region:amn')
+        self.assertEqual(list(self.g.menus.values()), [])
+        self.assertEqual(list(self.g.traveled.values()), [])
         self.assertEqual(self.queued(), [])
 
     def test_the_current_region_goes_back_to_its_map(self):

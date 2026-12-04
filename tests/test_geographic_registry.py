@@ -73,9 +73,19 @@ class RegistryTests(unittest.TestCase):
         with self.assertRaises(RegistryError):
             build_registry(PACK, invalid, wmp)
         invalid = copy.deepcopy(wmp)
-        invalid['resources'][0]['maps'][0]['areas'][0]['x'] = 200
+        invalid['resources'][0]['maps'][0]['areas'][0]['x'] = -1
         with self.assertRaises(RegistryError):
             build_registry(PACK, inv, invalid)
+        # P5.1 (EET): past the header's size is a real position on a taller image; a negative one
+        # stored unsigned is an area hidden off the map
+        taller = copy.deepcopy(wmp)
+        taller['resources'][0]['maps'][0]['areas'][0]['x'] = 200
+        obs = [o for c in build_registry(PACK, inv, taller)['candidates'] for o in c['wmp_observations']]
+        self.assertIn((200, False, False), [(o['x'], o['in_declared_bounds'], o['off_map']) for o in obs])
+        hidden = copy.deepcopy(wmp)
+        hidden['resources'][0]['maps'][0]['areas'][0]['x'] = 2 ** 32 - 20
+        obs = [o for c in build_registry(PACK, inv, hidden)['candidates'] for o in c['wmp_observations']]
+        self.assertIn((None, True), [(o['x'], o['off_map']) for o in obs])
         invalid = copy.deepcopy(wmp)
         invalid['summary']['area_count'] = 99
         with self.assertRaises(RegistryError):

@@ -1309,13 +1309,24 @@ local function infai_mundi_active_worldmap()
 	return ok and v or nil
 end
 
+-- A regiao do grupo: pela area onde o lider esta (um mapa da regiao pode servir varias regioes, como
+-- o do EET, P5.1 D1); senao, a unica regiao colorida que usa o mapa da regiao ativo.
 local function infai_mundi_current_region(d)
-	local wm = infai_mundi_active_worldmap()
+	local ok, area = pcall(function() return EEex_Sprite_GetInPortrait(0).m_pArea.m_resref:get() end)
+	if ok and area ~= nil then
+		for id, r in pairs(d.regions or {}) do
+			if type(r.areas) == "table" and r.areas[area] then return id end
+		end
+	end
+	local wm, found = infai_mundi_active_worldmap(), nil
 	if wm == nil then return nil end
 	for id, r in pairs(d.regions or {}) do
-		if r.worldmap == wm then return id end
+		if r.worldmap == wm and r.coloured == true then
+			if found ~= nil then return nil end
+			found = id
+		end
 	end
-	return nil
+	return found
 end
 
 local function infai_mundi_member_area(i)
@@ -1371,7 +1382,8 @@ function INFAI_MUNDI_Click(id)
 		return
 	end
 	local here = infai_mundi_current_region(d)
-	if here == nil or here == id then
+	-- a mesma regiao, ou outra no mesmo mapa da regiao (EET): volta ao mapa, e o jogo viaja
+	if here == nil or here == id or (r.worldmap ~= nil and r.worldmap == infai_mundi_active_worldmap()) then
 		INFAI_MUNDI_Pending = nil
 		Infinity_PopMenu("INFAI_MUNDI")
 		return

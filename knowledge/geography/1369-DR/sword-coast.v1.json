@@ -1,0 +1,45 @@
+{
+  "schema": "infinity-ai.geographic-curation.v1",
+  "year_dr": 1369,
+  "curation_id": "sword-coast",
+  "roles": [
+    {
+      "canonical_id": "region:sword-coast",
+      "role": "REGION",
+      "geographic_parent_id": "region:faerun",
+      "evidence": [
+        {
+          "canonical_id": "region:sword-coast",
+          "source_id": "volos-guide-to-the-sword-coast"
+        }
+      ]
+    },
+    {
+      "canonical_id": "region:beregost",
+      "role": "LOCALITY",
+      "geographic_parent_id": "region:sword-coast",
+      "evidence": [
+        {
+          "canonical_id": "region:beregost",
+          "source_id": "volos-guide-to-the-sword-coast"
+        }
+      ]
+    }
+  ],
+  "subareas": [
+    {
+      "id": "subarea:beregost-exterior",
+      "parent_id": "region:beregost",
+      "kind": "EXTERIOR",
+      "candidate_resrefs": [
+        "BG3300"
+      ],
+      "evidence": [
+        {
+          "canonical_id": "region:beregost",
+          "source_id": "game-data-local"
+        }
+      ]
+    }
+  ]
+}

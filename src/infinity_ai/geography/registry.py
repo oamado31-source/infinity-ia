@@ -136,13 +136,20 @@ def build_registry(pack: CanonPack, inventory: dict, worldmaps: dict) -> dict:
                 _require(resref in candidates and candidates[resref]['on_worldmap'],
                          'WMP area missing from corresponding inventory')
                 x, y = area.get('x'), area.get('y')
-                _require(_integer(x) and _integer(y) and 0 <= x < width and 0 <= y < height,
+                _require(_integer(x) and _integer(y) and 0 <= x < 2 ** 32 and 0 <= y < 2 ** 32,
                          'invalid WMP pixel position')
+                # P5.1 (EET): the merged map keeps BG2's header size (1470x700) on a taller image,
+                # so a position past the header is real; a negative one, stored unsigned (BD0120
+                # at -20,-20), is an area hidden off the map.
+                off_map = x >= 2 ** 31 or y >= 2 ** 31
                 candidates[resref]['wmp_observations'].append({
                     'resource_resref': name, 'resource_sha256': digest,
                     'map_index': map_index, 'map_number': number, 'area_index': i,
                     'coordinate_space': 'WMP_IMAGE_PIXELS',
-                    'width': width, 'height': height, 'x': x, 'y': y,
+                    'width': width, 'height': height,
+                    'x': None if off_map else x, 'y': None if off_map else y,
+                    'off_map': off_map,
+                    'in_declared_bounds': (not off_map) and x < width and y < height,
                 })
     for candidate in candidates.values():
         _require(candidate['on_worldmap'] == bool(candidate['wmp_observations']),

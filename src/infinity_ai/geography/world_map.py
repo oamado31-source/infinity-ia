@@ -188,6 +188,16 @@ def build_world_view(doc: dict, pack: CanonPack, state: dict | None = None,
                               or state.get('state_revision') != _digest(
                                   {k: v for k, v in state.items() if k != 'state_revision'})):
         raise WorldMapError(['atlas state schema or revision mismatch'])
+    # The homologated areas of each region: with a region map shared by several regions (EET,
+    # P5.1 D1), the game module tells the party's region by the area it stands in.
+    region_of_locality = {loc['locality_id']: loc.get('region_id')
+                          for loc in (state or {}).get('localities', [])}
+    region_areas: dict[str, list[str]] = {}
+    for sub in (state or {}).get('subareas', []):
+        region = region_of_locality.get(sub.get('locality_id'))
+        if sub.get('atlas_status') == 'ACTIVE' and sub.get('resref') and region:
+            region_areas.setdefault(region, []).append(sub['resref'])
+    region_areas = {k: sorted(set(v)) for k, v in region_areas.items()}
     by_region: dict[str, list[str]] = {}
     for loc in (state or {}).get('localities', []):
         if loc.get('region_id'):
@@ -199,7 +209,8 @@ def build_world_view(doc: dict, pack: CanonPack, state: dict | None = None,
         status = ('ACTIVE' if explorable and all(s == 'ACTIVE' for s in states) else
                   'PARTIAL' if explorable else 'PLANNED')
         regions.append({'id': r['id'], 'status': status, 'coloured': explorable,
-                        'label': r['label'], 'area_maps': r.get('area_maps', [])})
+                        'label': r['label'], 'area_maps': r.get('area_maps', []),
+                        'areas': region_areas.get(r['id'], [])})
     coloured = {r['id'] for r in regions if r['coloured']}
     places = [{'id': pl['id'], 'kind': pl['kind'], 'region_id': pl['region_id'],
                'x': pl['position']['x'], 'y': pl['position']['y'],

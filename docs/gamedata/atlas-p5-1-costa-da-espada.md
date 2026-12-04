@@ -1,6 +1,6 @@
 # SPEC-015 — P5.1: a Costa da Espada pelo EET
 
-**Estado:** APROVADA (2026-12-04); P5.1a e P5.1b concluídas (S2y: o EET instalado no BG2EE-P1, jogo novo em Candlekeep). Decisões do mantenedor:
+**Estado:** APROVADA (2026-12-04); P5.1a e P5.1b concluídas (S2y: o EET instalado no BG2EE-P1, jogo novo em Candlekeep). P5.1c concluída (seção 6); a P5.1d, homologação no jogo, é a próxima. Decisões do mantenedor:
 - a próxima região é a Costa da Espada, pelo EET;
 - o EET vai sobre o laboratório atual (BG2EE-P1), com cópia de segurança antes;
 - o mantenedor instala na VM o BG:EE e o SoD, pela GOG.
@@ -73,5 +73,25 @@ Trazer a Costa da Espada para o atlas, com as áreas do BG:EE e do Siege of Drag
   - **A viagem entre essas regiões:** é a do próprio jogo.
   - **As rotas pela Torre do Vigia (ADR-0157):** ficam só para builds com mapas separados.
   - **Dragonspear e Boareskyr:** são situados pelo cânone, entre Baldur's Gate e Águas Profundas, e não no Norte.
-- **D2, a primeira localidade:** Beregost, Nashkel ou a própria Baldur's Gate, escolhida depois de ver as áreas e os scripts.
+- **D2, a primeira localidade (DECIDIDO em 2026-12-04):** Beregost (BG3300).
 - **D3, a campanha de teste:** começar pelo BG1, ou pular para o SoA e voltar à Costa depois do calabouço de Irenicus.
+
+## 6. P5.1c, a coleta da build com o EET (2026-12-04)
+
+**Build:** impressão `sha256:8edd48e503a6…`. Os relatórios ficam fora do repositório, em `~/.infinity-ai/knowledge/install-8edd48e503a6c756/`.
+
+| Passo | Resultado |
+|---|---|
+| Inventário e mapas regionais | O `WORLDMAP` do EET junta as áreas do BG1 (prefixo BG), do SoD (BD), de Amn e parte do Tethyr. O cabeçalho continua com 1470x700, mas a imagem é maior. Algumas áreas ficam fora do retângulo declarado, e a BD0120 está em -20,-20. |
+| Registry | Aceita posições fora do retângulo declarado, com a marca `in_declared_bounds`. Também aceita posições negativas gravadas sem sinal, com a marca `off_map` e sem coordenadas. Os schemas e os testes acompanham. 15 subáreas. |
+| Cânone | Beregost: a área BG3300 no cânone (`regions/beregost.json`), conferida pelo mantenedor. O manifesto `sword-coast.v1.json` põe a Costa da Espada sob Faerûn e Beregost sob a Costa. O mapa-múndi aponta a Costa para o `WORLDMAP`. |
+| Auditorias | Recursos: 1016 lidos (421 dos BIFs, 595 do override). Dependências e páginas: 522 de 522 páginas ok. |
+| Vínculos | 15 de 15 vinculadas, 14 no mapa regional (a AR0406 é interior). |
+| Estado do atlas | Nenhuma localidade ACTIVE: as homologações anteriores são da build antiga e não valem nesta. As 5 regiões estão cinza. |
+| Mapa compartilhado (D1) | A vista e a tela levam as áreas homologadas de cada região. O módulo descobre a região atual pela área do líder do grupo. Um clique numa região que usa o mesmo mapa regional só volta ao mapa, e a viagem fica com o próprio jogo. |
+| Laboratório | Instalados `M_INFAIA.lua` `88492461539c` e a tela do mapa-múndi (`INFAIMUN.lua` `802e38e2cd86`), com o jogo fechado. O pin foi atualizado. |
+
+**Próximo (P5.1d):**
+- homologar Beregost no jogo;
+- homologar de novo Amn (Athkatla e mais quatro localidades) e o Tethyr (AR5200) nesta build;
+- conferir a Costa colorida e a viagem entre a Costa e Amn pelo mapa do EET.

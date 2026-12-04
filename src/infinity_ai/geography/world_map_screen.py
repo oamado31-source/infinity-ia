@@ -280,8 +280,10 @@ def render_data(view: dict, names: dict[str, str]) -> str:
     for r in view['regions']:
         maps = [m['worldmap'] for m in r.get('area_maps', [])]
         wmap = f', worldmap = "{_resref(maps[0])}"' if maps else ''
+        areas = ', '.join(f'{_resref(a)} = true' for a in r.get('areas', []))
         lines.append(f'\t\t["{r["id"]}"] = {{ name = {_lua_string(names[r["id"]])}, '
-                     f'status = "{r["status"]}", coloured = {"true" if r["coloured"] else "false"}{wmap} }},')
+                     f'status = "{r["status"]}", coloured = {"true" if r["coloured"] else "false"}{wmap}, '
+                     f'areas = {{ {areas} }} }},')
     lines += ['\t},', '\tplaces = {']
     for p in view['places']:
         lines.append(f'\t\t["{p["id"]}"] = {{ name = {_lua_string(names[p["id"]])}, '

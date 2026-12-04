@@ -33,7 +33,12 @@
         "x": 340,
         "y": 215
       },
-      "area_maps": [],
+      "area_maps": [
+        {
+          "game": "BG2EE",
+          "worldmap": "WORLDMAP"
+        }
+      ],
       "evidence": [
         {
           "relation": "NORTH_OF",

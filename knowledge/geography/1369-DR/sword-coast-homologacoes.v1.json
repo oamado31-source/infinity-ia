@@ -1,0 +1,24 @@
+{
+  "schema": "infinity-ai.atlas-homologations.v1",
+  "year_dr": 1369,
+  "curation_id": "sword-coast",
+  "note": "P5.1d (SPEC-015, CR-2026-045): na build com o EET, um jogo novo pela campanha do BG1 saiu de Candlekeep e viajou pelo mapa regional do próprio jogo: Caminho do Leão, High Hedge e Beregost. Área carregada e mapa regional situando o grupo em Beregost. As variáveis globais que mudaram são marcas do próprio jogo na chegada e contadores internos; nenhuma variável de enredo mudou por ação do atlas (REQ-WORLD-021). Conferido pelos saves P51-LEAO e P51-BEREGOST e pelo log (evidência S2z).",
+  "homologations": [
+    {
+      "subarea_id": "subarea:beregost-exterior",
+      "resref": "BG3300",
+      "build_fingerprint": "sha256:8edd48e503a6c756a1898773b0436e29deebe06c82aee4319c0faa42de85c02e",
+      "date": "2026-12-04",
+      "by": "mantenedor",
+      "evidence": "S2z",
+      "checks": {
+        "loads": true,
+        "transition": true,
+        "are_sha256": "d772996a64f55a83e0d31b5497921cc15bbde16128ca265decd37ca94b202dd7",
+        "in_save": true,
+        "entered_this_session": true,
+        "no_plot_globals_changed": true
+      }
+    }
+  ]
+}

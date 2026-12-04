@@ -1,6 +1,6 @@
 # SPEC-015 — P5.1: a Costa da Espada pelo EET
 
-**Estado:** APROVADA (2026-12-04); P5.1a e P5.1b concluídas (S2y: o EET instalado no BG2EE-P1, jogo novo em Candlekeep). P5.1c concluída (seção 6); a P5.1d, homologação no jogo, é a próxima. Decisões do mantenedor:
+**Estado:** APROVADA (2026-12-04); P5.1a e P5.1b concluídas (S2y: o EET instalado no BG2EE-P1, jogo novo em Candlekeep). P5.1c concluída (seção 6). P5.1d concluída (S2z): Beregost, Amn e o Tethyr homologados na build com o EET; viagem da Costa a Amn pelo mapa do jogo. Decisões do mantenedor:
 - a próxima região é a Costa da Espada, pelo EET;
 - o EET vai sobre o laboratório atual (BG2EE-P1), com cópia de segurança antes;
 - o mantenedor instala na VM o BG:EE e o SoD, pela GOG.
@@ -95,3 +95,19 @@ Trazer a Costa da Espada para o atlas, com as áreas do BG:EE e do Siege of Drag
 - homologar Beregost no jogo;
 - homologar de novo Amn (Athkatla e mais quatro localidades) e o Tethyr (AR5200) nesta build;
 - conferir a Costa colorida e a viagem entre a Costa e Amn pelo mapa do EET.
+
+## 7. P5.1d, a homologação (concluída em 2026-12-04, S2z)
+
+- **Beregost: homologada em 2026-12-04 (S2z).**
+  - O trajeto foi num jogo novo do BG1: Candlekeep, Caminho do Leão, High Hedge e Beregost, pela viagem do próprio jogo.
+  - A Costa da Espada ficou colorida no mapa-múndi.
+  - No mapa do BG1, a borda por onde o grupo sai libera só o vizinho naquela direção.
+- **D3 (DECIDIDO pelo mantenedor):** atalho de laboratório em vez do calabouço de Irenicus. O probe acendeu Amn e a Torre do Vigia no mapa, e a viagem foi a do próprio jogo.
+- **A viagem da Costa a Amn:**
+  - a ligação é uma só: Nashkel ↔ Portões da Cidade, 32 h;
+  - pelo mapa do jogo, de borda em borda pelo sul.
+- **Amn:** as 13 áreas foram homologadas de novo. Os scripts do SoA mudaram o enredo num jogo do BG1, e isso fica registrado.
+- **O Tethyr:** AR5200 homologada de novo, pela Torre, com os passos da ADR-0157.
+- **A volta do Tethyr para Amn pelo mapa-múndi:**
+  - funciona;
+  - foi corrigido o caso dos nomes em minúsculas no mapa do EET.

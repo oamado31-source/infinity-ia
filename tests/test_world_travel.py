@@ -144,7 +144,7 @@ worldMapScreen = {
   OnMapMouseDown = function(self, x, y)
     for i, a in ipairs(maps[current_wm]) do
       if a.x - screen.m_ptMapView.x == x and a.y - screen.m_ptMapView.y == y and
-         (((a.f | (flags[a.r] or 0)) & 4) == 4) and travel_visible then
+         (((a.f | (flags[string.upper(a.r)] or 0)) & 4) == 4) and travel_visible then
         screen.m_nSelectedArea = i - 1; return end
     end
     screen.m_nSelectedArea = 4294967295
@@ -253,6 +253,25 @@ class TravelModuleTests(unittest.TestCase):
         self.assertIn('não leva à passagem', list(self.g.displayed.values())[-1])
         self.assertIsNone(self.g.INFAI_MUNDI_Travel)
         self.assertEqual(self.queued(), [])
+
+    def test_lowercase_names_in_the_eet_region_map(self):
+        # P5.1d: the EET WORLDMAP stores its area names in lowercase; the arrival must still be
+        # found and selected (in the lab the arrival in Trademeet was "not marked" before the fix)
+        self.lua.execute('for _, a in ipairs(maps.WORLDMAP) do a.r = string.lower(a.r) end\n'
+                         'current_wm = "WORLDM25"\n'
+                         'area = place("ar5200"); leader.m_pArea = area; member2.m_pArea = area')
+        self.g.INFAI_MUNDI_Click('region:amn')
+        self.assertIn('48 horas', self.g.INFAI_MUNDI_Message)
+        self.g.INFAI_MUNDI_Click('region:amn')
+        self.assertEqual(list(self.g.traveled.values()), ['AR3000'])
+        self.tick()
+        self.tick(3000)
+        self.assertEqual(self.queued(), ['SetWorldmap("WORLDMAP")'])
+        self.g.open_map()
+        self.tick()
+        self.assertEqual(self.g.screen.m_nSelectedArea, 1)    # ar2000, Trademeet, selected
+        self.assertIn('clique em Viajar', list(self.g.displayed.values())[-1])
+        self.assertIsNone(self.g.INFAI_MUNDI_Travel)
 
     def test_shared_region_map_leaves_travel_to_the_game(self):
         # P5.1 D1: with EET, the Sword Coast and Amn share one region map; the module tells the

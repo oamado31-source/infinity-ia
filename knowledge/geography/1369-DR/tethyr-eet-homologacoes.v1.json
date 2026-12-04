@@ -1,0 +1,24 @@
+{
+  "schema": "infinity-ai.atlas-homologations.v1",
+  "year_dr": 1369,
+  "curation_id": "tethyr-eet",
+  "note": "P5.1d (SPEC-015, CR-2026-045): as Montanhas Fronteiriças homologadas de novo na build com o EET. Na Torre do Vigia, o probe de laboratório repetiu os passos da ADR-0157: SetWorldmap(\"WORLDM25\") e AddWorldmapAreaFlag 1, 2 e 4 só em AR5200. O mantenedor abriu o mapa pela borda e viajou pela viagem do próprio jogo. Grupo e posição no mapa regional em AR5200 no save P54-TETHYR; só mudaram contadores internos (EEex e os relógios do EET). Evidência S2z.",
+  "homologations": [
+    {
+      "subarea_id": "subarea:marching-mountains-exterior",
+      "resref": "AR5200",
+      "build_fingerprint": "sha256:8edd48e503a6c756a1898773b0436e29deebe06c82aee4319c0faa42de85c02e",
+      "date": "2026-12-04",
+      "by": "mantenedor",
+      "evidence": "S2z",
+      "checks": {
+        "loads": true,
+        "transition": true,
+        "are_sha256": "c91380eea8e7cd2cdb4f89421278273ae11177549c151d741eda2701b75c2f0a",
+        "in_save": true,
+        "entered_this_session": true,
+        "no_plot_globals_changed": true
+      }
+    }
+  ]
+}

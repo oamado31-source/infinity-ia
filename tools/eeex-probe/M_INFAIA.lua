@@ -1306,14 +1306,15 @@ local function infai_mundi_active_worldmap()
 	local ok, v = pcall(function()
 		return EEex_EngineGlobal_CBaldurChitin.m_pObjectGame.m_cWorldMap.m_cResRef:get()
 	end)
-	return ok and v or nil
+	return ok and type(v) == "string" and string.upper(v) or nil
 end
 
 -- A regiao do grupo: pela area onde o lider esta (um mapa da regiao pode servir varias regioes, como
 -- o do EET, P5.1 D1); senao, a unica regiao colorida que usa o mapa da regiao ativo.
 local function infai_mundi_current_region(d)
 	local ok, area = pcall(function() return EEex_Sprite_GetInPortrait(0).m_pArea.m_resref:get() end)
-	if ok and area ~= nil then
+	if ok and type(area) == "string" then
+		area = string.upper(area)
 		for id, r in pairs(d.regions or {}) do
 			if type(r.areas) == "table" and r.areas[area] then return id end
 		end
@@ -1331,7 +1332,7 @@ end
 
 local function infai_mundi_member_area(i)
 	local ok, v = pcall(function() return EEex_Sprite_GetInPortrait(i).m_pArea.m_resref:get() end)
-	return ok and v or nil
+	return ok and type(v) == "string" and string.upper(v) or nil
 end
 
 -- O mapa da regiao esta aberto pela borda (o jogo deixa viajar)?
@@ -1342,7 +1343,8 @@ local function infai_mundi_travel_open()
 	return ok and v == true
 end
 
--- Indice e posicao na tela de uma area do mapa da regiao ativo (so leitura).
+-- Indice e posicao na tela de uma area do mapa da regiao ativo (so leitura). O EET grava os nomes
+-- do seu WORLDMAP em minusculas: a comparacao ignora maiusculas (P5.1d).
 local function infai_mundi_find(area)
 	local ok, i, x, y = pcall(function()
 		local wm = EEex_EngineGlobal_CBaldurChitin.m_pObjectGame.m_cWorldMap
@@ -1350,7 +1352,7 @@ local function infai_mundi_find(area)
 		local base = EEex_ReadPtr(EEex_UDToPtr(wm.m_ppAreas))
 		for n = 0, wm.m_pData.m_nAreas - 1 do
 			local a = EEex_PtrToUD(base + n * CWorldMapArea.sizeof, "CWorldMapArea")
-			if a.m_resCurrentArea:get() == area then
+			if string.upper(a.m_resCurrentArea:get()) == string.upper(area) then
 				return n, a.m_mapLocationX - view.x, a.m_mapLocationY - view.y
 			end
 		end

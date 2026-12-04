@@ -1,0 +1,216 @@
+{
+  "schema": "infinity-ai.atlas-homologations.v1",
+  "year_dr": 1369,
+  "curation_id": "amn-eet",
+  "note": "P5.1d (SPEC-015, CR-2026-045): Amn homologada de novo na build com o EET. Atalho de laboratório: num jogo do BG1, o probe M_INFAWM.lua acendeu no mapa regional as áreas de Amn do atlas e a Torre do Vigia (valor 7), só com o grupo em Beregost. A viagem foi a do próprio jogo: de Beregost aos Portões da Cidade por Trade Way North, Trade Way South e Nashkel, e depois por Amn. Todas as áreas carregaram e estão no save P53-AMN2. Os scripts das próprias áreas do SoA mudaram variáveis de enredo (CHAPTER de 1 para 2 e eventos de Athkatla), por causa do atalho num jogo do BG1; nenhuma pelo atlas. Por isso no_plot_globals_changed é false. Evidência S2z.",
+  "homologations": [
+    {
+      "subarea_id": "subarea:athkatla-gates-exterior",
+      "resref": "AR0020",
+      "build_fingerprint": "sha256:8edd48e503a6c756a1898773b0436e29deebe06c82aee4319c0faa42de85c02e",
+      "date": "2026-12-04",
+      "by": "mantenedor",
+      "evidence": "S2z",
+      "checks": {
+        "loads": true,
+        "transition": true,
+        "are_sha256": "afb2229689c91e28508f2474c4fdebe7797eadf71dd2e3c2472e53861b120444",
+        "in_save": true,
+        "entered_this_session": true,
+        "no_plot_globals_changed": false
+      }
+    },
+    {
+      "subarea_id": "subarea:athkatla-docks-exterior",
+      "resref": "AR0300",
+      "build_fingerprint": "sha256:8edd48e503a6c756a1898773b0436e29deebe06c82aee4319c0faa42de85c02e",
+      "date": "2026-12-04",
+      "by": "mantenedor",
+      "evidence": "S2z",
+      "checks": {
+        "loads": true,
+        "transition": true,
+        "are_sha256": "90f589af8d98cfb51da2484c23c23c06957413900b05d7ca9d4983db07deb9ae",
+        "in_save": true,
+        "entered_this_session": true,
+        "no_plot_globals_changed": false
+      }
+    },
+    {
+      "subarea_id": "subarea:athkatla-slums-exterior",
+      "resref": "AR0400",
+      "build_fingerprint": "sha256:8edd48e503a6c756a1898773b0436e29deebe06c82aee4319c0faa42de85c02e",
+      "date": "2026-12-04",
+      "by": "mantenedor",
+      "evidence": "S2z",
+      "checks": {
+        "loads": true,
+        "transition": true,
+        "are_sha256": "68343cbd29119a57ea332fb7d1c74895d051eff37891ee76fd22cd1336158ac8",
+        "in_save": true,
+        "entered_this_session": true,
+        "no_plot_globals_changed": false
+      }
+    },
+    {
+      "subarea_id": "subarea:athkatla-copper-coronet-interior",
+      "resref": "AR0406",
+      "build_fingerprint": "sha256:8edd48e503a6c756a1898773b0436e29deebe06c82aee4319c0faa42de85c02e",
+      "date": "2026-12-04",
+      "by": "mantenedor",
+      "evidence": "S2z",
+      "checks": {
+        "loads": true,
+        "transition": true,
+        "are_sha256": "f402c098a609602e0c3aefa3b2b00149799ba974d5cffe4903f518733117f0c1",
+        "in_save": true,
+        "entered_this_session": true,
+        "no_plot_globals_changed": false
+      }
+    },
+    {
+      "subarea_id": "subarea:athkatla-bridge-exterior",
+      "resref": "AR0500",
+      "build_fingerprint": "sha256:8edd48e503a6c756a1898773b0436e29deebe06c82aee4319c0faa42de85c02e",
+      "date": "2026-12-04",
+      "by": "mantenedor",
+      "evidence": "S2z",
+      "checks": {
+        "loads": true,
+        "transition": true,
+        "are_sha256": "8990c44bb21267f1b069ba6cc3015a9d2029b12472101175bde3328e6429deee",
+        "in_save": true,
+        "entered_this_session": true,
+        "no_plot_globals_changed": false
+      }
+    },
+    {
+      "subarea_id": "subarea:athkatla-waukeen-exterior",
+      "resref": "AR0700",
+      "build_fingerprint": "sha256:8edd48e503a6c756a1898773b0436e29deebe06c82aee4319c0faa42de85c02e",
+      "date": "2026-12-04",
+      "by": "mantenedor",
+      "evidence": "S2z",
+      "checks": {
+        "loads": true,
+        "transition": true,
+        "are_sha256": "5a49113832c08e82ea11fc15313a473dc5d2e072c774f7511b1945e55725e457",
+        "in_save": true,
+        "entered_this_session": true,
+        "no_plot_globals_changed": false
+      }
+    },
+    {
+      "subarea_id": "subarea:athkatla-graveyard-exterior",
+      "resref": "AR0800",
+      "build_fingerprint": "sha256:8edd48e503a6c756a1898773b0436e29deebe06c82aee4319c0faa42de85c02e",
+      "date": "2026-12-04",
+      "by": "mantenedor",
+      "evidence": "S2z",
+      "checks": {
+        "loads": true,
+        "transition": true,
+        "are_sha256": "98b3d4ee6b0f917876b52207dc03a6b5a01ac7eb5edac160b62a264fe251b33d",
+        "in_save": true,
+        "entered_this_session": true,
+        "no_plot_globals_changed": false
+      }
+    },
+    {
+      "subarea_id": "subarea:athkatla-temple-exterior",
+      "resref": "AR0900",
+      "build_fingerprint": "sha256:8edd48e503a6c756a1898773b0436e29deebe06c82aee4319c0faa42de85c02e",
+      "date": "2026-12-04",
+      "by": "mantenedor",
+      "evidence": "S2z",
+      "checks": {
+        "loads": true,
+        "transition": true,
+        "are_sha256": "0c005090544352627916abe0f8bb399ebc27cf2f10fa57587ec78ba8e62c4402",
+        "in_save": true,
+        "entered_this_session": true,
+        "no_plot_globals_changed": false
+      }
+    },
+    {
+      "subarea_id": "subarea:athkatla-government-exterior",
+      "resref": "AR1000",
+      "build_fingerprint": "sha256:8edd48e503a6c756a1898773b0436e29deebe06c82aee4319c0faa42de85c02e",
+      "date": "2026-12-04",
+      "by": "mantenedor",
+      "evidence": "S2z",
+      "checks": {
+        "loads": true,
+        "transition": true,
+        "are_sha256": "654109c8beba60ccd5245778affbf7b83a3fad592a4566d71af36cdb42d13211",
+        "in_save": true,
+        "entered_this_session": true,
+        "no_plot_globals_changed": false
+      }
+    },
+    {
+      "subarea_id": "subarea:umar-hills-exterior",
+      "resref": "AR1100",
+      "build_fingerprint": "sha256:8edd48e503a6c756a1898773b0436e29deebe06c82aee4319c0faa42de85c02e",
+      "date": "2026-12-04",
+      "by": "mantenedor",
+      "evidence": "S2z",
+      "checks": {
+        "loads": true,
+        "transition": true,
+        "are_sha256": "14c4e623125e15df6ddcaed4fa725e423640052835b51d814ca3efbf063f0597",
+        "in_save": true,
+        "entered_this_session": true,
+        "no_plot_globals_changed": false
+      }
+    },
+    {
+      "subarea_id": "subarea:windspear-hills-exterior",
+      "resref": "AR1200",
+      "build_fingerprint": "sha256:8edd48e503a6c756a1898773b0436e29deebe06c82aee4319c0faa42de85c02e",
+      "date": "2026-12-04",
+      "by": "mantenedor",
+      "evidence": "S2z",
+      "checks": {
+        "loads": true,
+        "transition": true,
+        "are_sha256": "4640233241fdf30782b800effe09dead074abb738c4cb5df3b2a7928ecbe7163",
+        "in_save": true,
+        "entered_this_session": true,
+        "no_plot_globals_changed": false
+      }
+    },
+    {
+      "subarea_id": "subarea:arnise-hold-exterior",
+      "resref": "AR1300",
+      "build_fingerprint": "sha256:8edd48e503a6c756a1898773b0436e29deebe06c82aee4319c0faa42de85c02e",
+      "date": "2026-12-04",
+      "by": "mantenedor",
+      "evidence": "S2z",
+      "checks": {
+        "loads": true,
+        "transition": true,
+        "are_sha256": "5fdbc7c5fca74890e215ecd60a32b7483bdf3694235425de9f6670cdf39d17f4",
+        "in_save": true,
+        "entered_this_session": true,
+        "no_plot_globals_changed": false
+      }
+    },
+    {
+      "subarea_id": "subarea:trademeet-exterior",
+      "resref": "AR2000",
+      "build_fingerprint": "sha256:8edd48e503a6c756a1898773b0436e29deebe06c82aee4319c0faa42de85c02e",
+      "date": "2026-12-04",
+      "by": "mantenedor",
+      "evidence": "S2z",
+      "checks": {
+        "loads": true,
+        "transition": true,
+        "are_sha256": "4f05cfa952f192c44767fddc42e665270584829b5df70d7af55759c89ec7d327",
+        "in_save": true,
+        "entered_this_session": true,
+        "no_plot_globals_changed": false
+      }
+    }
+  ]
+}

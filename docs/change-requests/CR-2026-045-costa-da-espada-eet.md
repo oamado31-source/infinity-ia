@@ -1,6 +1,6 @@
 # CR-2026-045 — A Costa da Espada pelo EET (SPEC-015 P5.1)
 
-Estado: aprovada (2026-12-04); instalação concluída (S2y); coleta da build nova concluída (P5.1c), homologação no jogo pendente (P5.1d). Decisões do mantenedor:
+Estado: aprovada (2026-12-04); instalação concluída (S2y); coleta da build nova concluída (P5.1c); homologação concluída (P5.1d, S2z): Beregost, Amn e o Tethyr na build com o EET, e a viagem da Costa a Amn pelo mapa do jogo. Aceite cumprido. Decisões do mantenedor:
 - a Costa da Espada é a próxima região, pelo EET;
 - o EET vai sobre o BG2EE-P1, com cópia de segurança antes;
 - o mantenedor instala o BG:EE e o SoD pela GOG na VM.

@@ -1521,10 +1521,19 @@ local function infai_jrl_wrap()
 end
 infai_jrl_wrap()
 
+-- Um menu ausente derruba o motor ao carregar (lab 2026-12-04, build com EET sem a tela do
+-- mapa-mundi: Baldur.exe 0xC0000409), e o pcall nao segura isso: so carrega o que existe.
+local function infai_menu_exists(name)
+	local ok, res = pcall(EEex_Resource_Fetch, name, "MENU")
+	return ok and res ~= nil
+end
+
 EEex_Menu_AddMainFileLoadedListener(function()
-	EEex_Menu_LoadFile("INFAIAM")
+	if infai_menu_exists("INFAIAM") then EEex_Menu_LoadFile("INFAIAM") end
 	infai_jrl_wrap()
-	if pcall(EEex_Menu_LoadFile, "INFAIMUN") then pcall(INFAI_MUNDI_Hook) end   -- SPEC-015 P4.3r
+	if infai_menu_exists("INFAIMUN") and pcall(EEex_Menu_LoadFile, "INFAIMUN") then
+		pcall(INFAI_MUNDI_Hook)                                         -- SPEC-015 P4.3r
+	end
 end)
 
 local function infai_act_push_menu()

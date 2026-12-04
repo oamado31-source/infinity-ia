@@ -69,6 +69,8 @@
 - [x] D5: pesquisar mapas de Faerûn existentes, licenças e compatibilidade de estilo antes da P4.2r (docs/gamedata/atlas-mapa-mundi-fontes.md: nenhum com licença adequada; caminho de desenho próprio).
 - [ ] P4: gerador do arquivo de estados a partir do registry e módulo EEex de pedidos fechados (o probe M_INFAWM.lua da P3 já saiu do override).
 - [ ] P5: tela própria do atlas para localidades fora de Amn, com fundo próprio ou licenciado.
+- [x] P5.1a/b: Costa da Espada pelo EET — BG:EE + SoD (GOG 2.7.3.0) na VM, DLC Merger, EET v15.0, EET_end e EET_gui no BG2EE-P1 (cópia de segurança em BG2EE-P1-pre-eet), EEex e o nosso módulo de volta; M_INFAIA só carrega menus existentes (evidência S2y).
+- [ ] P5.1c/d: coleta da build com EET, curadoria da primeira localidade da Costa e homologações refeitas.
 - [x] Vincular uma área BG2:EE existente a uma localidade canônica com evidência (P4.1 e P4.4: nove áreas de Athkatla, S2t).
 - [ ] P6: plano proposto (CR-2026-044, docs/gamedata/atlas-p6-plano.md; D1 Tethyr do ToB, D2 duração só com fonte, D3 viajar só quando o jogo deixa, D4 primeira chegada no modelo do jogo); aprovado em 2026-12-02.
 - [x] P6.1: prova no motor (T0 a T4, save descartável, evidência S2v): SetWorldmap, AdvanceTime e LeaveAreaLUA por membro; cada mapa regional guarda o seu estado no save; ida e volta Amn ↔ Tethyr sem perda de pontos.

@@ -48,6 +48,9 @@ ALLOWED = frozenset({
     'EEex_Variable_Find',                                  # our quest variables, VARS (ADR-0153)
     # SPEC-015 P4.3r (ADR-0156): the world map screen and its button over the game's region map
     'Infinity_PopMenu', 'EEex_Menu_Find', 'EEex_Menu_GetItemFunction', 'EEex_Menu_SetItemFunction',
+    # SPEC-015 P6.3 (ADR-0157): read the active region map's areas (is the arrival on it?)
+    'EEex_ReadPtr', 'EEex_UDToPtr', 'EEex_PtrToUD',
+    'Infinity_IsMenuOnStack',      # is the region map open (from an area's edge: travel mode)
 })
 
 
@@ -995,7 +998,9 @@ class StaticTests(unittest.TestCase):
     def test_actions_come_from_fixed_templates(self):
         self.assertEqual(re.findall(r"string\.format\('(\w+)\(", self.raw),
                          ['CreateCreature', 'MoveToPoint', 'Attack', 'LeaveAreaLUA',
-                          'SetGlobal', 'AddJournalEntry', 'GiveGoldForce', 'AddexperienceParty'])
+                          'SetGlobal', 'AddJournalEntry', 'GiveGoldForce', 'AddexperienceParty',
+                          # ADR-0157: travel between regions, each from one fixed template
+                          'SetWorldmap', 'AddWorldmapAreaFlag'])
         # ADR-0153: our variables and the journal, each from one fixed template
         self.assertEqual(self.raw.count('SetGlobal("%s","GLOBAL",%d)'), 1)
         self.assertEqual(self.raw.count('AddJournalEntry(%d,%s)'), 1)
@@ -1007,6 +1012,12 @@ class StaticTests(unittest.TestCase):
         self.assertEqual(self.raw.count("'AddexperienceParty(%d)'"), 1)
         # ADR-0146: a passage only into or out of an area of ours, from one fixed template
         self.assertEqual(self.raw.count('LeaveAreaLUA("%s","",[%d.%d],%d)'), 1)
+        # ADR-0157: the atlas travel uses the game's own world map travel; it only switches the
+        # region map and lights the arrival, and never writes into the engine
+        self.assertEqual(self.raw.count('\'SetWorldmap("%s")\''), 1)
+        self.assertEqual(self.raw.count('\'AddWorldmapAreaFlag("%s",%d)\''), 1)
+        self.assertNotIn(':set(', self.code)
+        self.assertNotIn('AdvanceTime', self.code)
         self.assertIn('"^IA%d%d%d%d$"', self.raw)
         self.assertIn('CreateCreature("%s",[%d.%d],%d)', self.raw)     # ACTION.IDS: no name
         self.assertIn('"^IA[A-Z0-9]+$"', self.raw)                       # only our files

@@ -1,6 +1,6 @@
 # CR-2026-044 — Viagem entre regiões (SPEC-015 P6)
 
-Estado: aprovada pelo mantenedor em 2026-12-02, com D1 a D4 na opção recomendada: Tethyr do ToB como segunda região, duração só com fonte, viajar só quando o jogo deixa, primeira chegada no modelo do jogo. P6.1 concluída (S2v); P6.2 concluída (S2w).
+Estado: aprovada pelo mantenedor em 2026-12-02, com D1 a D4 na opção recomendada: Tethyr do ToB como segunda região, duração só com fonte, viajar só quando o jogo deixa, primeira chegada no modelo do jogo. P6.1 concluída (S2v); P6.2 concluída (S2w); P6.3 e P6.4 concluídas (S2x, ADR-0157: viagem do próprio jogo pela Torre do Vigia).
 Baseline: P4.5 concluída (S2u), main `e2b4617`.
 REQ-WORLD-017/018/021/022/024.
 Motivo: o mapa-múndi (ADR-0156) mostra as regiões, mas ainda não leva o grupo de uma a outra. A ADR-0156 (decisão 4) deixou a viagem para a P6, com contrato próprio.

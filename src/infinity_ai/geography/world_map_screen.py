@@ -55,6 +55,15 @@ TEXTS = {
     'not_developed': ': região ainda não desenvolvida.',
     'region_map_title': 'Mapa regional',           # the game's world map is now the region map
     'region_map_button': 'Mapa regional',          # the area map's button that opens it
+    # ADR-0157: travel between regions from the world map
+    'travel_to': 'Viajar para ',
+    'travel_hours': ' horas. Clique de novo para partir.',
+    'travel_no_route': ': não há rota daqui.',
+    'travel_view_only': 'Para viajar, abra o mapa regional pela borda de uma área.',
+    'travel_not_from_here': 'Daqui não se parte para lá; vá até uma área com saída para a estrada.',
+    'travel_via_unreachable': 'A viagem não partiu: daqui o mapa regional não leva à passagem.',
+    'travel_open_edge': 'Abra o mapa regional pela borda da área para seguir até ',
+    'travel_marked': ': a chegada está marcada no mapa regional; clique em Viajar.',
 }
 
 
@@ -248,6 +257,18 @@ def texts(view: dict) -> dict[str, str]:
     return {key: text.replace('{year}', str(year)) for key, text in TEXTS.items()}
 
 
+def _resref(value: str) -> str:
+    if not re.fullmatch(r'[A-Z0-9_#-]{1,8}', str(value)):
+        raise ValueError(f'unsafe resref {value!r}')
+    return value
+
+
+def _region_id(value: str) -> str:
+    if not re.fullmatch(r'region:[a-z0-9-]+', str(value)):
+        raise ValueError(f'unsafe region id {value!r}')
+    return value
+
+
 def render_data(view: dict, names: dict[str, str]) -> str:
     """INFAIMUN.lua: names and states only, no code."""
     lines = ['-- Infinity AI, SPEC-015 world map screen (generated; do not edit).',
@@ -257,12 +278,27 @@ def render_data(view: dict, names: dict[str, str]) -> str:
         lines.append(f'\t{key} = {_lua_string(text)},')
     lines.append('\tregions = {')
     for r in view['regions']:
+        maps = [m['worldmap'] for m in r.get('area_maps', [])]
+        wmap = f', worldmap = "{_resref(maps[0])}"' if maps else ''
         lines.append(f'\t\t["{r["id"]}"] = {{ name = {_lua_string(names[r["id"]])}, '
-                     f'status = "{r["status"]}", coloured = {"true" if r["coloured"] else "false"} }},')
+                     f'status = "{r["status"]}", coloured = {"true" if r["coloured"] else "false"}{wmap} }},')
     lines += ['\t},', '\tplaces = {']
     for p in view['places']:
         lines.append(f'\t\t["{p["id"]}"] = {{ name = {_lua_string(names[p["id"]])}, '
                      f'region = "{p["region_id"]}" }},')
+    lines += ['\t},', '\troutes = {']
+    by_origin: dict[str, list[dict]] = {}
+    for rt in view.get('routes', []):
+        by_origin.setdefault(rt['from_region'], []).append(rt)
+    for origin, rts in sorted(by_origin.items()):
+        lines.append(f'\t\t["{_region_id(origin)}"] = {{')
+        for rt in rts:
+            a = rt['arrival']
+            deps = ', '.join(f'{_resref(k)} = {int(v)}' for k, v in rt['departures'].items())
+            lines.append(f'\t\t\t["{_region_id(rt["to_region"])}"] = {{ worldmap = "{_resref(rt["worldmap"])}", '
+                         f'area = "{_resref(a["resref"])}", via = "{_resref(rt["via"])}", '
+                         f'hours_from_via = {int(rt["hours_from_via"])}, departures = {{ {deps} }} }},')
+        lines.append('\t\t},')
     lines += ['\t},', '}', '']
     return '\n'.join(lines)
 
@@ -294,7 +330,8 @@ def render_menu(view: dict, names: dict[str, str] | None = None) -> str:
                 '\t\ttext style "label_parchment"',
                 f'\t\ttooltip lua "INFAI_MUNDI_Tip(\'{r["id"]}\')"',
                 f'\t\taction "INFAI_MUNDI_Click(\'{r["id"]}\')"', '\t}']
-    out += ['\tlabel', '\t{', f'\t\tarea 20 {SCREEN_H - 34} 700 26',
+    # the message sits right of the southern labels (Tethyr's and its places'), left of the compass
+    out += ['\tlabel', '\t{', f'\t\tarea 460 {SCREEN_H - 78} 430 48',
             '\t\ttext lua "INFAI_MUNDI_Message"', '\t\ttext style "normal_parchment"', '\t}',
             '}', '',
             'menu', '{', '\tname "INFAI_MUNDI_BOTAO"', '\talign center center', '\tignoreEsc',

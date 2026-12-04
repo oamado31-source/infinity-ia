@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SPEC-015 routes between regions v1 (ADR-0157): duration from the game's own travel times",
+  "type": "object",
+  "required": ["schema", "year_dr", "routes"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": "infinity-ai.world-routes.v1"},
+    "year_dr": {"type": "integer"},
+    "note": {"type": "string"},
+    "routes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "from_region", "to_region", "mode", "via", "arrival", "departures",
+                     "hours_via_to_arrival", "evidence", "restrictions"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "pattern": "^route:[a-z0-9-]+$"},
+          "from_region": {"type": "string", "pattern": "^region:[a-z0-9-]+$"},
+          "to_region": {"type": "string", "pattern": "^region:[a-z0-9-]+$"},
+          "mode": {"enum": ["ROAD"]},
+          "via": {"$ref": "#/$defs/resref"},
+          "arrival": {
+            "type": "object",
+            "required": ["subarea_id", "resref", "worldmap", "entrance", "x", "y", "facing"],
+            "additionalProperties": false,
+            "properties": {
+              "subarea_id": {"type": "string", "pattern": "^subarea:[a-z0-9-]+$"},
+              "resref": {"$ref": "#/$defs/resref"},
+              "worldmap": {"$ref": "#/$defs/resref"},
+              "entrance": {"type": "string", "pattern": "^[A-Za-z0-9_]{1,32}$"},
+              "x": {"type": "integer", "minimum": 0, "maximum": 65535},
+              "y": {"type": "integer", "minimum": 0, "maximum": 65535},
+              "facing": {"type": "integer", "minimum": 0, "maximum": 15}
+            }
+          },
+          "departures": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["resref", "hours_to_via"],
+              "additionalProperties": false,
+              "properties": {
+                "resref": {"$ref": "#/$defs/resref"},
+                "hours_to_via": {"$ref": "#/$defs/hours"}
+              }
+            }
+          },
+          "hours_via_to_arrival": {"$ref": "#/$defs/hours"},
+          "evidence": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["source_id", "locator"],
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {"type": "string", "minLength": 1},
+                "locator": {"type": "string", "minLength": 1}
+              }
+            }
+          },
+          "restrictions": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "resref": {"type": "string", "pattern": "^[A-Z0-9_#-]{1,8}$"},
+    "hours": {"type": "integer", "minimum": 0, "maximum": 1440}
+  }
+}

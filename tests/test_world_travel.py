@@ -255,5 +255,29 @@ class TravelModuleTests(unittest.TestCase):
         self.assertEqual(list(self.g.traveled.values()), [])
 
 
+@unittest.skipIf(lupa is None, 'lupa not installed')
+class MenuLoadingTests(unittest.TestCase):
+    """Lab 2026-12-04: a menu file that is not there brings the engine down (0xC0000409), and the
+    pcall does not catch it; the module only loads the menus that exist."""
+
+    def run_module(self, present):
+        lua = lupa.LuaRuntime()
+        lua.execute(ENGINE)
+        lua.execute('listeners = {}; loaded = {}; present = {}\n'
+                    'EEex_Menu_AddMainFileLoadedListener = function(f) table.insert(listeners, f) end\n'
+                    'EEex_Menu_LoadFile = function(n) table.insert(loaded, n) end\n'
+                    'EEex_Resource_Fetch = function(n, ext) if ext == "MENU" and present[n] then return {} end end')
+        for name in present:
+            lua.execute(f'present["{name}"] = true')
+        lua.execute(MODULE.read_text(encoding='utf-8'))
+        lua.execute('for _, f in ipairs(listeners) do f() end')
+        return list(lua.globals().loaded.values())
+
+    def test_missing_world_map_menu_is_not_loaded(self):
+        self.assertEqual(self.run_module(['INFAIAM']), ['INFAIAM'])
+        self.assertEqual(self.run_module(['INFAIAM', 'INFAIMUN']), ['INFAIAM', 'INFAIMUN'])
+        self.assertEqual(self.run_module([]), [])
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -16,6 +16,7 @@ import re
 
 from infinity_ai.canon.pack import CanonPack
 from ..gamedata.area_audit import _digest
+from .routes import offered_routes
 
 SCHEMA = 'infinity-ai.world-map.v1'
 VIEW_SCHEMA = 'infinity-ai.world-map-view.v1'
@@ -173,7 +174,8 @@ def check_world_map(doc: dict, pack: CanonPack) -> list[str]:
     return p
 
 
-def build_world_view(doc: dict, pack: CanonPack, state: dict | None = None) -> dict:
+def build_world_view(doc: dict, pack: CanonPack, state: dict | None = None,
+                     routes: dict | None = None) -> dict:
     """What the world map screen shows: each region coloured or grey, with its places and roads.
 
     A region is coloured (PARTIAL or ACTIVE) only when it has a region map and the atlas state of a
@@ -206,11 +208,12 @@ def build_world_view(doc: dict, pack: CanonPack, state: dict | None = None) -> d
     roads = [{'id': rd['id'], 'through': rd['through'],
               'coloured': all(region_of[t] in coloured for t in rd['through'])}
              for rd in doc.get('roads', [])]
+    offered = offered_routes(routes, regions, state) if routes is not None else []
     view = {'schema': VIEW_SCHEMA, 'map_id': doc['map_id'], 'year_dr': doc['year_dr'],
             'frame': doc['frame'],
             'state_revision': state['state_revision'] if state else None,
-            'regions': regions, 'places': places, 'roads': roads,
+            'regions': regions, 'places': places, 'roads': roads, 'routes': offered,
             'summary': {'regions': len(regions), 'coloured_regions': len(coloured),
-                        'places': len(places), 'roads': len(roads)}}
+                        'places': len(places), 'roads': len(roads), 'routes': len(offered)}}
     view['view_revision'] = _digest(view)
     return view

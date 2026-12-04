@@ -74,7 +74,8 @@
 - [x] P6.1: prova no motor (T0 a T4, save descartável, evidência S2v): SetWorldmap, AdvanceTime e LeaveAreaLUA por membro; cada mapa regional guarda o seu estado no save; ida e volta Amn ↔ Tethyr sem perda de pontos.
 - [x] Mapa-múndi com o ano da campanha no título e no botão ("Mapa-múndi 1369 DR"), pedido do mantenedor em 2026-12-02.
 - [x] P6.2: curadoria do Tethyr (region:marching-mountains, knowledge/geography/1369-DR/tethyr.v1.json, registry com várias curadorias) e homologação da entrada AR5200, Montanhas Fronteiriças (tethyr-homologacoes.v1.json, evidência S2w); Tethyr ACTIVE.
-- [ ] P6.3: contrato da viagem e módulo, com a ADR-0157 (acender a área de chegada, corrigir a posição da tela do mapa regional, passagem de tempo fora da fila do líder).
+- [x] P6.3: ADR-0157 (viagem do próprio jogo em dois trechos pela Torre do Vigia, só a chegada acesa, viajar sempre pela borda, sem escrita no motor), rotas.v1.json com schema e validação, viagem no M_INFAIA.lua.
+- [x] P6.4: ida e volta Amn ↔ Tethyr homologada no jogo, sem load no meio, e viagens nativas sem queda depois (evidência S2x).
 - [ ] Definir viagem mecânica de PCs separada do grafo de NPCs do documento 69.
 - [ ] Provar transição entre áreas no motor; não presumir que TRAVEL do ADR-0146 cubra áreas nativas.
 - [ ] Testar save/load e retorno.

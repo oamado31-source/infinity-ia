@@ -1,6 +1,6 @@
 # SPEC-015 — P6: viagem entre regiões
 
-**Estado:** APROVADA pelo mantenedor em 2026-12-02, com D1 a D4 na opção recomendada (§3). P6.1 concluída em 2026-12-02 (S2v): o motor faz a ida e a volta, e cada mapa regional guarda o seu estado no save. P6.2 concluída em 2026-12-03 (S2w): entrada do Tethyr nas Montanhas Fronteiriças (AR5200); a chegada exige acender a área e corrigir a posição da tela do mapa regional. Próxima: P6.3.
+**Estado:** APROVADA pelo mantenedor em 2026-12-02, com D1 a D4 na opção recomendada (§3). P6.1 concluída em 2026-12-02 (S2v): o motor faz a ida e a volta, e cada mapa regional guarda o seu estado no save. P6.2 concluída em 2026-12-03 (S2w): entrada do Tethyr nas Montanhas Fronteiriças (AR5200); a chegada exige acender a área e corrigir a posição da tela do mapa regional. P6.3 e P6.4 concluídas em 2026-12-03 (S2x): a viagem é do próprio jogo, em dois trechos pela Torre do Vigia, sem escrita no motor (ADR-0157). P6 concluída.
 **Baseline:** P4.5 concluída (S2u). Main `e2b4617`. CR-2026-044.
 **Gate:** G6, a prova no motor com save/load (plano da SPEC-015, P6).
 **Requisitos:** REQ-WORLD-017, 018, 021, 022 e 024.
@@ -97,10 +97,11 @@ Evidência S2v. Se a troca de mapa perder os pontos de Amn (T3 ou T4), a P6 para
 
 ## 5. Decisão de arquitetura nova
 
-**A ADR-0157 (proposta na P6.3)** abre uma exceção à ADR-0146: permite levar o grupo entre duas áreas do jogo.
+**Revisto na P6.3 (2026-12-03).** A ideia inicial era uma ADR-0157 com exceção à ADR-0146, para levar o grupo entre duas áreas do jogo por `LeaveAreaLUA`. Os testes mostraram que, assim, o jogo não atualiza onde o grupo está no mapa regional (S2x).
 
-- **Só em um caso:** na viagem do atlas, para a subárea de chegada homologada de uma rota publicada.
-- **Fora dela, nada muda:** a regra de área nossa continua valendo para as passagens das quests.
+A ADR-0157 aprovada usa a viagem do próprio jogo, em dois trechos, pela Torre do Vigia. Com isso:
+- a ADR-0146 continua inteira;
+- não há nenhuma escrita no motor.
 
 ## 6. Riscos
 

@@ -1,0 +1,71 @@
+{
+  "schema": "infinity-ai.world-routes.v1",
+  "year_dr": 1369,
+  "note": "ADR-0157: rotas entre regiões do mapa-múndi. A duração soma os tempos do próprio jogo (game-data-local) passando pela Torre do Vigia (AR3000), que está nos dois mapas regionais: do lugar de partida até a Torre no mapa de origem, e da Torre à área de chegada no mapa de destino. Os tempos foram lidos dos mapas regionais como o jogo os grava no save (P64-VOLTA, 2026-12-02).",
+  "routes": [
+    {
+      "id": "route:amn-tethyr",
+      "from_region": "region:amn",
+      "to_region": "region:tethyr",
+      "mode": "ROAD",
+      "via": "AR3000",
+      "arrival": {
+        "subarea_id": "subarea:marching-mountains-exterior",
+        "resref": "AR5200",
+        "worldmap": "WORLDM25",
+        "entrance": "ExitS",
+        "x": 1312,
+        "y": 1875,
+        "facing": 8
+      },
+      "departures": [
+        {"resref": "AR0020", "hours_to_via": 20},
+        {"resref": "AR0300", "hours_to_via": 20},
+        {"resref": "AR0400", "hours_to_via": 20},
+        {"resref": "AR0500", "hours_to_via": 20},
+        {"resref": "AR0800", "hours_to_via": 20},
+        {"resref": "AR0900", "hours_to_via": 20},
+        {"resref": "AR1000", "hours_to_via": 20},
+        {"resref": "AR1100", "hours_to_via": 24},
+        {"resref": "AR1200", "hours_to_via": 24},
+        {"resref": "AR1300", "hours_to_via": 20},
+        {"resref": "AR2000", "hours_to_via": 20}
+      ],
+      "hours_via_to_arrival": 28,
+      "evidence": [
+        {
+          "source_id": "game-data-local",
+          "locator": "WORLDMAP (Amn): Portões da Cidade, Fortaleza de'Arnise e Trademeet a 20 h da Torre do Vigia, Colinas de Umar e Lança-de-vento a 24 h; os distritos de Athkatla a 0 h dos Portões. WORLDM25 (Tethyr): Torre do Vigia a 28 h das Montanhas Fronteiriças, entrada ExitS."
+        }
+      ],
+      "restrictions": ["mapa regional aberto pela saída de uma área (CR-2026-044, D3)"]
+    },
+    {
+      "id": "route:tethyr-amn",
+      "from_region": "region:tethyr",
+      "to_region": "region:amn",
+      "mode": "ROAD",
+      "via": "AR3000",
+      "arrival": {
+        "subarea_id": "subarea:trademeet-exterior",
+        "resref": "AR2000",
+        "worldmap": "WORLDMAP",
+        "entrance": "ExitNW",
+        "x": 4083,
+        "y": 2693,
+        "facing": 6
+      },
+      "departures": [
+        {"resref": "AR5200", "hours_to_via": 28}
+      ],
+      "hours_via_to_arrival": 20,
+      "evidence": [
+        {
+          "source_id": "game-data-local",
+          "locator": "WORLDM25 (Tethyr): Montanhas Fronteiriças a 28 h da Torre do Vigia. WORLDMAP (Amn): Torre do Vigia a 20 h de Trademeet, entrada EXITNW."
+        }
+      ],
+      "restrictions": ["mapa regional aberto pela saída de uma área (CR-2026-044, D3)"]
+    }
+  ]
+}

@@ -1084,6 +1084,7 @@ end
 function INFAI_ACT_Tick()
 	local st = INFAI_ACT_State
 	local now = Infinity_GetClockTicks()
+	if INFAI_MUNDI_TravelTick ~= nil then pcall(INFAI_MUNDI_TravelTick, now) end   -- ADR-0157
 	-- ADR-0145: a area carregada mudou? Cumpre o plano de chegada dela, uma vez, quando o lider
 	-- ja esta nela (lab: na troca de area, o grupo ainda nao foi posto, e criar falha calado).
 	local here = infai_act_area()
@@ -1281,15 +1282,174 @@ function INFAI_MUNDI_Close()
 	Infinity_PopMenu("INFAI_MUNDI")
 end
 
--- Regiao colorida: volta ao mapa da regiao (o que esta embaixo). Cinza: recusa, com uma linha.
+-- SPEC-015 P6.3 (ADR-0157): a viagem entre regioes, feita pela viagem do proprio jogo. Viaja-se sempre
+-- pela borda da area (o mapa da regiao aberto pelo botao e so consulta). Clicar noutra regiao colorida
+-- no mapa-mundi pede confirmacao com as horas da rota; o segundo clique parte:
+--   1. no mapa da regiao de origem, ja aberto pela borda, o modulo escolhe a passagem (a area que esta
+--      nos dois mapas, a Torre do Vigia) como um clique (OnMapMouseDown) e chama TravelToSelected:
+--      o jogo viaja, conta o tempo e pode gerar encontros;
+--   2. na passagem: SetWorldmap do mapa de destino e um aviso para abrir o mapa pela borda;
+--   3. aberto o mapa de destino pela borda: AddWorldmapAreaFlag 1, 2 e 4 so na area de chegada, que
+--      fica selecionada; o jogador clica em Viajar.
+-- O jogo atualiza sozinho onde o grupo esta no mapa da regiao: nenhuma escrita no motor (lab
+-- 2026-12-03: a chegada por LeaveAreaLUA deixava essa posicao, que o EEex nao mostra, na partida).
+INFAI_MUNDI_SETTLE_MS = 3000          -- a chegada a passagem assenta antes de trocar o mapa
+INFAI_MUNDI_SELECT_TRIES = 20         -- quantas vezes se tenta deixar a chegada selecionada
+INFAI_MUNDI_Pending = nil
+INFAI_MUNDI_Travel = nil
+
+local function infai_mundi_say(text)
+	if type(text) == "string" and text ~= "" then pcall(Infinity_DisplayString, text) end
+end
+
+local function infai_mundi_active_worldmap()
+	local ok, v = pcall(function()
+		return EEex_EngineGlobal_CBaldurChitin.m_pObjectGame.m_cWorldMap.m_cResRef:get()
+	end)
+	return ok and v or nil
+end
+
+local function infai_mundi_current_region(d)
+	local wm = infai_mundi_active_worldmap()
+	if wm == nil then return nil end
+	for id, r in pairs(d.regions or {}) do
+		if r.worldmap == wm then return id end
+	end
+	return nil
+end
+
+local function infai_mundi_member_area(i)
+	local ok, v = pcall(function() return EEex_Sprite_GetInPortrait(i).m_pArea.m_resref:get() end)
+	return ok and v or nil
+end
+
+-- O mapa da regiao esta aberto pela borda (o jogo deixa viajar)?
+local function infai_mundi_travel_open()
+	local ok, v = pcall(function()
+		return Infinity_IsMenuOnStack("WORLD_MAP") and worldMapScreen:IsTravelButtonVisible()
+	end)
+	return ok and v == true
+end
+
+-- Indice e posicao na tela de uma area do mapa da regiao ativo (so leitura).
+local function infai_mundi_find(area)
+	local ok, i, x, y = pcall(function()
+		local wm = EEex_EngineGlobal_CBaldurChitin.m_pObjectGame.m_cWorldMap
+		local view = EngineGlobals.g_pBaldurChitin.m_pEngineWorldMap.m_ptMapView
+		local base = EEex_ReadPtr(EEex_UDToPtr(wm.m_ppAreas))
+		for n = 0, wm.m_pData.m_nAreas - 1 do
+			local a = EEex_PtrToUD(base + n * CWorldMapArea.sizeof, "CWorldMapArea")
+			if a.m_resCurrentArea:get() == area then
+				return n, a.m_mapLocationX - view.x, a.m_mapLocationY - view.y
+			end
+		end
+		return nil
+	end)
+	if ok and i ~= nil then return i, x, y end
+	return nil
+end
+
+-- Escolhe a area no mapa aberto, como o clique do jogador. Devolve true se ficou selecionada.
+local function infai_mundi_select(area)
+	local i, x, y = infai_mundi_find(area)
+	if i == nil then return false end
+	local ok, selected = pcall(function()
+		worldMapScreen:OnMapMouseDown(x, y)
+		return EngineGlobals.g_pBaldurChitin.m_pEngineWorldMap.m_nSelectedArea
+	end)
+	return ok and selected == i
+end
+
+-- Regiao colorida: a atual volta ao mapa da regiao; outra pede a viagem. Cinza: recusa, com uma linha.
 function INFAI_MUNDI_Click(id)
 	local d = INFAI_MUNDI_Data
 	local r = d and d.regions and d.regions[id]
 	if r == nil then return end
-	if r.coloured == true then
-		Infinity_PopMenu("INFAI_MUNDI")
-	else
+	if r.coloured ~= true then
+		INFAI_MUNDI_Pending = nil
 		INFAI_MUNDI_Message = INFAI_MUNDI_Name(id) .. infai_mundi_text("not_developed")
+		return
+	end
+	local here = infai_mundi_current_region(d)
+	if here == nil or here == id then
+		INFAI_MUNDI_Pending = nil
+		Infinity_PopMenu("INFAI_MUNDI")
+		return
+	end
+	local route = d.routes and d.routes[here] and d.routes[here][id]
+	if route == nil then
+		INFAI_MUNDI_Message = INFAI_MUNDI_Name(id) .. infai_mundi_text("travel_no_route")
+		return
+	end
+	if not infai_mundi_travel_open() then
+		INFAI_MUNDI_Message = infai_mundi_text("travel_view_only")
+		return
+	end
+	local at = infai_mundi_member_area(0) or ""
+	local hours = route.departures and route.departures[at]
+	if at == route.via then hours = route.hours_from_via end
+	if type(hours) ~= "number" or INFAI_MUNDI_Travel ~= nil then
+		INFAI_MUNDI_Message = infai_mundi_text("travel_not_from_here")
+		return
+	end
+	if INFAI_MUNDI_Pending ~= id then
+		INFAI_MUNDI_Pending = id
+		INFAI_MUNDI_Message = infai_mundi_text("travel_to") .. INFAI_MUNDI_Name(id) .. ": " .. hours
+			.. infai_mundi_text("travel_hours")
+		return
+	end
+	INFAI_MUNDI_Pending = nil
+	INFAI_MUNDI_Travel = { route = route, to = id, name = INFAI_MUNDI_Name(id), phase = "via",
+		since = Infinity_GetClockTicks() }
+	Infinity_PopMenu("INFAI_MUNDI")
+	if at == route.via then
+		print("INFAI-MUNDI viagem " .. here .. " -> " .. id .. " | ja na passagem " .. route.via)
+		return
+	end
+	if not infai_mundi_select(route.via) then
+		INFAI_MUNDI_Travel = nil
+		infai_mundi_say(infai_mundi_text("travel_via_unreachable"))
+		print("INFAI-MUNDI viagem " .. here .. " -> " .. id .. " | recusada: a passagem nao esta ao alcance")
+		return
+	end
+	pcall(function() worldMapScreen:TravelToSelected() end)
+	print("INFAI-MUNDI viagem " .. here .. " -> " .. id .. " | " .. hours .. " h | partida para " .. route.via)
+end
+
+function INFAI_MUNDI_TravelTick(now)
+	local t = INFAI_MUNDI_Travel
+	if t == nil then return end
+	local route = t.route
+	if t.phase == "via" then
+		-- o jogo viaja; pode haver encontro no caminho: espera o grupo estar na passagem
+		if infai_mundi_member_area(0) ~= route.via then t.at_via = nil; return end
+		t.at_via = t.at_via or now
+		if now < t.at_via + INFAI_MUNDI_SETTLE_MS then return end
+		EEex_Action_ExecuteResponseStringOnAIBaseInstantly(string.format('SetWorldmap("%s")',
+			route.worldmap), EEex_Sprite_GetInPortrait(0))
+		t.phase, t.tries = "open", 0
+		infai_mundi_say(infai_mundi_text("travel_open_edge") .. t.name .. ".")
+		print("INFAI-MUNDI viagem -> " .. t.to .. " | na passagem " .. route.via .. " | mapa " .. route.worldmap)
+		return
+	end
+	if t.phase == "open" then
+		-- o jogador abre o mapa de destino pela borda: acende so a chegada e a deixa selecionada
+		if not infai_mundi_travel_open() or infai_mundi_active_worldmap() ~= route.worldmap then return end
+		if t.tries == 0 then
+			for _, bit in ipairs({ 1, 2, 4 }) do
+				EEex_Action_ExecuteResponseStringOnAIBaseInstantly(
+					string.format('AddWorldmapAreaFlag("%s",%d)', route.area, bit), EEex_Sprite_GetInPortrait(0))
+			end
+		end
+		t.tries = t.tries + 1
+		if infai_mundi_select(route.area) then
+			INFAI_MUNDI_Travel = nil
+			infai_mundi_say(t.name .. infai_mundi_text("travel_marked"))
+			print("INFAI-MUNDI viagem -> " .. t.to .. " | chegada " .. route.area .. " marcada")
+		elseif t.tries >= INFAI_MUNDI_SELECT_TRIES then
+			INFAI_MUNDI_Travel = nil
+			print("INFAI-MUNDI viagem -> " .. t.to .. " | chegada " .. route.area .. " nao ficou marcada")
+		end
 	end
 end
 

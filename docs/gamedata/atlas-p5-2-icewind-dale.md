@@ -1,6 +1,6 @@
 # SPEC-015 — P5.2: Icewind Dale e Icewind Dale II pelo EET
 
-**Estado:** APROVADA (2026-12-04). D1 a D6 decididas pelo mantenedor (seção 5). P5.2a concluída (seção 6); P5.2b concluída (S3a); P5.2c concluída (seção 7); P5.2d a seguir.
+**Estado:** APROVADA (2026-12-04). D1 a D6 decididas pelo mantenedor (seção 5). P5.2a concluída (seção 6); P5.2b concluída (S3a); P5.2c concluída (seção 7). P5.2d suspensa em 2026-12-06: o mantenedor pediu uma build única com os pacotes verificados e um teste só (`atlas-pacotes-verificacao.md`).
 **Baseline:** a P5.1 está concluída (S2z). Main `d850885`. CR-2026-046.
 **Gate:** G5, a aprovação do pacote (plano da SPEC-015, P5: um pacote externo por vez, cada um com CR/ADR, aceite, direitos, build isolada e adaptador).
 

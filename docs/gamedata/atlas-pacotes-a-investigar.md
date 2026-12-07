@@ -1,6 +1,6 @@
 # Atlas — pacotes externos a investigar
 
-**Estado:** lista de entrada, nada verificado. Registrada em 2026-12-06 a pedido do mantenedor.
+**Estado:** lista de entrada, registrada em 2026-12-06 a pedido do mantenedor. **Verificada em 2026-12-06:** o resultado, com o NWNforBG e o Planescape: Torment, está em `atlas-pacotes-verificacao.md`.
 **Regra:** um pacote entra no atlas só pela P5 da SPEC-015. Isso significa um pacote por vez, cada um com CR/ADR, aceite, direitos, build isolada e adaptador. Estar nesta lista não aprova nada.
 
 ## Como cada item é investigado

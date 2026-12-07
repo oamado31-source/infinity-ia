@@ -1,6 +1,6 @@
 # SPEC-015 — P5.2: Icewind Dale e Icewind Dale II pelo EET
 
-**Estado:** APROVADA (2026-12-04). D1 a D4 decididas pelo mantenedor (seção 5); D5 e D6 ficam para a coleta. P5.2a concluída (seção 6); P5.2b concluída (S3a); P5.2c a seguir.
+**Estado:** APROVADA (2026-12-04). D1 a D6 decididas pelo mantenedor (seção 5). P5.2a concluída (seção 6); P5.2b concluída (S3a); P5.2c concluída (seção 7); P5.2d a seguir.
 **Baseline:** a P5.1 está concluída (S2z). Main `d850885`. CR-2026-046.
 **Gate:** G5, a aprovação do pacote (plano da SPEC-015, P5: um pacote externo por vez, cada um com CR/ADR, aceite, direitos, build isolada e adaptador).
 
@@ -74,8 +74,8 @@ Trazer para o atlas as áreas do Icewind Dale (com Heart of Winter e Trials of t
   - **O pedido:** cerca de 22 GB a mais, de 63 GB para 85 GB.
   - Depois da instalação, os downloads e o temporário podem sair.
 - **D4, a instalação (DECIDIDO):** o P1 é reconstruído a partir do P0, na ordem certa. O P1 atual fica guardado como `BG2EE-P1-eet`.
-- **D5, o período (a decidir na coleta):** a sugestão é usar as áreas como a geografia do Norte em 1369 DR, com a curadoria anotando o que muda até lá. Por exemplo, o estado de Kuldahar e das cidades dos Dez Burgos.
-- **D6, a primeira localidade (a decidir na coleta):** por exemplo, Easthaven (Icewind Dale) ou Targos (Icewind Dale II), escolhida depois de ver as áreas e os scripts.
+- **D5, o período (DECIDIDO em 2026-12-06):** as áreas valem como a geografia do Norte em 1369 DR. A curadoria anota o que muda até lá, e os acontecimentos dos jogos (IWD1 em 1281 DR, IWD2 em 1312 DR) não entram como fatos de 1369.
+- **D6, a primeira localidade (DECIDIDO em 2026-12-06):** Easthaven (`ID1000`), com cânone no *The North* (1996, p. 129). A área não tem ligações no mapa regional, e o caminho de laboratório até ela é um teleporte direto (seção 7).
 
 ## 6. Registro da P5.2a (2026-12-06)
 
@@ -95,3 +95,37 @@ Trazer para o atlas as áreas do Icewind Dale (com Heart of Winter e Trials of t
 
 - **Espaço depois da P5.2a:** 19,9 GB livres no `vol2` e 5,6 GB no C:.
 - **P5.2b concluída em 2026-12-06:** a build nova foi instalada na ordem da D4, e o jogo abre com o módulo e a telemetria (evidência S3a, `docs/evidence/S3a-2026-12-06-instalacao-icewind-dale-eet.md`). O Icewind Dale entra pela história do BG1 (IWD_EET_End), não como campanha separada. Próximo: a P5.2c, a coleta.
+
+## 7. P5.2c, a coleta da build com o Icewind Dale (concluída, 2026-12-06)
+
+**Build:** impressão `sha256:acacbc6fc211…`. Os relatórios ficam fora do repositório, em `~/.infinity-ai/knowledge/install-acacbc6fc21145b5/`. São 1.306 áreas, 184 no mapa e 3 recursos de mapa.
+
+| Ponto | O que a coleta mostrou |
+|---|---|
+| **Mapa regional** | O Norte entra no mesmo `WORLDMAP` do EET (mapa 2), como na D1 da P5.1. São 175 áreas: 55 BG, 21 BD, 36 AR, 12 OH, 1 TU, mais 19 do IWD1 (`ID`) e 31 do IWD2 (`IW`). As posições das áreas que já existiam não mudaram. |
+| **Nomes** | As legendas das áreas do IWD vêm em inglês (Easthaven, Kuldahar, Targos…), porque os mods não têm pt_BR. |
+| **Ligações no mapa** | Nenhuma ligação do mapa liga a Costa da Espada, Amn ou o Tethyr ao Norte, em nenhum sentido. Dentro do Norte, Kuldahar (`ID2100`) é o centro, com 7 ligações. **Easthaven (`ID1000`) não tem nenhuma ligação**: entra-se e sai-se dela por script. Lonelywood (`ID9100`) liga-se ao acampamento bárbaro e a Gloomfrost. Targos (`IW1200`) liga-se ao vau do Shaengarne e à fortaleza da horda. |
+| **Viagem entre a Costa e o Norte** | É toda feita por cenas do IWD_EET_End (`FCSHCUT1`, `IDTOEET1`…), não pelo mapa. As cenas mexem em variáveis de trama (`PARTY_IN_ICEWIND_DALE`, `SHERRY_PLOT`, `IWD_PARTY_GOLD`) e guardam o equipamento num contêiner, porque a ida ao Norte funciona como uma campanha à parte. O mod também traz scripts de "test_mode" com atalhos (`IDSHCUT1`, `IWSHCUT1`). |
+| **Cânone (*The North*, 1996, p. 129, "Ten Towns")** | Easthaven, Targos, Lonelywood, Bryn Shander, Termalaine, Bremen, Caer-Dineval e Caer-Konig estão descritas no livro, ambientado por volta de 1369 DR. Kuldahar não aparece nas fontes de 1369 que temos. |
+
+**Consequências:**
+- O caminho de laboratório até o Norte deve ser um teleporte direto, como o atalho da P5.1d, e não as cenas do mod, para não mexer nas variáveis de trama nem no equipamento.
+- A viagem entre o Norte e as outras regiões (aceite do CR-2026-046) não tem trajeto no mapa do jogo. Isso precisa de uma decisão própria na P5.2d: usar as cenas do mod, criar uma rota pelo atlas como na ADR-0157, ou registrar que essa viagem é só da história.
+
+**Fontes para Kuldahar (pesquisa de 2026-12-06, a pedido do mantenedor):**
+- ***Icewind Dale: Rime of the Frostmaiden*** (WotC, 2020, 5ª edição): é oficial e cobre as Dez Cidades, mas se passa por volta de 1489 DR, 120 anos depois do nosso 1369 DR. Não achamos sinal de que trate de Kuldahar. Existe um suplemento de fã no Dungeon Masters Guild que "expande" o livro com Kuldahar, o que sugere o contrário. Esse suplemento é `S3_COMMUNITY` e não fixa cânone. O livro não está entre os PDFs do mantenedor, e a página da Forgotten Realms Wiki recusou a leitura automática (HTTP 402).
+- **Manual do jogo (`iwdee-survival-guide-to-the-north`, `S0_PRIMARY`):** o mantenedor baixou o PDF oficial da Beamdog em 2026-12-06, e ele ficou registrado como fonte. É um relato de Everard em Easthaven, datado de Eleint de 1281 DR. O manual confirma Kuldahar:
+  - a cidade se enrola em volta de um grande carvalho cujo calor derrete a neve, à sombra da Espinha do Mundo (p. 14–15);
+  - fica a uns 60 milhas de Easthaven, pelo Passo de Kuldahar, que liga Easthaven, o vale de Kuldahar e a cidade (p. 8–13).
+
+  Com isso, Kuldahar (`ID2100`) passa a ter uma fonte forte e pode ser a próxima localidade do Norte depois de Easthaven, com a nota da D5 sobre 1281 → 1369.
+
+**Curadoria e resultados da coleta (2026-12-06):**
+- **Curadoria nova:** Easthaven (`region:easthaven`, `ID1000`) entrou como localidade das Dez Cidades, com fonte *The North*, p. 129. O mantenedor conferiu o texto em 2026-12-06 (`SOURCE_CHECKED`). A hierarquia está em `knowledge/geography/1369-DR/the-north.v1.json`: o Norte sob Faerûn, as Dez Cidades sob o Norte, Easthaven sob as Dez Cidades. No mapa-múndi de mesa, o Norte passa a apontar para o `WORLDMAP`, e Easthaven é uma cidade com posição esquemática.
+- **Registro do atlas:** 16 subáreas, nenhuma sem resolver.
+- **Auditorias:** 1.306 áreas com recursos conferidos. Nas dependências, 2.575 entradas batem, 2 não foram achadas e 14 ficaram indeterminadas, como nas builds anteriores. As páginas ficaram 535/535 corretas, e Easthaven (`ID1000`) tem 13/13.
+- **Vínculos:** 16/16 ligados à build nova, 15 deles no mapa. `AR0406` é um interior.
+- **Estado do atlas:** todas as regiões ficam `PLANNED` (cinza). As homologações da P4.4, da P4.5, da P6 e da P5.1d valem para a build `8edd48e5`, não para esta, e precisam ser refeitas.
+- **Tela do mapa-múndi:** gerada para a build nova, com 5 regiões e 26 lugares, nenhuma colorida. Fica fora do repositório, em `world-map-screen.fd8d5be692c62503/`.
+
+**Próximo, P5.2d:** um atalho de laboratório até Easthaven e a homologação dela, para o Norte ganhar cor; refazer as homologações da Costa da Espada (`BG3300`), de Amn e do Tethyr (`AR5200`) nesta build; e decidir como fica a viagem entre o Norte e as outras regiões.

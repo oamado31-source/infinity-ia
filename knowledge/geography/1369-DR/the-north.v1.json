@@ -1,0 +1,56 @@
+{
+  "schema": "infinity-ai.geographic-curation.v1",
+  "year_dr": 1369,
+  "curation_id": "the-north",
+  "roles": [
+    {
+      "canonical_id": "region:the-north",
+      "role": "REGION",
+      "geographic_parent_id": "region:faerun",
+      "evidence": [
+        {
+          "canonical_id": "region:the-north",
+          "source_id": "fr-campaign-setting-1993"
+        }
+      ]
+    },
+    {
+      "canonical_id": "region:ten-towns",
+      "role": "REGION",
+      "geographic_parent_id": "region:the-north",
+      "evidence": [
+        {
+          "canonical_id": "region:ten-towns",
+          "source_id": "the-north-1996"
+        }
+      ]
+    },
+    {
+      "canonical_id": "region:easthaven",
+      "role": "LOCALITY",
+      "geographic_parent_id": "region:ten-towns",
+      "evidence": [
+        {
+          "canonical_id": "region:easthaven",
+          "source_id": "the-north-1996"
+        }
+      ]
+    }
+  ],
+  "subareas": [
+    {
+      "id": "subarea:easthaven-exterior",
+      "parent_id": "region:easthaven",
+      "kind": "EXTERIOR",
+      "candidate_resrefs": [
+        "ID1000"
+      ],
+      "evidence": [
+        {
+          "canonical_id": "region:easthaven",
+          "source_id": "game-data-local"
+        }
+      ]
+    }
+  ]
+}

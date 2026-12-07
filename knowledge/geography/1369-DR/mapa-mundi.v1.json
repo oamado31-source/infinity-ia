@@ -16,7 +16,12 @@
         "x": 330,
         "y": 70
       },
-      "area_maps": [],
+      "area_maps": [
+        {
+          "game": "BG2EE",
+          "worldmap": "WORLDMAP"
+        }
+      ],
       "evidence": [
         {
           "relation": "NEAR",
@@ -151,6 +156,24 @@
           "entry": "region:neverwinter",
           "source_id": "the-north-1996",
           "note": "porto que não congela"
+        }
+      ]
+    },
+    {
+      "id": "region:easthaven",
+      "kind": "TOWN",
+      "region_id": "region:the-north",
+      "position": {
+        "x": 260,
+        "y": 30,
+        "precision": "SCHEMATIC"
+      },
+      "evidence": [
+        {
+          "relation": "LAKE",
+          "entry": "region:easthaven",
+          "source_id": "the-north-1996",
+          "note": "na ponta sul do lago Dinneshere, no Vale do Vento Gélido"
         }
       ]
     },

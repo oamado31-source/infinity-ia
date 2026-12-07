@@ -1,0 +1,38 @@
+{
+  "schema": "infinity-ai.canon-entry.v1",
+  "id": "region:easthaven",
+  "kind": "REGION",
+  "partition_year_dr": 1369,
+  "title": "Easthaven",
+  "summary": "Easthaven é uma das Dez Cidades do Vale do Vento Gélido (Icewind Dale), na ponta sul do lago Dinneshere, no fim da Eastway, a trilha que vem de Bryn Shander. A Eastway a fez rivalizar em tamanho com Caer-Dineval. Vive da pesca, como as outras vilas dos lagos.",
+  "valid_from_dr": 1369,
+  "valid_to_dr": 1370,
+  "date_precision": "RANGE",
+  "region_id": "region:ten-towns",
+  "area_resrefs": [
+    "ID1000"
+  ],
+  "source_refs": [
+    {
+      "source_id": "the-north-1996",
+      "locator": "p. 129, \"Ten Towns\""
+    },
+    {
+      "source_id": "game-data-local",
+      "locator": "ID1000, área de Easthaven no jogo (IWD1_EET no EET), no mapa regional do EET (WORLDMAP), legenda \"Easthaven\""
+    }
+  ],
+  "verification_status": "SOURCE_CHECKED",
+  "access_scope": "COMMON_REGIONAL",
+  "knowledge_layers": {
+    "POPULAR": "Easthaven é uma das Dez Cidades do Vale do Vento Gélido, no extremo norte.",
+    "INFORMED": "Fica na ponta sul do lago Dinneshere, no fim da Eastway, a trilha que vem de Bryn Shander; vive da pesca.",
+    "STUDIED": "A Eastway fez Easthaven crescer até rivalizar com Caer-Dineval; os ossos da truta-cabeçuda viram o scrimshaw da região."
+  },
+  "curation": {
+    "curated_by": "claude-code",
+    "curated_at": "2026-12-06",
+    "checked_by": "mantenedor",
+    "checked_at": "2026-12-06"
+  }
+}

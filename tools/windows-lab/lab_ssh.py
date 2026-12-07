@@ -241,12 +241,18 @@ def remove_override_file(ssh: list[str], game_root: str, name: str) -> None:
                 "-ErrorAction SilentlyContinue", timeout=60)
 
 
-def live_manifest(ssh: list[str], game_root: str, out_name: str = 'lab-live-manifest.json') -> dict:
+# Hashing every override file of a large build (the single atlas build, S3b, has
+# ~131k files) can take longer than run_ps's default five minutes on a cold VM.
+LIVE_MANIFEST_TIMEOUT = 1200
+
+
+def live_manifest(ssh: list[str], game_root: str, out_name: str = 'lab-live-manifest.json',
+                  timeout: int = LIVE_MANIFEST_TIMEOUT) -> dict:
     """Run the read-only P0 collector (already copied to the VM home) and return its JSON."""
     out = run_ps(ssh, f'''
 & powershell -NoProfile -ExecutionPolicy Bypass -File p0-collect-manifest.ps1 -GameRoot '{game_root}' -OutFile {out_name} | Out-Null
 Get-Content -Raw {out_name}
-''')
+''', timeout=timeout)
     return json.loads(out)
 
 

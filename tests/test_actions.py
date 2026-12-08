@@ -1000,7 +1000,7 @@ class StaticTests(unittest.TestCase):
                          ['CreateCreature', 'MoveToPoint', 'Attack', 'LeaveAreaLUA',
                           'SetGlobal', 'AddJournalEntry', 'GiveGoldForce', 'AddexperienceParty',
                           # ADR-0157: travel between regions, each from one fixed template
-                          'SetWorldmap', 'AddWorldmapAreaFlag'])
+                          'AddWorldmapAreaFlag', 'SetWorldmap'])
         # ADR-0153: our variables and the journal, each from one fixed template
         self.assertEqual(self.raw.count('SetGlobal("%s","GLOBAL",%d)'), 1)
         self.assertEqual(self.raw.count('AddJournalEntry(%d,%s)'), 1)
@@ -1013,10 +1013,15 @@ class StaticTests(unittest.TestCase):
         # ADR-0146: a passage only into or out of an area of ours, from one fixed template
         self.assertEqual(self.raw.count('LeaveAreaLUA("%s","",[%d.%d],%d)'), 1)
         # ADR-0157: the atlas travel uses the game's own world map travel; it only switches the
-        # region map and lights the arrival, and never writes into the engine
+        # region map and lights the arrival
         self.assertEqual(self.raw.count('\'SetWorldmap("%s")\''), 1)
         self.assertEqual(self.raw.count('\'AddWorldmapAreaFlag("%s",%d)\''), 1)
         self.assertNotIn(':set(', self.code)
+        # ADR-0158, item 9: the only engine fields the module writes are the five proven in S3c
+        written = set(re.findall(r'\.(m_\w+)\s*=(?!=)', self.code))
+        self.assertLessEqual(written, {'m_strLabel', 'm_strAreaName', 'm_mapLocationX',
+                                       'm_mapLocationY', 'm_dwFlags'})
+        self.assertEqual(written, {'m_strLabel'})
         self.assertNotIn('AdvanceTime', self.code)
         self.assertIn('"^IA%d%d%d%d$"', self.raw)
         self.assertIn('CreateCreature("%s",[%d.%d],%d)', self.raw)     # ACTION.IDS: no name
@@ -1050,6 +1055,9 @@ class StaticTests(unittest.TestCase):
                     continue              # a key of the options table of CALL, not engine state
                 if src_line.strip() == 'buildQuestsTable = function()':
                     continue              # the one hook, ADR-0153: test_quest_tab_hook below
+                if re.fullmatch(r'ud\.(m_strLabel|m_strAreaName|m_mapLocationX|m_mapLocationY|'
+                                r'm_dwFlags)', lhs):
+                    continue              # ADR-0158, item 9: the five proven world map fields
                 with self.subTest(line=src_line.strip()):
                     self.assertNotRegex(lhs, r'\.m_|:|EngineGlobals')
                     root = lhs.split('.')[0].split('[')[0]

@@ -1085,6 +1085,8 @@ function INFAI_ACT_Tick()
 	local st = INFAI_ACT_State
 	local now = Infinity_GetClockTicks()
 	if INFAI_MUNDI_TravelTick ~= nil then pcall(INFAI_MUNDI_TravelTick, now) end   -- ADR-0157
+	if INFAI_WMS_Tick ~= nil then pcall(INFAI_WMS_Tick, now) end                   -- ADR-0158
+	if INFAI_WMS_HoverTick ~= nil then pcall(INFAI_WMS_HoverTick) end              -- S3e
 	-- ADR-0145: a area carregada mudou? Cumpre o plano de chegada dela, uma vez, quando o lider
 	-- ja esta nela (lab: na troca de area, o grupo ainda nao foi posto, e criar falha calado).
 	local here = infai_act_area()
@@ -1302,6 +1304,13 @@ local function infai_mundi_say(text)
 	if type(text) == "string" and text ~= "" then pcall(Infinity_DisplayString, text) end
 end
 
+-- Um bit de uma area do mapa ativo, pela acao do proprio jogo (ADR-0157; ADR-0158, item 9). O
+-- efeito so aparece no pedido seguinte.
+local function infai_wm_add_flag(area, bit)
+	EEex_Action_ExecuteResponseStringOnAIBaseInstantly(
+		string.format('AddWorldmapAreaFlag("%s",%d)', area, bit), EEex_Sprite_GetInPortrait(0))
+end
+
 local function infai_mundi_active_worldmap()
 	local ok, v = pcall(function()
 		return EEex_EngineGlobal_CBaldurChitin.m_pObjectGame.m_cWorldMap.m_cResRef:get()
@@ -1450,10 +1459,7 @@ function INFAI_MUNDI_TravelTick(now)
 		-- o jogador abre o mapa de destino pela borda: acende so a chegada e a deixa selecionada
 		if not infai_mundi_travel_open() or infai_mundi_active_worldmap() ~= route.worldmap then return end
 		if t.tries == 0 then
-			for _, bit in ipairs({ 1, 2, 4 }) do
-				EEex_Action_ExecuteResponseStringOnAIBaseInstantly(
-					string.format('AddWorldmapAreaFlag("%s",%d)', route.area, bit), EEex_Sprite_GetInPortrait(0))
-			end
+			for _, bit in ipairs({ 1, 2, 4 }) do infai_wm_add_flag(route.area, bit) end
 		end
 		t.tries = t.tries + 1
 		if infai_mundi_select(route.area) then
@@ -1465,6 +1471,214 @@ function INFAI_MUNDI_TravelTick(now)
 			print("INFAI-MUNDI viagem -> " .. t.to .. " | chegada " .. route.area .. " nao ficou marcada")
 		end
 	end
+end
+
+-- ADR-0158, fatia 2 (itens 9 e 10, D2) e ADR-0159: o estado do mapa de Faerun em memoria. De
+-- override\INFAIWMS.lua (gerado da classificacao curada e do mapa da build: so dados), a cada
+-- INFAI_WMS_CHECK_MS o modulo confere o mapa ativo e, se for o do arquivo:
+--   - a impressao digital (numero de areas, resref e x, y de cada uma) nao bate: o save tem o mapa
+--     antigo; avisa uma vez e nao escreve nada (a migracao e a ferramenta do laboratorio);
+--   - bate: cada localidade ganha os bits 1, 2 e 4 (AddWorldmapAreaFlag); cada travessia por mar,
+--     so o bit 1. Os bits dos lugares de quest nunca sao escritos. Escrever de novo nao muda nada,
+--     e cada escrita e conferida no pedido seguinte.
+-- As legendas so aparecem sob o cursor (mantenedor, 2026-12-08; S3e). A legenda de uma area e,
+-- numa localidade, o nome, se o grupo a conhece ou ja visitou (bit 8), senao "Nome (Desconhecida)";
+-- nas outras areas do arquivo, a legenda do mapa da build. O motor calcula a posicao de cada
+-- legenda quando o mapa abre: uma legenda acesa depois cai no meio do icone (S3e). Por isso:
+--   - com o mapa fechado, todas ficam acesas (e o save guarda as legendas inteiras);
+--   - ao abrir o mapa, todas ficam sem legenda (INFAI_WMS_NO_LABEL, que esconde o nome e as horas),
+--     menos a da area sob o cursor (CScreenWorldMap.m_nHighlightArea), que acompanha o cursor;
+--   - ao fechar, todas voltam a ficar acesas.
+-- Isso roda a cada quadro, em INFAI_WMS_HoverTick.
+-- Os unicos campos escritos sao os cinco provados na S3c; aqui so m_strLabel.
+INFAI_WMS_CHECK_MS = 5000
+INFAI_WMS_VERIFY_MS = 1000
+INFAI_WMS_NO_LABEL = -1                  -- lido de volta como 4294967295 (S3e)
+INFAI_WMS_State = INFAI_WMS_State or { next = 0, verify = nil, warned = nil, matched = nil,
+	open = false, hover = nil }
+
+local function infai_wms_blank(label)
+	return label == INFAI_WMS_NO_LABEL or label == 4294967295
+end
+
+local function infai_wms_load()
+	INFAI_WMS_Data = nil
+	infai_act_drop_cached("INFAIWMS")
+	pcall(Infinity_DoFile, "INFAIWMS")
+	local d = INFAI_WMS_Data
+	if type(d) ~= "table" or type(d.map) ~= "table" or type(d.areas) ~= "table"
+			or type(d.count) ~= "number" or type(d.worldmap) ~= "string" then
+		INFAI_WMS_Data = nil
+	end
+	return INFAI_WMS_Data
+end
+
+local function infai_wms_has(flags, bits)
+	for _, b in ipairs({ 1, 2, 4, 8 }) do
+		if math.floor(bits / b) % 2 == 1 and math.floor(flags / b) % 2 ~= 1 then return false end
+	end
+	return true
+end
+
+-- As areas do mapa ativo, em ordem: { resref, x, y, ud }.
+local function infai_wms_areas()
+	local ok, out = pcall(function()
+		local wm = EEex_EngineGlobal_CBaldurChitin.m_pObjectGame.m_cWorldMap
+		local base = EEex_ReadPtr(EEex_UDToPtr(wm.m_ppAreas))
+		local list = {}
+		for n = 0, wm.m_pData.m_nAreas - 1 do
+			local a = EEex_PtrToUD(base + n * CWorldMapArea.sizeof, "CWorldMapArea")
+			table.insert(list, { string.upper(a.m_resCurrentArea:get()), a.m_mapLocationX,
+				a.m_mapLocationY, a })
+		end
+		return list
+	end)
+	return ok and out or nil
+end
+
+local function infai_wms_matches(d, list)
+	if #list ~= d.count then return false end
+	for i, a in ipairs(list) do
+		local k = 3 * (i - 1)
+		if a[1] ~= d.map[k + 1] or a[2] ~= d.map[k + 2] or a[3] ~= d.map[k + 3] then return false end
+	end
+	return true
+end
+
+-- A legenda de uma area quando o cursor esta sobre ela, ou nil se o arquivo nao da nenhuma.
+local function infai_wms_want(d, resref, ud)
+	local item = d.areas[resref]
+	if type(item) ~= "table" then return nil end
+	if type(item.known) == "number" and type(item.unknown) == "number" then
+		local ok, flags = pcall(function() return ud.m_dwFlags end)
+		flags = (ok and type(flags) == "number") and flags or 0
+		local known = infai_wms_has(flags, 8) or (type(d.known) == "table" and d.known[resref] == true)
+		return known and item.known or item.unknown
+	end
+	if type(item.label) == "number" then return item.label end
+	return nil
+end
+
+-- O que falta escrever: { flags = { {resref, bit}, ... }, labels = { {ud, strref, resref}, ... } }.
+-- Com o mapa aberto (open), so a area sob o cursor (indice hover, base 0) tem legenda.
+local function infai_wms_needed(d, list, open, hover)
+	local need = { flags = {}, labels = {} }
+	for i, a in ipairs(list) do
+		local item = d.areas[a[1]]
+		if type(item) == "table" then
+			if type(item.add) == "number" then
+				local ok, flags = pcall(function() return a[4].m_dwFlags end)
+				flags = (ok and type(flags) == "number") and flags or 0
+				for _, b in ipairs({ 1, 2, 4 }) do
+					if math.floor(item.add / b) % 2 == 1 and not infai_wms_has(flags, b) then
+						table.insert(need.flags, { a[1], b })
+					end
+				end
+			end
+			local want = infai_wms_want(d, a[1], a[4])
+			if want ~= nil then
+				if open and hover ~= i - 1 then want = INFAI_WMS_NO_LABEL end
+				local okl, label = pcall(function() return a[4].m_strLabel end)
+				local same = want == INFAI_WMS_NO_LABEL and infai_wms_blank(label) or label == want
+				if okl and not same then table.insert(need.labels, { a[4], want, a[1] }) end
+			end
+		end
+	end
+	return need
+end
+
+function INFAI_WMS_Tick(now)
+	local st = INFAI_WMS_State
+	if now < st.next then return end
+	st.next = now + INFAI_WMS_CHECK_MS
+	local d = INFAI_WMS_Data or infai_wms_load()
+	if d == nil or EEex_Sprite_GetInPortrait(0) == nil then return end
+	local active = infai_mundi_active_worldmap()
+	if active ~= string.upper(d.worldmap) then st.verify = nil; st.matched = nil; return end
+	local list = infai_wms_areas()
+	if list == nil then st.matched = nil; return end
+	if not infai_wms_matches(d, list) then
+		st.verify = nil
+		st.matched = nil
+		local key = #list .. ":" .. tostring(list[1] and list[1][1])
+		if st.warned ~= key then
+			st.warned = key
+			print("INFAI-WMS mapa-antigo | " .. #list .. " areas | esperado " .. d.count .. " | nada escrito")
+			infai_mundi_say(d.old_map)
+		end
+		return
+	end
+	st.matched = true
+	local need = infai_wms_needed(d, list, st.open, st.hover)
+	if st.verify ~= nil then
+		-- ADR-0158, item 9: as acoes do jogo so aparecem agora, no pedido seguinte
+		local v = st.verify
+		st.verify = nil
+		if #need.flags == 0 and #need.labels == 0 then
+			print("INFAI-WMS ok | bits " .. v.flags .. " | legendas " .. v.labels)
+		else
+			local bad = {}
+			for i = 1, math.min(#need.flags, 10) do
+				table.insert(bad, need.flags[i][1] .. ":" .. need.flags[i][2])
+			end
+			for i = 1, math.min(#need.labels, 10) do table.insert(bad, need.labels[i][3] .. ":legenda") end
+			print("INFAI-WMS falhou | " .. table.concat(bad, " "))
+		end
+		return
+	end
+	if #need.flags == 0 and #need.labels == 0 then return end
+	for _, f in ipairs(need.flags) do pcall(infai_wm_add_flag, f[1], f[2]) end
+	for _, l in ipairs(need.labels) do
+		pcall(function() local ud = l[1]; ud.m_strLabel = l[2] end)     -- ADR-0158, item 9
+	end
+	st.verify = { flags = #need.flags, labels = #need.labels }
+	st.next = now + INFAI_WMS_VERIFY_MS
+end
+
+-- A area de indice i (base 0) do mapa ativo, so se ela for a mesma do arquivo: o ponteiro e
+-- relido a cada vez, e uma carga nova nunca recebe a escrita de um mapa velho.
+local function infai_wms_area_at(d, i)
+	if i == nil or i < 0 or i >= d.count then return nil end
+	local ok, ud = pcall(function()
+		local wm = EEex_EngineGlobal_CBaldurChitin.m_pObjectGame.m_cWorldMap
+		if wm.m_pData.m_nAreas ~= d.count then return nil end
+		local base = EEex_ReadPtr(EEex_UDToPtr(wm.m_ppAreas))
+		local a = EEex_PtrToUD(base + i * CWorldMapArea.sizeof, "CWorldMapArea")
+		if string.upper(a.m_resCurrentArea:get()) ~= d.map[3 * i + 1] then return nil end
+		return a
+	end)
+	return ok and ud or nil
+end
+
+local function infai_wms_set_label(d, i, on)
+	local ud = infai_wms_area_at(d, i)
+	if ud == nil then return end
+	local want = infai_wms_want(d, d.map[3 * i + 1], ud)
+	if want == nil then return end
+	if not on then want = INFAI_WMS_NO_LABEL end
+	pcall(function() ud.m_strLabel = want end)                            -- ADR-0158, item 9
+end
+
+-- A cada quadro: ao abrir o mapa da regiao, apaga as legendas menos a do cursor; com ele aberto,
+-- a legenda acompanha o cursor; ao fechar, acende todas (S3e).
+function INFAI_WMS_HoverTick()
+	local st, d = INFAI_WMS_State, INFAI_WMS_Data
+	if d == nil or st.matched ~= true then st.open, st.hover = false, nil; return end
+	local open = Infinity_IsMenuOnStack("WORLD_MAP") and true or false   -- o motor nao da um booleano
+	local h = nil
+	if open then
+		local ok, v = pcall(function()
+			return EngineGlobals.g_pBaldurChitin.m_pEngineWorldMap.m_nHighlightArea
+		end)
+		if ok and type(v) == "number" and v >= 0 and v < d.count then h = v end
+	end
+	if open ~= st.open then
+		for i = 0, d.count - 1 do infai_wms_set_label(d, i, not open or i == h) end
+	elseif open and h ~= st.hover then
+		if st.hover ~= nil then infai_wms_set_label(d, st.hover, false) end
+		if h ~= nil then infai_wms_set_label(d, h, true) end
+	end
+	st.open, st.hover = open, h
 end
 
 -- ADR-0156: o mapa-mundi do jogo e o mapa da regiao, e os textos dizem isso. O jogo le o titulo

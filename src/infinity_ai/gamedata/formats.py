@@ -332,6 +332,35 @@ def parse_wmp(data: bytes) -> tuple[WorldMap, ...]:
     return tuple(maps)
 
 
+def wmp_area_flags_offsets(data: bytes, map_index: int = 0) -> dict[str, int]:
+    """ADR-0159: upper-case area resref -> byte offset of that area's flags in the WMP."""
+    maps = parse_wmp(data)                       # validates every table first
+    if not 0 <= map_index < len(maps):
+        raise GameDataError('no such WMP map')
+    _, off_maps = struct.unpack_from('<2I', data, 8)
+    n_areas, off_areas = struct.unpack_from('<2I', data, off_maps + WMP_MAP_SIZE * map_index + 0x20)
+    out = {}
+    for i in range(n_areas):
+        ab = off_areas + WMP_AREA_SIZE * i
+        out.setdefault(_resref(data[ab:ab + 8]).upper(), ab + 0x30)
+    return out
+
+
+def patch_wmp_area_flags(data: bytes, flags: dict[str, int], map_index: int = 0) -> bytes:
+    """The WMP with the given areas' flags replaced (resref in any case); same size, every other
+    byte kept."""
+    offsets = wmp_area_flags_offsets(data, map_index)
+    out = bytearray(data)
+    for resref, value in flags.items():
+        key = resref.upper()
+        if key not in offsets:
+            raise GameDataError(f'{resref} is not on the WMP map')
+        if not 0 <= value <= 0xFFFFFFFF:
+            raise GameDataError(f'bad flags for {resref}')
+        struct.pack_into('<I', out, offsets[key], value)
+    return bytes(out)
+
+
 # ---- ARE V1.0 (actors) and CRE V1.0 (identity) -------------------------------------------------
 
 ARE_ACTOR_SIZE = 0x110

@@ -1786,24 +1786,27 @@
     },
     {
       "resref": "PF0039",
-      "class": "LOCALITY",
-      "decision": "RULE",
+      "class": "SEA_CROSSING",
+      "decision": "MAINTAINER",
       "rule": "OUTDOOR",
-      "rule_confidence": "MEDIUM"
+      "rule_confidence": "MEDIUM",
+      "note": "Ilhas Moonshae: travessia por mar a partir de Águas Profundas (fatia do mar, 2026-12-08)"
     },
     {
       "resref": "PF0040",
-      "class": "LOCALITY",
-      "decision": "RULE",
+      "class": "SEA_CROSSING",
+      "decision": "MAINTAINER",
       "rule": "OUTDOOR",
-      "rule_confidence": "MEDIUM"
+      "rule_confidence": "MEDIUM",
+      "note": "Ilhas Moonshae: travessia por mar a partir de Águas Profundas (fatia do mar, 2026-12-08)"
     },
     {
       "resref": "PF0041",
-      "class": "LOCALITY",
-      "decision": "RULE",
+      "class": "SEA_CROSSING",
+      "decision": "MAINTAINER",
       "rule": "OUTDOOR",
-      "rule_confidence": "MEDIUM"
+      "rule_confidence": "MEDIUM",
+      "note": "Ilhas Moonshae: travessia por mar a partir de Águas Profundas (fatia do mar, 2026-12-08)"
     },
     {
       "resref": "PF0046",
@@ -2091,10 +2094,11 @@
     },
     {
       "resref": "PF4001",
-      "class": "LOCALITY",
-      "decision": "RULE",
+      "class": "SEA_CROSSING",
+      "decision": "MAINTAINER",
       "rule": "OUTDOOR",
-      "rule_confidence": "MEDIUM"
+      "rule_confidence": "MEDIUM",
+      "note": "Ilhas Moonshae: travessia por mar a partir de Águas Profundas (fatia do mar, 2026-12-08)"
     },
     {
       "resref": "PF8100",
@@ -2141,15 +2145,15 @@
     }
   ],
   "summary": {
-    "LOCALITY": 217,
+    "LOCALITY": 213,
     "QUEST_PLACE": 76,
-    "SEA_CROSSING": 4,
+    "SEA_CROSSING": 8,
     "REMOVE": 1
   },
   "curation": {
     "curated_by": "claude-code",
     "checked_by": "mantenedor",
     "checked_at": "2026-12-07",
-    "note": "ADR-0158: decisões do mantenedor nas áreas de confiança baixa, em conflito ou isoladas; as demais seguem a proposta por regras."
+    "note": "ADR-0158: decisões do mantenedor nas áreas de confiança baixa, em conflito ou isoladas; as demais seguem a proposta por regras. Revisão de 2026-12-08 (fatia do mar), também do mantenedor: as quatro áreas das Ilhas Moonshae (PF0039, PF0040, PF0041, PF4001) passam de localidade a travessia por mar."
   }
 }

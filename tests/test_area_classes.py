@@ -148,7 +148,10 @@ class CuratedClassesFileTest(unittest.TestCase):
 
     def test_maintainer_decisions(self):
         by = {a['resref']: a for a in self.doc['areas']}
-        self.assertEqual(sum(a['decision'] == 'MAINTAINER' for a in self.doc['areas']), 71)
+        # 71 in the curation of 2026-12-07, plus the four Moonshae of the sea slice (2026-12-08)
+        self.assertEqual(sum(a['decision'] == 'MAINTAINER' for a in self.doc['areas']), 75)
+        for r in ('PF0039', 'PF0040', 'PF0041', 'PF4001'):
+            self.assertEqual(by[r]['class'], 'SEA_CROSSING')
         self.assertEqual(by['PF0062']['class'], 'REMOVE')
         self.assertEqual(by['AR1600']['class'], 'SEA_CROSSING')
         self.assertEqual(by['AR1500']['access_via'], 'AR1600')

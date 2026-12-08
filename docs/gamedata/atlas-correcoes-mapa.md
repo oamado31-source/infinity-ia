@@ -71,20 +71,36 @@ A 3a deixava as localidades de terra em 26 grupos sem caminho entre si. A 3b lig
 
 **Fontes:** `the-savage-frontier-1988`, `add-2e-dmg-revised`, `iwdee-survival-guide-to-the-north` e, para as estimativas, `maintainer-curation`. Cada ligação traz a sua no arquivo de correções.
 
-## O que fica para a fatia do mar (depois da 3b)
+## O mar (fatia do mar, S3h)
 
-Decisão do mantenedor de 2026-12-08: a 3b fica só com estradas por terra. O mar fica para uma fatia própria.
+Decisões do mantenedor de 2026-12-08, provadas no jogo (`docs/evidence/S3h-2026-12-08-mar.md`):
 
-- **As travessias:**
-  - as Ilhas Moonshae (PF0039, PF0040, PF0041, PF4001);
-  - as três travessias por mar soltas (AR1600, BG2000, BG1008);
-  - a travessia a partir de um porto (ADR-0158, item 6).
+- **Uma ilha é travessia por mar.** Ela fica visível e com nome, mas começa sem o bit 4 (`close_sea_crossings`). O módulo nunca escreve esse bit. Abre por compra (SPEC-017 F5) ou por quest, e só então a viagem do próprio jogo leva até ela.
+- **As horas de mar:** caravela a 4 milhas por hora (*Dungeon Master Guide* revisado, Tabela 77), navegando dia e noite: 96 milhas por dia. Estão no bloco `calibration.sea`.
+- **Um porto só por grupo de ilhas,** para que uma ilha aberta não vire atalho entre dois portos.
+
+| Rota | Horas | Fonte |
+|---|---|---|
+| Águas Profundas (PF0064) ↔ Ilhas Moonshae (PF0041) | 120 | Estimativa: 466 milhas de Caer Callidyrr a Águas Profundas no pôster da caixa de 1993 (PDF p. 327 e 331; 1 polegada = 90 milhas), 5 dias de caravela. Conferências: *The Savage Frontier* p. 35-36 (5 dias de caravela até Ruathym) e o mapa do jogo (102 h) |
+| Vila (PF0033) → Ilha dos Piratas (PF0014) | 12 | A volta da ligação do PoF, que é de mão única, com as horas do próprio jogo; chega pela ExitPF0013 |
+
+- **As Moonshae:** as quatro áreas viraram travessia por mar. A PF4001, no mesmo ponto da PF0041, fica escondida sob ela. As ligações de 8 h entre as ilhas continuam.
+- **Brynnlaw, a Ilha de Balduran e a Ilha de Gelo** ficam sem rota, como o próprio jogo faz: Saemon, a quest do TotSC e o mago, que leva o grupo por magia. Uma rota aberta pela visita deixaria sair de Brynnlaw antes de Spellhold.
+
+## O que fica para depois
+
+- **SPEC-017 F5:**
+  - A compra abre a travessia escrevendo o bit 4 pelo gateway. Nunca com `LeaveAreaLUA` para uma área que não é nossa (ADR-0146).
+  - Nas Moonshae, abre as três áreas mostradas.
+  - Falta decidir se a passagem vale para uma viagem só ou abre a rota de vez.
+- **A volta das travessias da história** (Brynnlaw, Ilha de Balduran) fica com a condição da história, na F5 ou na quest.
 - **A Targos do IWD2 (IW1100)** precisa de uma saída para o mapa-múndi antes de voltar às estradas, por exemplo uma região de viagem no ARE, só no override do laboratório.
 - **As horas do próprio IWD1_EET** a partir de Kuldahar (Olho do Dragão 72 h, Profundezas de Dorn 80 h, Mão Decepada 120 h, Dente do Wyrm 384 h) vêm do mapa da build, e a 3b não mexeu nelas. Podem ser conferidas com as milhas do cânone numa revisão própria.
 - **A BG1500**, uma área do EET sem nome, sem ligações e fora do mapa (flags 0x2), ficou como localidade na fatia 1. Falta saber o que ela é antes de ligá-la ou retirá-la.
-- **O preço da passagem de barco** (pedido do mantenedor, 2026-12-08). Cada travessia vai ter preço, tirado dos livros de AD&D e de Forgotten Realms, com fonte e página, e curado como as milhas.
+- **O preço da passagem de barco** (pedido do mantenedor, 2026-12-08), para a F5. Cada travessia vai ter preço, tirado dos livros de AD&D e de Forgotten Realms, com fonte e página, e curado como as milhas. A preferência é o *Aurora's Whole Realms Catalogue* ou o *Of Ships and the Sea*; nenhum dos dois está na pasta de livros do mantenedor.
   - **Uma primeira busca** nos livros do mantenedor ainda não achou uma tabela de passagens. Por enquanto só há taxas de porto e de atracação:
     - *Forgotten Realms Adventures*: atracação em Marsember e Suzail;
     - *Lands of Intrigue*: taxas de porto em Zazesspur e Myratma.
   - **Os tempos de viagem por mar** estão no *The Savage Frontier*: a rota costeira de Águas Profundas a Luskan, com tempos diferentes na ida e na volta.
-  - **Falta procurar** no *Elminster's Forgotten Realms*, no *Player's Guide to the Forgotten Realms*, no *City of Splendors* e nos livros de regras (o *Livro do Mestre* e o *Livro do Jogador* da 2ª edição).
+  - **O *Livro do Mestre*** dá as velocidades dos navios (Tabela 77), mas não o preço da passagem.
+  - **Falta procurar** no *Elminster's Forgotten Realms*, no *Player's Guide to the Forgotten Realms*, no *City of Splendors* e no *Livro do Jogador* da 2ª edição.

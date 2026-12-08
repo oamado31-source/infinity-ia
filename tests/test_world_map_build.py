@@ -261,6 +261,60 @@ class RoadTests(unittest.TestCase):
         self.assertFalse(plan_migration(old, new)['same_map'])
 
 
+# The sea slice: AR0020 a port; PF0041 an island (sea crossing, reachable in the build) with its
+# twin PF4001 at the same point; PF0014 a sea crossing with only the way out to PF0033.
+SEA_AREAS = AREAS + [
+    ('PF0041', 0x5, 20, 40, 20, {'east': [4]}),
+    ('PF4001', 0x5, 20, 40, 21, {}),
+    ('PF0033', 0x5, 400, 60, 22, {}),
+    ('PF0014', 0x5, 380, 30, 23, {'east': [5]}),
+]
+SEA_LINKS = LINKS + [(5, 8), (6, 12)]
+SEA_CLASSES = {'areas': CLASSES['areas'] + [
+    {'resref': 'PF0041', 'class': 'SEA_CROSSING'}, {'resref': 'PF4001', 'class': 'SEA_CROSSING'},
+    {'resref': 'PF0033', 'class': 'LOCALITY'}, {'resref': 'PF0014', 'class': 'SEA_CROSSING'}]}
+SEA_ENTRANCES = {'AR0020': ['EXIT_E'], 'PF0041': ['ExitNE'], 'PF0014': ['ExitS']}
+
+
+class SeaTests(unittest.TestCase):
+    def build(self, **over):
+        base = wmp(SEA_AREAS, SEA_LINKS)
+        c = corrections(base, close_sea_crossings=True, same_place={'PF4001': 'PF0041'}, **over)
+        out, summary = build_world_map(base, SEA_CLASSES, c, {'PF0041': 960, 'AR0020': 900},
+                                       SEA_ENTRANCES)
+        m = parse_wmp(out)[0]
+        return m, {a.resref.upper(): a for a in m.areas}, summary
+
+    def test_sea_crossings_start_closed_with_their_label(self):
+        _, areas, summary = self.build()
+        self.assertEqual(areas['PF0041'].flags, 0x1)               # visible, not reachable
+        self.assertEqual(areas['PF0014'].flags, 0x1)
+        self.assertEqual(areas['AR2500'].flags, 0x1)               # the quest place too
+        self.assertEqual(areas['AR0020'].flags, 0x5)               # the port as it was
+        self.assertEqual(summary['closed_sea'], ['PF0014', 'PF0041'])
+        self.assertEqual(areas['PF0041'].caption_strref, 960)      # its pt-BR label
+        self.assertEqual(areas['PF4001'].flags, 0)                 # hidden under PF0041
+
+    def test_without_the_switch_they_stay_as_in_the_build(self):
+        base = wmp(SEA_AREAS, SEA_LINKS)
+        out, summary = build_world_map(base, SEA_CLASSES, corrections(base), None, SEA_ENTRANCES)
+        areas = {a.resref.upper(): a for a in parse_wmp(out)[0].areas}
+        self.assertEqual(areas['PF0041'].flags, 0x5)
+        self.assertEqual(summary['closed_sea'], [])
+
+    def test_the_route_from_the_port(self):
+        m, areas, summary = self.build(links=[
+            {'from': 'AR0020', 'to': 'PF0041', 'hours': 120},
+            {'from': 'PF0033', 'to': 'PF0014', 'hours': 12, 'two_way': False}])
+        self.assertIn(('west', 'PF0041', 120, 'ExitNE', 2), road_links(m, areas['AR0020']))
+        self.assertIn(('east', 'AR0020', 120, 'EXIT_E', 8), road_links(m, areas['PF0041']))
+        self.assertIn(('north', 'PF0014', 12, 'ExitS', 4), road_links(m, areas['PF0033']))
+        self.assertEqual(summary['added'], [['AR0020', 'PF0041', 120], ['PF0033', 'PF0014', 12]])
+        # by land the island stays apart; the sea joins it to the port's group
+        self.assertEqual(summary['land_components'], [2, 1])
+        self.assertEqual(summary['components'], [3, 2])
+
+
 class AreEntranceTests(unittest.TestCase):
     def test_entrance_names_in_file_order(self):
         data = bytearray(0x100 + 2 * 0x68)

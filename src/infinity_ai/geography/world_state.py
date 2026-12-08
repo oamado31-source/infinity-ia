@@ -8,7 +8,9 @@ the lab's dialog.tlk, this renders `override/INFAIWMS.lua`, data only:
   nothing on a map that does not match it, such as a save from before the map changed (ADR-0159);
 - for each locality, the bits it gets (visible, visible from a linked area, reachable: 1, 2 and 4,
   the same as the P6 arrival) and its two labels, the name and "Nome (Desconhecida)";
-- for each sea crossing, visible only (the crossing from a port comes later);
+- for each sea crossing, visible only: the route from its port is on the map, and a purchase
+  (SPEC-017 F5) or a quest opens it, never this module (the sea slice); it has the two labels of a
+  locality when the maintainer named it;
 - the areas the party already knows (besides the ones it has visited, bit 8, which the module
   reads itself).
 
@@ -82,21 +84,23 @@ def map_captions(world: WorldMap) -> dict[str, int]:
 def state_areas(classes: dict, labels: dict[str, dict],
                 captions: dict[str, int] | None = None) -> dict[str, dict]:
     """resref -> {'add': bits?, 'known': strref?, 'unknown': strref?, 'label': strref?} for the
-    areas the module writes. A locality has two labels (known, unknown); any other area keeps its
-    caption from the build's map ('label') and gets no bits, except a sea crossing (visible)."""
+    areas the module writes. A locality, and a named sea crossing, has two labels (known, unknown);
+    any other area keeps its caption from the build's map ('label'). Only localities get bit 4: a
+    sea crossing is visible (bit 1) and the rest gets no bits."""
     captions = captions or {}
     out: dict[str, dict] = {}
     for e in classes['areas']:
         key = _resref(e['resref'])
+        lab = labels.get(key) or {}
+        named = 'known' in lab and 'unknown' in lab
         if e['class'] == 'LOCALITY':
             item = {'add': LOCALITY_BITS}
-            lab = labels.get(key) or {}
-            if 'known' in lab and 'unknown' in lab:
-                item['known'], item['unknown'] = _int(lab['known']), _int(lab['unknown'])
         else:
             item = {'add': SEA_BITS} if e['class'] == 'SEA_CROSSING' else {}
-            if key in captions:
-                item['label'] = _int(captions[key])
+        if named and e['class'] in ('LOCALITY', 'SEA_CROSSING'):
+            item['known'], item['unknown'] = _int(lab['known']), _int(lab['unknown'])
+        elif e['class'] != 'LOCALITY' and key in captions:
+            item['label'] = _int(captions[key])
         if item:
             out[key] = item
     return out

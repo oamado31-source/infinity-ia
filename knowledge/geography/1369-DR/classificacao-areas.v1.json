@@ -1,0 +1,2155 @@
+{
+  "schema": "infinity-ai.area-classes.v1",
+  "year_dr": 1369,
+  "world_map": "WORLDMAP",
+  "build_fingerprint": "sha256:cfd57019b64d20ec1088a3ad9e40c2c746aa76915de1b52593728bbdfb9fcf8f",
+  "proposal_revision": "sha256:f5970da885f20bc70ce23b33baee77667e9f1dfef4895cc3460a097879c2dba5",
+  "forced_encounter_links": 56,
+  "areas": [
+    {
+      "resref": "AC#W01",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CITY",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "ACIL10",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "AR0020",
+      "class": "LOCALITY",
+      "decision": "MAINTAINER",
+      "rule": "CURATED",
+      "rule_confidence": "HIGH",
+      "check_in_game": [
+        "AR0043",
+        "PFRA03",
+        "PFRA06",
+        "PFRA08"
+      ]
+    },
+    {
+      "resref": "AR01PB",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "AR0300",
+      "class": "LOCALITY",
+      "decision": "MAINTAINER",
+      "rule": "CURATED",
+      "rule_confidence": "HIGH",
+      "check_in_game": [
+        "AR0045",
+        "AR0046"
+      ]
+    },
+    {
+      "resref": "AR0400",
+      "class": "LOCALITY",
+      "decision": "MAINTAINER",
+      "rule": "CURATED",
+      "rule_confidence": "HIGH",
+      "check_in_game": [
+        "AR0041",
+        "AR0045",
+        "AR0046"
+      ]
+    },
+    {
+      "resref": "AR0500",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CURATED",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "AR0700",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CURATED",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "AR0800",
+      "class": "LOCALITY",
+      "decision": "MAINTAINER",
+      "rule": "CURATED",
+      "rule_confidence": "HIGH",
+      "check_in_game": [
+        "AR0041",
+        "AR0045",
+        "AR0046"
+      ]
+    },
+    {
+      "resref": "AR0900",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CURATED",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "AR1000",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CURATED",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "AR10PB",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "AR1100",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CURATED",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "AR1200",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CURATED",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "AR1300",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CURATED",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "AR1304",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "AR1400",
+      "class": "QUEST_PLACE",
+      "decision": "RULE",
+      "rule": "QUEST_WORD",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "AR1404",
+      "class": "QUEST_PLACE",
+      "decision": "RULE",
+      "rule": "QUEST_WORD",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "AR1500",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW",
+      "access_via": "AR1600"
+    },
+    {
+      "resref": "AR1600",
+      "class": "SEA_CROSSING",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED_CITY",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "AR1700",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "AR1800",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "AR1900",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "AR2000",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CURATED",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "AR20PB",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "AR2100",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "AR2300",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "AR2500",
+      "class": "QUEST_PLACE",
+      "decision": "RULE",
+      "rule": "QUEST_WORD",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "AR2600",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "AR2800",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED_CITY",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "AR3000",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "AR30PB",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "AR4000",
+      "class": "LOCALITY",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "AR40PB",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "AR5000",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED_CITY",
+      "rule_confidence": "MEDIUM",
+      "note": "area do cerco do ToB; Saradush canonica precisa de area nossa"
+    },
+    {
+      "resref": "AR5200",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CURATED",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "AR5202",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "AR5203",
+      "class": "QUEST_PLACE",
+      "decision": "RULE",
+      "rule": "QUEST_WORD",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "AR5500",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "AR6000",
+      "class": "QUEST_PLACE",
+      "decision": "RULE",
+      "rule": "QUEST_WORD",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "AR60PB",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "AR6100",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "AR6300",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "AR6400",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "AR9PBA",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW",
+      "name_to_check": true
+    },
+    {
+      "resref": "ARES01",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "ARLDV1",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "BD0010",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CITY",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "BD0104",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "BD1000",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BD2000",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BD3000",
+      "class": "QUEST_PLACE",
+      "decision": "RULE",
+      "rule": "QUEST_WORD",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BD4000",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BD4100",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "BD4300",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "BD4400",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "BD4500",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "BD5000",
+      "class": "QUEST_PLACE",
+      "decision": "RULE",
+      "rule": "QUEST_WORD",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BD5100",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "BD5200",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "BD6000",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "BD6100",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "BD6200",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "BD7000",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BD7100",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BD7200",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BD7300",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BD7400",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BG0100",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CITY",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "BG0200",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CITY",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "BG0300",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CITY",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "BG0400",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BG0500",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BG0600",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CITY",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "BG0700",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CITY",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "BG0800",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CITY",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "BG0900",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BG1000",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CITY",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "BG1008",
+      "class": "SEA_CROSSING",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "BG1100",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CITY",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "BG1200",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CITY",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "BG1300",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CITY",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "BG1400",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BG1500",
+      "class": "LOCALITY",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "BG1600",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BG1700",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BG1800",
+      "class": "QUEST_PLACE",
+      "decision": "RULE",
+      "rule": "QUEST_WORD",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BG1900",
+      "class": "QUEST_PLACE",
+      "decision": "RULE",
+      "rule": "QUEST_WORD",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BG2000",
+      "class": "SEA_CROSSING",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "BG2100",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BG2200",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BG2300",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BG2400",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BG2600",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "BG2626",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BG2700",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BG2800",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BG2900",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BG3000",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BG3100",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BG3200",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BG3300",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CURATED",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "BG3400",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BG3500",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BG3600",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BG3700",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BG3800",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BG3900",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BG4000",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BG4100",
+      "class": "QUEST_PLACE",
+      "decision": "RULE",
+      "rule": "QUEST_WORD",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BG4200",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BG4300",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BG4400",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BG4500",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BG4600",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BG4700",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BG4800",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CITY",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "BG4900",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BG5000",
+      "class": "QUEST_PLACE",
+      "decision": "RULE",
+      "rule": "QUEST_WORD",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BG5100",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BG5200",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BG5300",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BG5400",
+      "class": "QUEST_PLACE",
+      "decision": "RULE",
+      "rule": "QUEST_WORD",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BG5500",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "BS1000",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CITY",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "DSC001",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "DSC002",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "DSC004",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "DSC010",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "F_0111",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "F_0112",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "F_0115",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "F_0222",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "F_7777",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "F_7779",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "F_8888",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "F_9898",
+      "class": "QUEST_PLACE",
+      "decision": "RULE",
+      "rule": "INTERIOR",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "ID1000",
+      "class": "LOCALITY",
+      "decision": "MAINTAINER",
+      "rule": "CURATED",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "ID1006",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "ID1100",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED_CITY",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "ID2000",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "ID2100",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CITY",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "ID3000",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "ID3600",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "ID4000",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "ID5000",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "ID6000",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "ID7000",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "ID7005",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "ID8001",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "ID9100",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CITY",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "ID9200",
+      "class": "QUEST_PLACE",
+      "decision": "RULE",
+      "rule": "QUEST_WORD",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "ID9300",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW",
+      "by_sea": true
+    },
+    {
+      "resref": "ID9500",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "ID9600",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "ID9700",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "IW1000",
+      "class": "LOCALITY",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED_CITY",
+      "rule_confidence": "MEDIUM",
+      "part_of": "IW1100"
+    },
+    {
+      "resref": "IW1100",
+      "class": "LOCALITY",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED_CITY",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "IW1200",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CITY",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "IW2000",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "IW2001",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "IW2100",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "IW2101",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "IW2102",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "IW3000",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "IW3100",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "IW4000",
+      "class": "LOCALITY",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "IW4001",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "IW4100",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "IW5000",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "IW5001",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "IW5004",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "IW5005",
+      "class": "QUEST_PLACE",
+      "decision": "RULE",
+      "rule": "QUEST_WORD",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "IW5010",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "IW5102",
+      "class": "QUEST_PLACE",
+      "decision": "RULE",
+      "rule": "DUNGEON",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "IW5200",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "IW5203",
+      "class": "QUEST_PLACE",
+      "decision": "RULE",
+      "rule": "DUNGEON",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "IW5300",
+      "class": "QUEST_PLACE",
+      "decision": "RULE",
+      "rule": "DUNGEON",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "IW5303",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "IW6000",
+      "class": "LOCALITY",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "IW6001",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "IW6050",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "IW6100",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "IW6104",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "IW6200",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "IW6201",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "IW6300",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "L#AF01",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "L#ND01",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CITY",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "NW1000",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CITY",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "NW1033",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "NW1100",
+      "class": "LOCALITY",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED_CITY",
+      "rule_confidence": "MEDIUM",
+      "part_of": "NW1000"
+    },
+    {
+      "resref": "NW1200",
+      "class": "LOCALITY",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED_CITY",
+      "rule_confidence": "MEDIUM",
+      "part_of": "NW1000"
+    },
+    {
+      "resref": "NW1300",
+      "class": "LOCALITY",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED_CITY",
+      "rule_confidence": "MEDIUM",
+      "part_of": "NW1000"
+    },
+    {
+      "resref": "NW1400",
+      "class": "LOCALITY",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED_CITY",
+      "rule_confidence": "MEDIUM",
+      "part_of": "NW1000"
+    },
+    {
+      "resref": "NW2000",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CITY",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "NW2100",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "NW2200",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "NW2300",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "NW2400",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "NW2500",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "NW2510",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "NW2600",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "NW2601",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED_CITY",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "NW2700",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "NW2800",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "NW2900",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "NW2E00",
+      "class": "LOCALITY",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED_CITY",
+      "rule_confidence": "MEDIUM",
+      "name_to_check": true
+    },
+    {
+      "resref": "NW2E31",
+      "class": "LOCALITY",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED_CITY",
+      "rule_confidence": "MEDIUM",
+      "part_of": "NW2E00",
+      "name_to_check": true
+    },
+    {
+      "resref": "NW2E55",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "NW3000",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CITY",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "NW3100",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "NW3200",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "NW3300",
+      "class": "QUEST_PLACE",
+      "decision": "RULE",
+      "rule": "QUEST_WORD",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "NW3400",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "NW3500",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "NW4000",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CITY",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "OH1000",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "OH2000",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "OH3000",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "OH4000",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "OH4100",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "OH4200",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "OH5100",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "OH5300",
+      "class": "QUEST_PLACE",
+      "decision": "RULE",
+      "rule": "QUEST_WORD",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "OH6000",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "OH6100",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "OH6200",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "OH6400",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF0001",
+      "class": "QUEST_PLACE",
+      "decision": "RULE",
+      "rule": "QUEST_WORD",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF0002",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF0003",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF0004",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "OUTDOOR",
+      "rule_confidence": "LOW",
+      "check_in_game": [
+        "PFRA04"
+      ]
+    },
+    {
+      "resref": "PF0007",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF0009",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF0012",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF0014",
+      "class": "SEA_CROSSING",
+      "decision": "RULE",
+      "rule": "SEA_WORD",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF0016",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF0017",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF0018",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF0019",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "PF0020",
+      "class": "LOCALITY",
+      "decision": "MAINTAINER",
+      "rule": "CITY",
+      "rule_confidence": "HIGH",
+      "check_in_game": [
+        "PFRA03"
+      ]
+    },
+    {
+      "resref": "PF0025",
+      "class": "LOCALITY",
+      "decision": "MAINTAINER",
+      "rule": "CITY",
+      "rule_confidence": "HIGH",
+      "check_in_game": [
+        "PFRA01"
+      ],
+      "fix": "coordenada"
+    },
+    {
+      "resref": "PF0026",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CITY",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "PF0028",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF0029",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CITY",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "PF0033",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF0034",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF0039",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF0040",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF0041",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF0046",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CITY",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "PF0047",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF0050",
+      "class": "QUEST_PLACE",
+      "decision": "RULE",
+      "rule": "DUNGEON",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "PF0052",
+      "class": "QUEST_PLACE",
+      "decision": "RULE",
+      "rule": "DUNGEON",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "PF0053",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF0054",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CITY",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "PF0055",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF0056",
+      "class": "QUEST_PLACE",
+      "decision": "RULE",
+      "rule": "DUNGEON",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "PF0058",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "OUTDOOR",
+      "rule_confidence": "LOW",
+      "check_in_game": [
+        "PFRA01"
+      ]
+    },
+    {
+      "resref": "PF0059",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CITY",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "PF0060",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF0061",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF0062",
+      "class": "REMOVE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED_CITY",
+      "rule_confidence": "MEDIUM",
+      "reason": "Neverwinter duplicada; o verdadeiro e NW1000"
+    },
+    {
+      "resref": "PF0064",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CITY",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "PF0065",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF0066",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF0067",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF0068",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CITY",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "PF0069",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF0070",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF0072",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF0073",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF0075",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CITY",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "PF0076",
+      "class": "QUEST_PLACE",
+      "decision": "RULE",
+      "rule": "INTERIOR",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "PF0077",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF0078",
+      "class": "QUEST_PLACE",
+      "decision": "RULE",
+      "rule": "INTERIOR",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "PF0079",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF0080",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CITY",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "PF0081",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CITY",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "PF0082",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF0083",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF0084",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF0133",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF0319",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF0680",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF0681",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF0780",
+      "class": "QUEST_PLACE",
+      "decision": "RULE",
+      "rule": "QUEST_WORD",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF0801",
+      "class": "QUEST_PLACE",
+      "decision": "RULE",
+      "rule": "QUEST_WORD",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF0A80",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CITY",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "PF1319",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF4001",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF8100",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "CITY",
+      "rule_confidence": "HIGH"
+    },
+    {
+      "resref": "PF8200",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF8300",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PF8500",
+      "class": "LOCALITY",
+      "decision": "RULE",
+      "rule": "OUTDOOR",
+      "rule_confidence": "MEDIUM"
+    },
+    {
+      "resref": "PFKAR2",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW"
+    },
+    {
+      "resref": "TU0015",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
+      "rule": "ISOLATED",
+      "rule_confidence": "LOW",
+      "name_to_check": true
+    }
+  ],
+  "summary": {
+    "LOCALITY": 217,
+    "QUEST_PLACE": 76,
+    "SEA_CROSSING": 4,
+    "REMOVE": 1
+  },
+  "curation": {
+    "curated_by": "claude-code",
+    "checked_by": "mantenedor",
+    "checked_at": "2026-12-07",
+    "note": "ADR-0158: decisões do mantenedor nas áreas de confiança baixa, em conflito ou isoladas; as demais seguem a proposta por regras."
+  }
+}

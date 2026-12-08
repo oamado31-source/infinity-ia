@@ -138,7 +138,8 @@ def main() -> int:
           f"escondidas sob outro ícone: {', '.join(summary['hidden']) or 'nenhuma'}")
     print(f"lugares de quest fechados (sem o bit 4): {len(summary['closed'])}; "
           f"localidades com legenda de base: {summary['labelled']}")
-    print(f"estradas novas: {len(summary['added'])}; horas revistas: {len(summary['retimed'])}; "
+    print(f"estradas novas: {len(summary['added'])}; voltas de estradas do jogo: "
+          f"{len(summary['reversed'])}; horas revistas: {len(summary['retimed'])}; "
           f"ligações passadas das escondidas: {len(summary['transferred'])}")
     print(f"travessias por mar fechadas (sem o bit 4): {', '.join(summary['closed_sea']) or 'nenhuma'}")
     print(f"grupos de localidades: {len(summary['components'])} {summary['components']}; "

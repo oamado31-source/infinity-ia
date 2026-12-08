@@ -162,7 +162,7 @@ ROAD_AREAS = AREAS + [
 ROAD_LINKS = LINKS + [(5, 12), (4, 12)]
 ROAD_CLASSES = {'areas': CLASSES['areas'] + [
     {'resref': r, 'class': 'LOCALITY'} for r in ('NW1000', 'IW1000', 'NW1100')]}
-ENTRANCES = {'AR0020': ['EXIT_E'], 'AR0700': ['FROMN']}
+ENTRANCES = {'AR0020': ['EXIT_E'], 'AR0700': ['FROMN'], 'NW1000': ['EXITW']}
 
 
 def road_links(m, area):
@@ -229,6 +229,36 @@ class RoadTests(unittest.TestCase):
         self.assertEqual([r[:3] for r in road_links(m, areas['AR0700']) if r[1] == 'AR0020'],
                          [('north', 'AR0020', 48)])
         self.assertEqual(summary['retimed'], [['AR0700', 'AR0020', 48]])
+
+    def test_the_way_back_of_a_one_way_road_of_the_game(self):
+        # NW1000 -> AR0020 in the game, 8 h, with encounters; no way back.
+        base = bytearray(wmp(ROAD_AREAS, LINKS + [(0, 8), (4, 12)]))
+        off_links = struct.unpack_from('<I', base, 16 + 0x28)[0]
+        game = off_links + 0xD8 * 4                          # the NW1000 -> AR0020 record
+        base[game + 0x2C:game + 0x34] = b'RNDENC1\0'
+        struct.pack_into('<I', base, game + 0x54, 30)
+        base = bytes(base)
+        m, areas, summary = self.build_on(base, reverse=[{'from': 'NW1000', 'to': 'AR0020'}])
+        back = [k for rng in areas['AR0020'].link_ranges
+                for k in range(rng.first_index, rng.first_index + rng.count)
+                if m.areas[m.links[k].target_area_index].resref.upper() == 'NW1000']
+        self.assertEqual(len(back), 1)
+        link = m.links[back[0]]
+        self.assertEqual(link.travel_time_div4 * 4, 8)                     # the game's hours
+        self.assertEqual(link.random_encounter_probability, 30)            # and its encounters
+        self.assertEqual(link.random_encounter_resrefs[0], 'RNDENC1')
+        self.assertIn(('east', 'NW1000', 8, 'EXITW', 8),                   # NW1000's own entrance
+                      road_links(m, areas['AR0020']))
+        self.assertEqual(summary['reversed'], [['AR0020', 'NW1000', 8]])
+        m2, areas2, _ = self.build_on(base, reverse=[
+            {'from': 'NW1000', 'to': 'AR0020', 'entrance_from': 'FROMWM'}])
+        self.assertIn(('east', 'NW1000', 8, 'FROMWM', 8), road_links(m2, areas2['AR0020']))
+        for bad in ({'from': 'AR0020', 'to': 'NW1000'},             # no game link that way
+                    {'from': 'AR0700', 'to': 'AR0020'},             # already both ways
+                    {'from': 'NW1000', 'to': 'AR2500'},             # quest place
+                    {'from': 'NW1000', 'to': 'ZZ0001'}):            # not on the map
+            with self.subTest(bad=bad), self.assertRaises(MapBuildError):
+                self.build_on(base, reverse=[bad])
 
     def test_refusals(self):
         bad_links = [

@@ -1,4 +1,4 @@
-# As correções do mapa de Faerûn (ADR-0158, fatias 3a e 3b)
+# As correções do mapa de Faerûn (ADR-0158, fatias 3a e 3b, mar e mão única)
 
 **Arquivo curado:** `knowledge/geography/1369-DR/correcoes-mapa.v1.json`.
 
@@ -61,7 +61,7 @@ A 3a deixava as localidades de terra em 26 grupos sem caminho entre si. A 3b lig
 
 **Targos fica pelas Docas** (decisão do mantenedor na S3g, 2026-12-08). A Targos do IWD2 (IW1100) não tem saída para o mapa-múndi: no IWD2, sai-se dela por script. Por isso as estradas do Norte saem das Docas de Targos do PoF (PF0025), e a Targos do IWD2 ficou sem ligação pelo mapa, para o mapa não levar o grupo a um lugar sem saída.
 
-**As ligações de mão única:** o mapa da build tem 105 ligações de mão única entre localidades, quase todas do PoF. Uma delas, Easthaven → Docas, deixava Targos a 1044 h de Easthaven, e a volta entrou na 3b. As outras ficam para uma revisão própria. O gerador aceita acrescentar só o sentido que falta (`two_way: false`).
+**As ligações de mão única:** o mapa da build tem 105 ligações de mão única entre localidades, quase todas do PoF. Uma delas, Easthaven → Docas, deixava Targos a 1044 h de Easthaven, e a volta entrou na 3b. As outras foram revistas depois (seção "As ligações de mão única", abaixo). O gerador aceita acrescentar só o sentido que falta (`two_way: false`).
 
 **A direção e a chegada:** a direção da ligação sai da posição das duas áreas, pelo eixo que mais muda. A entrada no destino é a que as outras ligações até ele mais usam. Se nenhuma ligação chega, vale a primeira entrada do ARE dele.
 
@@ -87,12 +87,68 @@ Decisões do mantenedor de 2026-12-08, provadas no jogo (`docs/evidence/S3h-2026
 - **As Moonshae:** as quatro áreas viraram travessia por mar. A PF4001, no mesmo ponto da PF0041, fica escondida sob ela. As ligações de 8 h entre as ilhas continuam.
 - **Brynnlaw, a Ilha de Balduran e a Ilha de Gelo** ficam sem rota, como o próprio jogo faz: Saemon, a quest do TotSC e o mago, que leva o grupo por magia. Uma rota aberta pela visita deixaria sair de Brynnlaw antes de Spellhold.
 
+## As ligações de mão única (revisão de 2026-12-08)
+
+Aprovada pelo mantenedor em 2026-12-08. A prova no jogo está em `docs/evidence/S3i-2026-12-08-mao-unica.md`.
+
+**O ponto de partida:** o mapa gerado depois da fatia do mar tinha 102 ligações de mão única entre áreas mostradas onde se anda.
+- Em 14, não havia volta nenhuma. Em 36, a volta passava de 1,5 vez a ida.
+- Sete grupos de áreas ficavam sem entrada ou sem saída. Exemplos: o grupo do IWD2 da Ponte do Shaengarne, as segundas versões das Montanhas do Pôr do Sol, a Aldeia Abandonada e o Vale do Vento Gélido.
+
+**Bloco 1: 15 áreas viram lugar de quest.** São áreas onde o grupo só chega pela história:
+- **As segundas versões que o PoF troca por script** (`HideAreaOnMap` e `RevealAreaOnMap`): Silwaned (PF0A80), Aldeia Abandonada (PF1319), Montanhas do Pôr do Sol (PF8100, PF8200, PF8300), Mosteiro dos Devotos (PF8500) e Torre de Gradaka (PF0055).
+- **As áreas aonde um diálogo ou script leva o grupo,** sem estrada que chegue: PF0067, PF0082, PF0083, PF0018, PF0009, PF0319 e PF0680.
+- **O Palácio Ducal do SoD (BD0010).**
+
+As primeiras versões continuam localidades: Silwaned (PF0080), Mosteiro (PF0681), Montanhas (PF0081) e Torre (PF0017). A evidência de cada área está na nota dela, em `classificacao-areas.v1.json`.
+
+**Bloco 2: 31 voltas de estradas do jogo (`reverse`).** Eram 32. A da Pass saiu na prova (abaixo).
+- A volta é a mesma estrada: tem as horas e os encontros da ida, copiados do registro do jogo.
+- A chegada é pela entrada que as ligações do jogo até a área já usam.
+- Entram as estradas cuja volta não existia ou passava de 1,5 vez a ida.
+- A Ponte do Shaengarne (IW2102) ganha a chegada pela Paliçada de Targos, pela entrada `FRWMap`. Sem ela, o grupo de sete áreas do IWD2 não tinha entrada.
+
+**Bloco 3: o que fica como está.**
+- **47 ligações** com volta de no máximo 1,5 vez a ida, a maioria igual ou mais curta. O jogo já escolhe o caminho mais curto.
+- **AR1600, BG1008, BG1500, BG2000 e IW1100** continuam como no jogo.
+
+**Os ajustes da prova S3i** (aprovados pelo mantenedor em 2026-12-08). Na prova, todo o leste de Águas Profundas passava de 300 h: o Castelo Lança-de-dragão dava 328 h.
+- **A causa:** o Baldur's Gate do PoF (PF0020) não tinha estrada até o do EET. De Águas Profundas ao SoD, o motor dava a volta por Athkatla.
+- **Uma volta saiu,** Pass (PF0066) → Águas Profundas, que fica de mão única como no jogo. Testada sozinha, cada volta só muda as horas entre os grandes centros nesse caso. Ela abria Águas Profundas → Athkatla em 108 h, contra 184 h antes, pela Priests City do PoF, que fica a 24 h de Athkatla.
+- **Duas estradas novas:**
+
+| Estrada | Horas | Fonte |
+|---|---|---|
+| Baldur's Gate do PoF (PF0020) ↔ Baldur's Gate: Leste (BG0800) | 0 | A mesma cidade (`part_of`). O próprio PoF liga o Distrito Comercial dele (PF0068) aos distritos de Athkatla em 0 h |
+| Águas Profundas (PF0064) ↔ Castelo Lança-de-dragão (BD4000) | 128 | Estrada do Comércio: 150 milhas até Daggerford (*The North*, livreto *Cities & Civilization*, p. 9) e umas 200 milhas até o castelo (*Volo's Guide to the Sword Coast*, p. 73). 350 milhas × 0,365 h dá 127,75 h, arredondado para 128 h |
+
+**Como fica a partir de Águas Profundas:**
+
+| Destino | Simulação | No jogo (S3i) |
+|---|---|---|
+| Castelo Lança-de-dragão | 128 (antes 328) | 128 |
+| Ponte Boareskyr | 172 | — |
+| Baldur's Gate do EET | 140 (antes 248) | 140 |
+| Silwaned (PF0080) | 60 | 60 |
+| Beregost | 164 | — |
+| Athkatla | 164 | 300 |
+| Neverwinter | 76, sem mudança | — |
+
+- **Athkatla dá 300 h no jogo, e não 164.** O PoF tem duas ligações da Priests City (PF0029) a Athkatla, uma de 24 h e outra de 160 h. O motor usou a de 160 h: Village (PF0065) 100 h, mais 40 h até a Priests City, mais 160 h, dá exatamente 300. A simulação escolhe a ligação mais curta e não reproduz em todos os casos como o motor escolhe entre ligações repetidas. Para as horas, vale o que o jogo mostra.
+
+**Resultado:** as 189 localidades de terra se alcançam umas às outras nos dois sentidos. Fora delas, só ficam isoladas a BG1500 e a IW1100, as duas já conhecidas.
+
 ## O que fica para depois
 
 - **SPEC-017 F5:**
   - A compra abre a travessia escrevendo o bit 4 pelo gateway. Nunca com `LeaveAreaLUA` para uma área que não é nossa (ADR-0146).
   - Nas Moonshae, abre as três áreas mostradas.
-  - Falta decidir se a passagem vale para uma viagem só ou abre a rota de vez.
+  - A passagem vale para uma viagem só, de ida ou de volta, e quem vende é um NPC do porto ou um nosso, se o porto não tiver (mantenedor, 2026-12-08; `passagens-por-mar.v1.json`).
+- **A versão certa no ícone:** quando o PoF troca a primeira versão de um lugar pela segunda, o ícone deveria levar à segunda. Isso fica com o mecanismo "a quest abre o lugar" (ADR-0158, item 7).
+- **Águas Profundas a Athkatla:** o jogo mostra 300 h, perto do cânone (umas 290 h: 140 até Baldur's Gate, mais o trecho até Athkatla). Mas isso depende de qual das duas ligações da Priests City (PF0029) o motor escolhe, a de 24 h ou a de 160 h. Fica para uma revisão das horas do PoF, que deve deixar uma ligação só.
+- **22 localidades sem nome em pt-BR:** aparecem só como "(Desconhecida)" no mapa. Entre elas, Silwaned (PF0080), a Priests City (PF0029), a Village (PF0065) e a Pass (PF0066). Lista completa: BG1500, OH1000, PF0007, PF0016, PF0018, PF0029, PF0033, PF0034, PF0053, PF0054, PF0059, PF0060, PF0061, PF0065, PF0066, PF0070, PF0079, PF0080, PF0084, PF0133, PF0680, PF0A80. Fica para uma curadoria de nomes.
+- **A escala do EET em volta de Baldur's Gate:** com as duas Baldur's Gates ligadas, de Baldur's Gate a Athkatla valem as 72 h do EET, e não as 152 h do PoF. Já estava registrado na calibração e não foi usado.
+- **Dois lugares no mesmo ponto:** as Montanhas do Pôr do Sol (PF0081) e o Mosteiro dos Devotos (PF0681) estão nas mesmas coordenadas. Isso fica para o retoque da imagem.
 - **A volta das travessias da história** (Brynnlaw, Ilha de Balduran) fica com a condição da história, na F5 ou na quest.
 - **A Targos do IWD2 (IW1100)** precisa de uma saída para o mapa-múndi antes de voltar às estradas, por exemplo uma região de viagem no ARE, só no override do laboratório.
 - **As horas do próprio IWD1_EET** a partir de Kuldahar (Olho do Dragão 72 h, Profundezas de Dorn 80 h, Mão Decepada 120 h, Dente do Wyrm 384 h) vêm do mapa da build, e a 3b não mexeu nelas. Podem ser conferidas com as milhas do cânone numa revisão própria.

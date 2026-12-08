@@ -75,9 +75,16 @@
       "note": "Vila → Ilha dos Piratas: meio dia de mar, cobrado como um dia"
     }
   ],
+  "decided_for_f5": {
+    "validity": "one_trip",
+    "validity_note": "a passagem vale para uma viagem só, de ida ou de volta: a travessia abre para a viagem e fecha de novo na chegada; a volta é outra passagem",
+    "seller": "port_npc_or_ours",
+    "seller_note": "um NPC do próprio porto vende a passagem; quando o porto não tiver um, um NPC nosso (barqueiro, marinheiro ou comerciante) entra no porto para vender (ADR-0132)",
+    "decided_by": "mantenedor",
+    "decided_at": "2026-12-08"
+  },
   "open_for_f5": [
-    "se a passagem vale para uma viagem só (a travessia fecha de novo na chegada) ou abre a rota de vez",
-    "quem vende a passagem em cada porto (ADR-0132) e a escrita pelo gateway da P3",
+    "a escrita pelo gateway da P3 (abrir a travessia na compra e fechar na chegada)",
     "a calibração com a economia do jogo (REQ-MOUNT-007)"
   ],
   "curation": {

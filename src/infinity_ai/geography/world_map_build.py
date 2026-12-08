@@ -20,7 +20,10 @@ writes a new WMP for the lab's override:
 - new roads (`links`, slice 3b) join the islands of localities, with hours from canonical miles
   curated by the maintainer (ADR-0158, item 5 and D5); the direction comes from the coordinates and
   the arrival entrance from a link that already reaches the area, or from the area's own entrances;
-- `retime` changes the hours of existing links the canon shows far off (item 5, by CR).
+- `retime` changes the hours of existing links the canon shows far off (item 5, by CR);
+- `reverse` adds the way back of a one-way road of the game: a copy of the game's link, with its
+  hours and its encounters, arriving by the entrance the game's links into its origin use (the
+  one-way review, 2026-12-08).
 
 It works on the raw area (0xF0) and link (0xD8) records, so fields this code does not read are kept
 byte for byte. Only one map per file is supported, as in the build. The output never enters the
@@ -251,6 +254,31 @@ def build_world_map(base: bytes, classes: dict, corrections: dict,
             raise MapBuildError(f'no link between {a} and {b} to retime')
         retimed.append([a, b, hours])
 
+    # The way back of a one-way road of the game: the same road, so the same hours and the same
+    # encounters, arriving by the entrance the game's links into `from` use (one-way review).
+    reversed_ = []
+    for item in corrections.get('reverse', []):
+        a, b = str(item['from']).upper(), str(item['to']).upper()
+        if a not in index or b not in index or a == b:
+            raise MapBuildError(f'bad reverse {item!r}')
+        for r in (a, b):
+            if r in remove or r in same or classes_of.get(r) not in WALKABLE:
+                raise MapBuildError(f'{r} cannot take a road (removed, hidden or not a locality)')
+        ia, ib = index[a], index[b]
+        if linked(ib, ia):
+            raise MapBuildError(f'{b} already links to {a}')
+        road = [rec for lst in table[ia] for rec in lst if target(rec) == ib]
+        if not road:
+            raise MapBuildError(f'no game link from {a} to {b} to reverse')
+        rec = bytearray(min(road, key=lambda x: struct.unpack_from('<I', x, 0x24)[0]))
+        d = _direction(xy(ib), xy(ia))
+        name, entry = entrance_into(ia, item.get('entrance_from'))
+        struct.pack_into('<I', rec, 0, ia)
+        rec[4:0x24] = name
+        struct.pack_into('<I', rec, 0x28, entry or ENTRY[OPPOSITE[d]])
+        table[ib][DIRECTION_NAMES.index(d)].append(rec)
+        reversed_.append([b, a, struct.unpack_from('<I', rec, 0x24)[0] * 4])
+
     # New roads between localities (slice 3b).
     added = []
     for item in corrections.get('links', []):
@@ -318,6 +346,7 @@ def build_world_map(base: bytes, classes: dict, corrections: dict,
         'areas': len(out_areas), 'links': len(out_links), 'removed': sorted(remove),
         'moved': sorted(move), 'hidden': sorted(same), 'closed': sorted(closed), 'closed_sea': sorted(closed_sea),
         'labelled': len(labelled), 'order': order, 'added': added, 'retimed': retimed,
+        'reversed': reversed_,
         'transferred': sorted(transferred), 'components': components,
         'land_components': land_components,
     }

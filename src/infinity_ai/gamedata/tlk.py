@@ -63,3 +63,21 @@ def append_strings(data: bytes, texts: list[str]) -> tuple[bytes, dict[str, int]
     struct.pack_into('<II', head, 0x0A, count + len(new), base + ENTRY_SIZE * len(new))
     out = bytes(head) + data[HEADER_SIZE:base] + bytes(table) + data[base:] + bytes(blob)
     return out, refs
+
+
+def replace_string(data: bytes, strref: int, text: str) -> bytes:
+    """ADR-0158 D2: the TLK with one entry's text replaced (the map's "Unreachable" and "Hours:").
+    The new text goes at the end of the string data and only that entry's offset and length
+    change; every other byte stays, and the old text stays where it was, unused."""
+    count, base = _header(data)
+    if not 0 <= strref < count:
+        raise TlkError(f'strref {strref} is not in the TLK')
+    raw = text.encode('utf-8')
+    pos = HEADER_SIZE + ENTRY_SIZE * strref
+    flags, sound, volume, pitch, start, length = struct.unpack_from('<H8sIIII', data, pos)
+    if data[base + start:base + start + length] == raw:
+        return data
+    out = bytearray(data)
+    struct.pack_into('<H8sIIII', out, pos, flags | TEXT_FLAG, sound, volume, pitch,
+                     len(data) - base, len(raw))
+    return bytes(out) + raw

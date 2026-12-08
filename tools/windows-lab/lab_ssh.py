@@ -8,6 +8,7 @@ path or IP lives in the repository, e.g.
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import math
 import os
@@ -232,6 +233,35 @@ class OverrideWriter:
             put_override_file(self._ssh, self._root, name, data, shell=self._shell)
         except RemoteShellError:
             put_override_file(self._ssh, self._root, name, data)    # one-off SSH as a fallback
+
+
+WRITE_CHUNK = 40_000                  # base64 characters per line (one RemoteShell request each)
+
+
+def write_file_chunked(ssh: list[str], target_ps: str, data: bytes, *, prelude: str = '',
+                       timeout: int = 120) -> None:
+    """ADR-0159: write a large file in the VM (a save, the dialog.tlk), atomically and checked by
+    its hash. `target_ps` is a PowerShell expression for the path, evaluated after `prelude`. The
+    bytes go in base64 lines through one long-lived shell into `<target>.infai-tmp`, which only
+    replaces the target when its SHA-256 matches."""
+    head = prelude + f'\n$__t = {target_ps}\n$__tmp = $__t + \'.infai-tmp\'\n'
+    run_ps(ssh, head + 'if (Test-Path -LiteralPath $__tmp) { Remove-Item -LiteralPath $__tmp }',
+           timeout=60)
+    shell = RemoteShell(ssh, timeout=60)
+    try:
+        b64 = base64.b64encode(data)
+        for start in range(0, len(b64), WRITE_CHUNK):
+            shell.run(head + """
+$b = [Convert]::FromBase64String($__stdin.Trim())
+$s = [IO.File]::Open($__tmp, 'Append', 'Write'); try { $s.Write($b, 0, $b.Length) } finally { $s.Dispose() }
+""", stdin=b64[start:start + WRITE_CHUNK])
+    finally:
+        shell.close()
+    want = hashlib.sha256(data).hexdigest().upper()
+    run_ps(ssh, head + f"""
+if ((Get-FileHash -LiteralPath $__tmp -Algorithm SHA256).Hash -ne '{want}') {{ throw 'the written file does not match' }}
+Move-Item -LiteralPath $__tmp -Destination $__t -Force
+""", timeout=timeout)
 
 
 def remove_override_file(ssh: list[str], game_root: str, name: str) -> None:

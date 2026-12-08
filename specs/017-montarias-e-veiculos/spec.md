@@ -53,6 +53,13 @@ As regras vêm dos livros do mantenedor. O primeiro passo da implementação é 
 - **REQ-MOUNT-006.** **Dentro das áreas,** o grupo montado anda mais rápido. A mudança de velocidade é aplicada e retirada pelo gateway, com confirmação do motor, e nunca fica presa num save.
 - **REQ-MOUNT-007.** **Montarias e carroças passam a ser vendidas no jogo.** Com a implementação desta spec, cavalos, carroças e, na F5, passagens de barco e navio entram no comércio do mundo: estábulos, mercadores e portos. O grupo também pode ganhar um desses meios por quest. Nenhum meio de locomoção aparece sem uma causa registrada (compra ou quest).
   - **Preços:** seguem o *Livro do Jogador* 2ª ed., cap. 6 ("Meios de Transporte" e "Animais"), calibrados com a economia do jogo.
+  - **Passagens por mar (F5, mantenedor, 2026-12-08):** nenhum livro lido traz preço de passagem, nem o *Aurora's Whole Realms Catalogue* nem o *Of Ships and the Sea*.
+    - **A regra:** um dia de mar custa o mesmo que um dia em terra no mesmo padrão, contando estalagem e refeições do *Livro do Jogador* (Tabela 44, p. 90).
+    - **As duas classes:**
+      - **convés:** 1,5 pp por dia (estalagem e refeições simples);
+      - **cabine:** 8 pp por dia (estalagem e refeições comuns).
+    - **Os dias:** são as horas da rota no mapa divididas por 24. Cada dia começado conta inteiro.
+    - **A regra e as rotas** estão em `knowledge/geography/1369-DR/passagens-por-mar.v1.json`.
   - **Vendedores:** a ADR-0132 vale para eles. Quem vende uma montaria nunca nega que vende.
   - **Lojas novas ou alteradas:** criar ou mudar uma loja é uma escrita no jogo. Passa pelo gateway da P3 e por uma ADR própria.
 - **REQ-MOUNT-009.** **A montaria cansa como os personagens (D6)** e pode ser forçada pela marcha forçada do *Livro do Mestre*. Comida não entra enquanto o jogo não tiver regra de comida para pessoas.
@@ -77,6 +84,10 @@ As regras vêm dos livros do mantenedor. O primeiro passo da implementação é 
 4. **F3, o comércio, o estábulo, a carroça e o cansaço da montaria:** quem vende e onde, quanto custa, o que acontece com o cavalo numa masmorra ou num interior.
 5. **F4 (segunda versão), o visual montado e o combate de cima do cavalo** (D3, D5).
 6. **F5, as travessias por mar,** com barcos e navios nos portos (D7, decisão 6 do atlas). As tabelas de barcos e navios estão no *Livro do Mestre*, Tabelas 76 a 79.
+   - **O mapa já está pronto** (fatia do mar da ADR-0158, S3h). As rotas porto↔ilha estão no mapa gerado, e a ilha começa fechada, sem o bit 4.
+   - **A compra abre a travessia** escrevendo o bit 4 pelo gateway, nunca com `LeaveAreaLUA` para uma área que não é nossa (ADR-0146). Nas Moonshae, abre as três áreas mostradas.
+   - **O preço** segue a regra de passagens acima.
+   - **Falta decidir** se a passagem vale para uma viagem só ou abre a rota de vez.
 
 ## 6. Relação com outras specs
 

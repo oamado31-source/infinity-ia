@@ -1,0 +1,14 @@
+{
+  "schema": "infinity-ai.source.v1",
+  "source_id": "add-2e-livro-do-jogador",
+  "title": "Livro do Jogador (Player's Handbook)",
+  "publisher": "TSR (edição brasileira)",
+  "year": null,
+  "edition": "AD&D 2nd edition, pt-BR",
+  "creators": [],
+  "isbn": null,
+  "source_class": "S0_PRIMARY",
+  "setting_year_dr": null,
+  "bibliographic_status": "TO_CONFIRM",
+  "notes": "Livro de regras em português. Cap. 6, Tabela 44 (Equipamento), p. 90 impressa (PDF p. 94): estalagem por dia, simples 5 pc e comum 5 pp; refeições por dia, simples 1 pp e comum 3 pp; os meios de transporte com o preço dos navios (a caravela a 10.000 po). Na cópia do mantenedor, a página do PDF é a impressa + 4. Usado na regra de preço das passagens por mar da SPEC-017 F5. Edição e ano a confirmar com o exemplar."
+}

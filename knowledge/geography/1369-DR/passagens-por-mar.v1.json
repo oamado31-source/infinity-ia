@@ -1,0 +1,89 @@
+{
+  "schema": "infinity-ai.sea-fares.v1",
+  "year_dr": 1369,
+  "spec": "SPEC-017 F5 (REQ-MOUNT-007)",
+  "currency": {
+    "unit": "pc",
+    "note": "em peças de cobre: 1 po = 10 pp = 100 pc (Livro do Jogador, cap. 6)"
+  },
+  "rule": {
+    "summary": "um dia de mar custa o mesmo que um dia em terra no mesmo padrão: estalagem mais refeições do Livro do Jogador. Os livros lidos não trazem preço de passagem; a regra é uma derivação curada pelo mantenedor.",
+    "hours_per_sea_day": 24,
+    "days": "as horas da rota no mapa (correcoes-mapa.v1.json) divididas por 24; cada dia começado conta inteiro",
+    "classes": {
+      "deck": {
+        "name_pt": "convés",
+        "per_day_cp": 15,
+        "parts": {
+          "lodging": 5,
+          "meals": 10
+        },
+        "note": "estalagem simples (5 pc por dia) e refeições simples (1 pp por dia)"
+      },
+      "cabin": {
+        "name_pt": "cabine",
+        "per_day_cp": 80,
+        "parts": {
+          "lodging": 50,
+          "meals": 30
+        },
+        "note": "estalagem comum (5 pp por dia) e refeições comuns (3 pp por dia)"
+      }
+    },
+    "evidence": [
+      {
+        "source_id": "add-2e-livro-do-jogador",
+        "page": 90,
+        "page_pdf": 94,
+        "note": "Tabela 44 (Equipamento): estalagem por dia, simples 5 pc e comum 5 pp; refeições por dia, simples 1 pp e comum 3 pp"
+      },
+      {
+        "source_id": "add-2e-of-ships-and-the-sea",
+        "page": 14,
+        "note": "Tabela 2: a caravela leva 20 passageiros com a tripulação normal de 20; a cog, 5"
+      },
+      {
+        "source_id": "add-2e-of-ships-and-the-sea",
+        "page": 35,
+        "note": "salários: o marinheiro profissional ganha 4 po por mês"
+      },
+      {
+        "source_id": "auroras-whole-realms-catalogue",
+        "page_pdf": 140,
+        "note": "o capítulo Transportation não vende passagem"
+      }
+    ],
+    "check": "Com 20 passageiros de cabine, a caravela renderia uns 480 po por mês, contra cerca de 80 po da tripulação normal (20 marinheiros a 4 po); a margem cobre o capitão, os oficiais e o navio (30.000 po no Of Ships and the Sea, p. 13; 10.000 po no Livro do Jogador)."
+  },
+  "routes": [
+    {
+      "from": "PF0064",
+      "to": "PF0041",
+      "hours": 120,
+      "days": 5,
+      "deck_cp": 75,
+      "cabin_cp": 400,
+      "note": "Águas Profundas ↔ Ilhas Moonshae: 7,5 pp no convés, 4 po na cabine; nos dois sentidos"
+    },
+    {
+      "from": "PF0033",
+      "to": "PF0014",
+      "hours": 12,
+      "days": 1,
+      "deck_cp": 15,
+      "cabin_cp": 80,
+      "note": "Vila → Ilha dos Piratas: meio dia de mar, cobrado como um dia"
+    }
+  ],
+  "open_for_f5": [
+    "se a passagem vale para uma viagem só (a travessia fecha de novo na chegada) ou abre a rota de vez",
+    "quem vende a passagem em cada porto (ADR-0132) e a escrita pelo gateway da P3",
+    "a calibração com a economia do jogo (REQ-MOUNT-007)"
+  ],
+  "curation": {
+    "curated_by": "claude-code",
+    "checked_by": "mantenedor",
+    "checked_at": "2026-12-08",
+    "note": "O mantenedor escolheu as duas classes, convés e cabine, em 2026-12-08, depois de ler que nem o Aurora's Whole Realms Catalogue nem o Of Ships and the Sea trazem preço de passagem."
+  }
+}

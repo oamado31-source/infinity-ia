@@ -1,0 +1,16 @@
+{
+  "schema": "infinity-ai.source.v1",
+  "source_id": "add-2e-of-ships-and-the-sea",
+  "title": "Of Ships and the Sea (DMGR9)",
+  "publisher": "TSR",
+  "year": 1997,
+  "edition": "AD&D 2nd edition, suplemento de regras do Mestre",
+  "creators": [
+    "Keith Francis Strohm"
+  ],
+  "isbn": "0-7869-0706-1",
+  "source_class": "S0_PRIMARY",
+  "setting_year_dr": null,
+  "bibliographic_status": "TO_CONFIRM",
+  "notes": "Livro de regras, sem ambientação. O PDF do mantenedor é escaneado, sem texto: lido por OCR e conferido na imagem da página. Citar pela página impressa; no PDF, a página é a impressa + 1. Dá o custo dos navios (Tabela 1, p. 13: caravela 30.000 po, cog 20.000 po), a tripulação e os passageiros (Tabela 2, p. 14: caravela 40/20/10 tripulantes e 20 passageiros; cog 20/8/4 e 5) e os salários (p. 35: de 2 a 6 po por mês; o marinheiro profissional, 4 po). Não traz preço de passagem. Usado na regra de preço das passagens por mar da SPEC-017 F5."
+}

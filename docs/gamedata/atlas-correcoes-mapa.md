@@ -97,7 +97,8 @@ Decisões do mantenedor de 2026-12-08, provadas no jogo (`docs/evidence/S3h-2026
 - **A Targos do IWD2 (IW1100)** precisa de uma saída para o mapa-múndi antes de voltar às estradas, por exemplo uma região de viagem no ARE, só no override do laboratório.
 - **As horas do próprio IWD1_EET** a partir de Kuldahar (Olho do Dragão 72 h, Profundezas de Dorn 80 h, Mão Decepada 120 h, Dente do Wyrm 384 h) vêm do mapa da build, e a 3b não mexeu nelas. Podem ser conferidas com as milhas do cânone numa revisão própria.
 - **A BG1500**, uma área do EET sem nome, sem ligações e fora do mapa (flags 0x2), ficou como localidade na fatia 1. Falta saber o que ela é antes de ligá-la ou retirá-la.
-- **O preço da passagem de barco** (pedido do mantenedor, 2026-12-08), para a F5. Cada travessia vai ter preço, tirado dos livros de AD&D e de Forgotten Realms, com fonte e página, e curado como as milhas. A preferência é o *Aurora's Whole Realms Catalogue* ou o *Of Ships and the Sea*; nenhum dos dois está na pasta de livros do mantenedor.
+- **O preço da passagem de barco** foi resolvido em 2026-12-08 na SPEC-017, com a regra de convés e cabine em `passagens-por-mar.v1.json`: 7,5 pp no convés ou 4 po na cabine de Águas Profundas às Moonshae. O que segue é o histórico da busca.
+- **A busca do preço** (pedido do mantenedor, 2026-12-08), para a F5. Cada travessia vai ter preço, tirado dos livros de AD&D e de Forgotten Realms, com fonte e página, e curado como as milhas. A preferência é o *Aurora's Whole Realms Catalogue* ou o *Of Ships and the Sea*; nenhum dos dois está na pasta de livros do mantenedor.
   - **Uma primeira busca** nos livros do mantenedor ainda não achou uma tabela de passagens. Por enquanto só há taxas de porto e de atracação:
     - *Forgotten Realms Adventures*: atracação em Marsember e Suzail;
     - *Lands of Intrigue*: taxas de porto em Zazesspur e Myratma.

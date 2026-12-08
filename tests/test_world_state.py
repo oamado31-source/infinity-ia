@@ -139,6 +139,28 @@ class MigrationTests(unittest.TestCase):
         with self.assertRaises(MigrationError):
             migrate_sav(sav([('AR0020.are', b'area')]), wmp(NEW))
 
+    def test_from_the_base_map_only_the_campaign_changes_move(self):
+        # base: the build's own map; the save is on it; the generated map closed AR2500 (bit 4)
+        base = wmp([('AR0020', 0x1, 1, 1), ('AR2500', 0x5, 2, 2), ('BG2600', 0x1, 3, 3),
+                    ('AR0700', 0x5, 4, 4)])
+        save = wmp([('AR0020', 0x1 | 0x8, 1, 1), ('AR2500', 0x5, 2, 2), ('BG2600', 0x5, 3, 3),
+                    ('AR0700', 0x1, 4, 4)])
+        generated = wmp([('AR0700', 0x5, 4, 4), ('BG2600', 0x1, 3, 3), ('AR2500', 0x1, 2, 9),
+                         ('AR0020', 0x1, 1, 1)])
+        plan = plan_migration(save, generated, base_wmp=base)
+        self.assertTrue(plan['delta_from_base'])
+        self.assertEqual(plan['flags']['AR0020'], 0x9)      # visited in the campaign: kept
+        self.assertEqual(plan['flags']['AR2500'], 0x1)      # reachable only by the build: closed
+        self.assertEqual(plan['flags']['BG2600'], 0x5)      # opened by the campaign: stays open
+        self.assertEqual(plan['flags']['AR0700'], 0x1)      # closed by the campaign: stays closed
+        old = plan_migration(save, generated)               # without the base: a plain copy
+        self.assertFalse(old['delta_from_base'])
+        self.assertEqual(old['flags']['AR2500'], 0x5)
+        other = plan_migration(wmp(OLD), generated, base_wmp=base)   # another map: a plain copy
+        self.assertFalse(other['delta_from_base'])
+        hide = plan_migration(save, generated, base_wmp=base, reset={'ar0020'})
+        self.assertEqual(hide['flags']['AR0020'], 0x1)      # hidden under another: generated bits
+
 
 CLASSES = {'build_fingerprint': 'sha256:' + '0' * 64, 'areas': [
     {'resref': 'AR0020', 'class': 'LOCALITY'}, {'resref': 'AR0700', 'class': 'LOCALITY'},
@@ -182,6 +204,16 @@ class StateFileTests(unittest.TestCase):
             render_state(CLASSES, parse_wmp(wmp(NEW))[0], {'AR0020': {'known': 'x', 'unknown': 1}})
         with self.assertRaises(ValueError):                                # not on the map
             render_state(CLASSES, parse_wmp(wmp(NEW[:2]))[0], LABELS)
+        gone = json.loads(json.dumps(CLASSES))                             # removed in slice 3a
+        gone['areas'].append({'resref': 'PF0062', 'class': 'REMOVE'})
+        on_map = NEW + [('PF0062', 0x4, 5, 5)]
+        text = render_state(gone, parse_wmp(wmp(on_map, {**CAPTIONS, 'PF0062': 970}))[0], LABELS)
+        self.assertIn('["PF0062"] = { label = 970 }', text)               # still on the map
+        text = render_state(gone, parse_wmp(wmp(NEW, CAPTIONS))[0], LABELS)
+        self.assertNotIn('PF0062', text)                                   # off the map: left out
+        text = render_state(CLASSES, parse_wmp(wmp(NEW, CAPTIONS))[0], LABELS, hidden={'ar0700'})
+        self.assertNotIn('["AR0700"]', text)                               # under another icon
+        self.assertIn('"AR0700",', text)                                   # still in the map
 
 
 STATE_ENGINE = """

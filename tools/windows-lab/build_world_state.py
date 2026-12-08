@@ -28,6 +28,7 @@ from infinity_ai.geography.world_state import (  # noqa: E402
 from lab_ssh import SshByteSource, put_override_file, ssh_from_env  # noqa: E402
 from migrate_save_worldmap import game_running  # noqa: E402
 from tlk_world_labels import CLASSES, install_dir  # noqa: E402
+from build_world_map import hidden  # noqa: E402
 
 
 def main() -> int:
@@ -46,8 +47,10 @@ def main() -> int:
     ssh = ssh_from_env('INFINITY_LAB_SSH')
     source = SshByteSource(ssh, args.game_root)
     world = parse_wmp(_Resources(source).get('WORLDMAP', WMP_TYPE, 'wmp'))[0]
-    text = render_state(classes, world, labels, known)
-    areas = state_areas(classes, labels, map_captions(world))
+    hide = hidden()
+    text = render_state(classes, world, labels, known, hidden=hide)
+    areas = {k: v for k, v in state_areas(classes, labels, map_captions(world)).items()
+             if k not in hide}
     out = out_dir / f'{RESREF}.lua'
     out_dir.mkdir(parents=True, exist_ok=True)
     out.write_text(text, encoding='utf-8')

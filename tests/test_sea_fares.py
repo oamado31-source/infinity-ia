@@ -35,6 +35,12 @@ class SeaFaresFileTest(unittest.TestCase):
                 self.assertEqual(r['deck_cp'], r['days'] * classes['deck']['per_day_cp'])
                 self.assertEqual(r['cabin_cp'], r['days'] * classes['cabin']['per_day_cp'])
 
+    def test_the_f5_decisions(self):
+        d = self.doc['decided_for_f5']
+        self.assertEqual((d['validity'], d['seller']), ('one_trip', 'port_npc_or_ours'))
+        self.assertEqual(d['decided_by'], 'mantenedor')
+        self.assertFalse(any('viagem só' in item for item in self.doc['open_for_f5']))
+
     def test_sources_and_curation(self):
         for e in self.doc['rule']['evidence']:
             self.assertIn(e['source_id'], self.sources)

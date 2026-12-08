@@ -87,7 +87,8 @@ As regras vêm dos livros do mantenedor. O primeiro passo da implementação é 
    - **O mapa já está pronto** (fatia do mar da ADR-0158, S3h). As rotas porto↔ilha estão no mapa gerado, e a ilha começa fechada, sem o bit 4.
    - **A compra abre a travessia** escrevendo o bit 4 pelo gateway, nunca com `LeaveAreaLUA` para uma área que não é nossa (ADR-0146). Nas Moonshae, abre as três áreas mostradas.
    - **O preço** segue a regra de passagens acima.
-   - **Falta decidir** se a passagem vale para uma viagem só ou abre a rota de vez.
+   - **A passagem vale para uma viagem só,** de ida ou de volta (mantenedor, 2026-12-08). A travessia abre na compra e fecha de novo na chegada. A volta é outra passagem.
+   - **Quem vende** é um NPC do próprio porto. Quando o porto não tiver um, um NPC nosso entra no porto para vender: um barqueiro, um marinheiro ou um comerciante (mantenedor, 2026-12-08; ADR-0132).
 
 ## 6. Relação com outras specs
 

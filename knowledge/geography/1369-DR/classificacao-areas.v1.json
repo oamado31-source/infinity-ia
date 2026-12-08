@@ -360,10 +360,11 @@
     },
     {
       "resref": "BD0010",
-      "class": "LOCALITY",
-      "decision": "RULE",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
       "rule": "CITY",
-      "rule_confidence": "HIGH"
+      "rule_confidence": "HIGH",
+      "note": "Palácio Ducal (SoD): só se chega pela história do mod (o SoD começa nela por script; oculta no mapa original; só sai para BD1000); revisão das ligações de mão única, 2026-12-08"
     },
     {
       "resref": "BD0104",
@@ -1681,10 +1682,11 @@
     },
     {
       "resref": "PF0009",
-      "class": "LOCALITY",
-      "decision": "RULE",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
       "rule": "OUTDOOR",
-      "rule_confidence": "MEDIUM"
+      "rule_confidence": "MEDIUM",
+      "note": "Morada dos Mortos-Vivos: só se chega pela história do mod (PF0009.bcs revela; só sai para PF0801 (lugar de quest)); revisão das ligações de mão única, 2026-12-08"
     },
     {
       "resref": "PF0012",
@@ -1716,10 +1718,11 @@
     },
     {
       "resref": "PF0018",
-      "class": "LOCALITY",
-      "decision": "RULE",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
       "rule": "OUTDOOR",
-      "rule_confidence": "MEDIUM"
+      "rule_confidence": "MEDIUM",
+      "note": "Secret: só se chega pela história do mod (diálogo BRMOCMOD revela; sem nenhuma ligação de saída); revisão das ligações de mão única, 2026-12-08"
     },
     {
       "resref": "PF0019",
@@ -1852,10 +1855,11 @@
     },
     {
       "resref": "PF0055",
-      "class": "LOCALITY",
-      "decision": "RULE",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
       "rule": "OUTDOOR",
-      "rule_confidence": "MEDIUM"
+      "rule_confidence": "MEDIUM",
+      "note": "Torre de Gradaka, segunda versão: só se chega pela história do mod (diálogo GFALCON1 revela, ELWIN1 esconde; mesmo ponto da PF0017); revisão das ligações de mão única, 2026-12-08"
     },
     {
       "resref": "PF0056",
@@ -1926,10 +1930,11 @@
     },
     {
       "resref": "PF0067",
-      "class": "LOCALITY",
-      "decision": "RULE",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
       "rule": "OUTDOOR",
-      "rule_confidence": "MEDIUM"
+      "rule_confidence": "MEDIUM",
+      "note": "Vale do Vento Gélido: só se chega pela história do mod (diálogo TARO1MOD leva o grupo (LeaveAreaLUA); nenhuma ligação chega nela); revisão das ligações de mão única, 2026-12-08"
     },
     {
       "resref": "PF0068",
@@ -2017,17 +2022,19 @@
     },
     {
       "resref": "PF0082",
-      "class": "LOCALITY",
-      "decision": "RULE",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
       "rule": "OUTDOOR",
-      "rule_confidence": "MEDIUM"
+      "rule_confidence": "MEDIUM",
+      "note": "Montanhas do Pôr do Sol (PF0082): só se chega pela história do mod (diálogo HSRMOD leva o grupo (LeaveAreaLUA); PF0381.bcs revela; só sai para PF0083); revisão das ligações de mão única, 2026-12-08"
     },
     {
       "resref": "PF0083",
-      "class": "LOCALITY",
-      "decision": "RULE",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
       "rule": "OUTDOOR",
-      "rule_confidence": "MEDIUM"
+      "rule_confidence": "MEDIUM",
+      "note": "Montanhas do Pôr do Sol (PF0083): só se chega pela história do mod (só se liga à PF0082); revisão das ligações de mão única, 2026-12-08"
     },
     {
       "resref": "PF0084",
@@ -2045,17 +2052,19 @@
     },
     {
       "resref": "PF0319",
-      "class": "LOCALITY",
-      "decision": "RULE",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
       "rule": "OUTDOOR",
-      "rule_confidence": "MEDIUM"
+      "rule_confidence": "MEDIUM",
+      "note": "Aldeia Abandonada: só se chega pela história do mod (PF0019.bcs (Navio Gradaka) revela; nenhuma ligação chega nela); revisão das ligações de mão única, 2026-12-08"
     },
     {
       "resref": "PF0680",
-      "class": "LOCALITY",
-      "decision": "RULE",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
       "rule": "OUTDOOR",
-      "rule_confidence": "MEDIUM"
+      "rule_confidence": "MEDIUM",
+      "note": "Floresta (Forest) junto à Silwaned: só se chega pela história do mod (só liga à PF0A80 e à PF0780 (lugar de quest); nenhuma ligação chega nela); revisão das ligações de mão única, 2026-12-08"
     },
     {
       "resref": "PF0681",
@@ -2080,17 +2089,19 @@
     },
     {
       "resref": "PF0A80",
-      "class": "LOCALITY",
-      "decision": "RULE",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
       "rule": "CITY",
-      "rule_confidence": "HIGH"
+      "rule_confidence": "HIGH",
+      "note": "Silwaned, segunda versão: só se chega pela história do mod (PF0A80.bcs, ao entrar, troca PF0080 por PF0A80 no mapa); revisão das ligações de mão única, 2026-12-08"
     },
     {
       "resref": "PF1319",
-      "class": "LOCALITY",
-      "decision": "RULE",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
       "rule": "OUTDOOR",
-      "rule_confidence": "MEDIUM"
+      "rule_confidence": "MEDIUM",
+      "note": "Aldeia Abandonada, segunda versão: só se chega pela história do mod (PF2057.bcs esconde PF0319 e revela PF1319); revisão das ligações de mão única, 2026-12-08"
     },
     {
       "resref": "PF4001",
@@ -2102,31 +2113,35 @@
     },
     {
       "resref": "PF8100",
-      "class": "LOCALITY",
-      "decision": "RULE",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
       "rule": "CITY",
-      "rule_confidence": "HIGH"
+      "rule_confidence": "HIGH",
+      "note": "Montanhas do Pôr do Sol, segunda versão: só se chega pela história do mod (PFKAR2.bcs revela; ar0020.bcs esconde); revisão das ligações de mão única, 2026-12-08"
     },
     {
       "resref": "PF8200",
-      "class": "LOCALITY",
-      "decision": "RULE",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
       "rule": "OUTDOOR",
-      "rule_confidence": "MEDIUM"
+      "rule_confidence": "MEDIUM",
+      "note": "Montanhas do Pôr do Sol (PF0082), segunda versão: só se chega pela história do mod (diálogo CLC2MOD revela); revisão das ligações de mão única, 2026-12-08"
     },
     {
       "resref": "PF8300",
-      "class": "LOCALITY",
-      "decision": "RULE",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
       "rule": "OUTDOOR",
-      "rule_confidence": "MEDIUM"
+      "rule_confidence": "MEDIUM",
+      "note": "Montanhas do Pôr do Sol (PF0083), segunda versão: só se chega pela história do mod (diálogo HSR2MOD revela); revisão das ligações de mão única, 2026-12-08"
     },
     {
       "resref": "PF8500",
-      "class": "LOCALITY",
-      "decision": "RULE",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
       "rule": "OUTDOOR",
-      "rule_confidence": "MEDIUM"
+      "rule_confidence": "MEDIUM",
+      "note": "Mosteiro dos Devotos, segunda versão: só se chega pela história do mod (ar0020.bcs revela); revisão das ligações de mão única, 2026-12-08"
     },
     {
       "resref": "PFKAR2",
@@ -2145,8 +2160,8 @@
     }
   ],
   "summary": {
-    "LOCALITY": 213,
-    "QUEST_PLACE": 76,
+    "LOCALITY": 198,
+    "QUEST_PLACE": 91,
     "SEA_CROSSING": 8,
     "REMOVE": 1
   },
@@ -2154,6 +2169,6 @@
     "curated_by": "claude-code",
     "checked_by": "mantenedor",
     "checked_at": "2026-12-07",
-    "note": "ADR-0158: decisões do mantenedor nas áreas de confiança baixa, em conflito ou isoladas; as demais seguem a proposta por regras. Revisão de 2026-12-08 (fatia do mar), também do mantenedor: as quatro áreas das Ilhas Moonshae (PF0039, PF0040, PF0041, PF4001) passam de localidade a travessia por mar."
+    "note": "ADR-0158: decisões do mantenedor nas áreas de confiança baixa, em conflito ou isoladas; as demais seguem a proposta por regras. Revisão de 2026-12-08 (fatia do mar), também do mantenedor: as quatro áreas das Ilhas Moonshae (PF0039, PF0040, PF0041, PF4001) passam de localidade a travessia por mar. Revisão das ligações de mão única (2026-12-08), também do mantenedor: 15 áreas onde o grupo só chega pela história (as segundas versões que o PoF troca por script, as áreas aonde um diálogo leva o grupo e o Palácio Ducal do SoD) passam de localidade a lugar de quest."
   }
 }

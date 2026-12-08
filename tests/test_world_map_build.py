@@ -10,7 +10,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 
-from infinity_ai.gamedata.formats import parse_wmp  # noqa: E402
+from infinity_ai.gamedata.formats import GameDataError, parse_are_entrances, parse_wmp  # noqa: E402
+from infinity_ai.geography.save_migration import plan_migration  # noqa: E402
 from infinity_ai.geography.world_map_build import (  # noqa: E402
     MapBuildError, build_world_map, sha256,
 )
@@ -150,6 +151,129 @@ class BuildTests(unittest.TestCase):
             build_world_map(self.base, CLASSES, corrections(self.base, order='random'))
         with self.assertRaises(MapBuildError):
             build_world_map(self.base, CLASSES, {**corrections(self.base), 'schema': 'x'})
+
+
+# Slice 3b: NW1000 and IW1000 linked to each other; IW1000 hidden under AR0700; NW1100 alone.
+ROAD_AREAS = AREAS + [
+    ('NW1000', 0x5, 600, 60, 12, {'west': [4]}),
+    ('IW1000', 0x5, 700, 90, 11, {'east': [5]}),
+    ('NW1100', 0x5, 610, 70, 13, {}),
+]
+ROAD_LINKS = LINKS + [(5, 12), (4, 12)]
+ROAD_CLASSES = {'areas': CLASSES['areas'] + [
+    {'resref': r, 'class': 'LOCALITY'} for r in ('NW1000', 'IW1000', 'NW1100')]}
+ENTRANCES = {'AR0020': ['EXIT_E'], 'AR0700': ['FROMN']}
+
+
+def road_links(m, area):
+    """(direction, target resref, hours, entrance, default entry) of one area's links."""
+    out = []
+    for rng in area.link_ranges:
+        for k in range(rng.first_index, rng.first_index + rng.count):
+            link = m.links[k]
+            out.append((rng.direction, m.areas[link.target_area_index].resref.upper(),
+                        link.travel_time_div4 * 4, link.target_entrance, link.default_entrance))
+    return sorted(out)
+
+
+class RoadTests(unittest.TestCase):
+    def setUp(self):
+        self.base = wmp(ROAD_AREAS, ROAD_LINKS)
+
+    def build(self, **over):
+        return self.build_on(self.base, **over)
+
+    def build_on(self, base, **over):
+        c = corrections(base, same_place={'IW1000': 'AR0700'}, **over)
+        out, summary = build_world_map(base, ROAD_CLASSES, c, None, ENTRANCES)
+        m = parse_wmp(out)[0]
+        return m, {a.resref.upper(): a for a in m.areas}, summary
+
+    def test_hidden_links_move_to_the_area_shown(self):
+        m, areas, summary = self.build()
+        self.assertIn(('east', 'NW1000', 12), [r[:3] for r in road_links(m, areas['AR0700'])])
+        into = [r for r in road_links(m, areas['NW1000']) if r[1] == 'AR0700']
+        self.assertEqual(into, [('west', 'AR0700', 12, 'FROMN', 0)])
+        self.assertEqual(summary['transferred'], [('AR0700', 'NW1000'), ('NW1000', 'AR0700')])
+        self.assertEqual(summary['components'], [3, 1])            # NW1100 still alone
+
+    def test_a_new_road_both_ways(self):
+        m, areas, summary = self.build(links=[
+            {'from': 'AR0020', 'to': 'NW1100', 'hours': 16, 'entrance_to': 'FROMWEST'}])
+        self.assertIn(('east', 'NW1100', 16, 'FROMWEST', 8), road_links(m, areas['AR0020']))
+        self.assertEqual(road_links(m, areas['NW1100']), [('west', 'AR0020', 16, 'EXIT_E', 2)])
+        self.assertEqual(summary['added'], [['AR0020', 'NW1100', 16]])
+        self.assertEqual(summary['components'], [4])
+
+    def test_one_way_road(self):
+        m, areas, _ = self.build(links=[{'from': 'NW1100', 'to': 'AR0020', 'hours': 4,
+                                         'two_way': False}])
+        self.assertEqual(road_links(m, areas['NW1100']), [('west', 'AR0020', 4, 'EXIT_E', 2)])
+        self.assertNotIn('NW1100', [r[1] for r in road_links(m, areas['AR0020'])])
+
+    def test_the_missing_direction_of_a_one_way_link(self):
+        # NW1000 -> AR0020 exists, AR0020 -> NW1000 does not (a one-way link, as in the PoF)
+        base = wmp(ROAD_AREAS, LINKS + [(0, 8), (4, 12)])
+        m, areas, _ = self.build_on(base, links=[{'from': 'AR0020', 'to': 'NW1000', 'hours': 8,
+                                                  'two_way': False, 'entrance_to': 'X'}])
+        self.assertIn(('east', 'NW1000', 8, 'X', 8), road_links(m, areas['AR0020']))
+        self.assertIn(('west', 'AR0020', 8), [r[:3] for r in road_links(m, areas['NW1000'])])
+        for bad in ({'from': 'AR0020', 'to': 'NW1000', 'hours': 8, 'entrance_to': 'X'},  # both ways
+                    {'from': 'NW1000', 'to': 'AR0020', 'hours': 8, 'two_way': False}):  # exists
+            with self.subTest(bad=bad), self.assertRaises(MapBuildError):
+                self.build_on(base, links=[bad])
+
+    def test_retime_changes_both_directions(self):
+        m, areas, summary = self.build(retime=[{'from': 'AR0700', 'to': 'AR0020', 'hours': 48}])
+        self.assertIn(('south', 'AR0700', 48), [r[:3] for r in road_links(m, areas['AR0020'])])
+        self.assertEqual([r[:3] for r in road_links(m, areas['AR0700']) if r[1] == 'AR0020'],
+                         [('north', 'AR0020', 48)])
+        self.assertEqual(summary['retimed'], [['AR0700', 'AR0020', 48]])
+
+    def test_refusals(self):
+        bad_links = [
+            {'from': 'AR0020', 'to': 'AR2500', 'hours': 8},         # quest place
+            {'from': 'AR0020', 'to': 'IW1000', 'hours': 8},         # hidden
+            {'from': 'AR0020', 'to': 'PF0062', 'hours': 8},         # removed
+            {'from': 'AR0020', 'to': 'AR0700', 'hours': 8},         # already linked
+            {'from': 'AR0020', 'to': 'NW1100', 'hours': 6},         # not a multiple of 4
+            {'from': 'AR0020', 'to': 'ZZ0001', 'hours': 8},         # not on the map
+            {'from': 'NW1000', 'to': 'NW1100', 'hours': 0},         # no entrance known for NW1100
+        ]
+        for bad in bad_links:
+            with self.subTest(bad=bad), self.assertRaises(MapBuildError):
+                self.build(links=[bad])
+        for bad in ({'from': 'AR0020', 'to': 'NW1100', 'hours': 8},   # no link to retime
+                    {'from': 'AR0020', 'to': 'AR0700', 'hours': 6}):
+            with self.subTest(bad=bad), self.assertRaises(MapBuildError):
+                self.build(retime=[bad])
+
+    def test_a_save_with_the_same_areas_and_other_links_is_migrated(self):
+        old, _ = build_world_map(self.base, ROAD_CLASSES,
+                                 corrections(self.base, same_place={'IW1000': 'AR0700'}),
+                                 None, ENTRANCES)
+        new, _ = build_world_map(self.base, ROAD_CLASSES, corrections(
+            self.base, same_place={'IW1000': 'AR0700'},
+            links=[{'from': 'NW1100', 'to': 'NW1000', 'hours': 0, 'entrance_to': 'X',
+                    'entrance_from': 'Y'}]),
+            None, ENTRANCES)
+        self.assertTrue(plan_migration(old, old)['same_map'])
+        self.assertFalse(plan_migration(old, new)['same_map'])
+
+
+class AreEntranceTests(unittest.TestCase):
+    def test_entrance_names_in_file_order(self):
+        data = bytearray(0x100 + 2 * 0x68)
+        data[0:8] = b'AREAV1.0'
+        struct.pack_into('<2I', data, 0x68, 0x100, 2)
+        data[0x100:0x106] = b'EXIT_N'
+        data[0x168:0x16E] = b'FROM_S'
+        self.assertEqual(parse_are_entrances(bytes(data)), ('EXIT_N', 'FROM_S'))
+        struct.pack_into('<I', data, 0x6C, 3)
+        with self.assertRaises(GameDataError):                    # table past the end
+            parse_are_entrances(bytes(data))
+        with self.assertRaises(GameDataError):
+            parse_are_entrances(b'AREAV9.9' + bytes(0x100))
 
 
 if __name__ == '__main__':

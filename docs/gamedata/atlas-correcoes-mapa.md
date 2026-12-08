@@ -1,4 +1,4 @@
-# As correções do mapa de Faerûn (ADR-0158, fatia 3a)
+# As correções do mapa de Faerûn (ADR-0158, fatias 3a e 3b)
 
 **Arquivo curado:** `knowledge/geography/1369-DR/correcoes-mapa.v1.json`.
 
@@ -15,8 +15,8 @@
 | PF0047, Easthaven do PoF | Sai de 55,630 (a oeste de Luskan) e vai para 1147,303, o ponto do Easthaven do IWD (ID1000) | Easthaven fica no Vale do Vento Gélido, a leste | Mantenedor, 2026-12-08 (S3f) |
 | IW1000, Docas de Targos do IWD2 | Fica no arquivo, embaixo do PF0025, sempre escondida e sem legenda | É o mesmo lugar do PF0025, e só o PoF tem ligações | Mantenedor, 2026-12-08 (S3f) |
 | ID1000, Easthaven do IWD | Fica no arquivo, embaixo do PF0047, sempre escondida e sem legenda | É o mesmo lugar do PF0047, e só o PoF tem ligações | Mantenedor, 2026-12-08 (S3f) |
-| IW6000, Passo de Kuldahar do IWD2 | Sai de 1460,300 e vai para 1460,385, abaixo do ID2000 | Os dois ícones ficavam no mesmo ponto | Mantenedor, 2026-12-08 |
-| IW6001, Kuldahar do IWD2 | Sai de 1600,255 e vai para 1500,180, a noroeste do ID2100 | Os dois ícones ficavam no mesmo ponto | Mantenedor, 2026-12-08 |
+| IW6000, IW6001, IW6100 e IW6300, do IWD2 | Ficam no arquivo, embaixo de ID2000 (Passo de Kuldahar), ID2100 (Kuldahar), ID4000 e ID5000, do IWD, sempre escondidas e sem legenda | São os mesmos lugares do IWD; fica o IWD. Na 3a, IW6000 e IW6001 tinham só sido deslocadas | Mantenedor, 2026-12-08 (fatia 3b) |
+| AR4000, Floresta de Tethir do ToB | Fica no arquivo, embaixo do PF0077 (Floresta de Tethir do PoF), sempre escondida e sem legenda | É o mesmo lugar. O ToB começa nela por script, e o ARE dela não tem nenhuma entrada, então uma estrada até ela não teria onde chegar | Alternativa anotada no bloco aprovado, confirmada pelo mantenedor em 2026-12-08 |
 
 As coordenadas novas foram conferidas contra os ícones do `BPBGTMAP.bam`: nenhum ícone fica sobre outro.
 
@@ -29,14 +29,62 @@ As coordenadas novas foram conferidas contra os ícones do `BPBGTMAP.bam`: nenhu
 
 ## A migração dos saves
 
+Desde a 3b, um save conta como "no mapa novo" só se as áreas e as ligações forem iguais (`links_fingerprint`). Assim, um save no mapa da 3a recebe as estradas novas.
+
 Um save com o mapa da build é migrado para uma cópia (ADR-0159). Passam para o mapa novo só os bits que a campanha mudou em relação ao mapa da build. Assim, um lugar de quest que a build deixava aberto não reabre, e um lugar que a campanha abriu continua aberto. As áreas escondidas sob outro ícone ficam com os bits do mapa gerado, mesmo que o save as tenha mostrado.
 
-## O que fica para a fatia 3b
+## As estradas (fatia 3b)
 
-- **As ligações das 24 ilhas sem estrada:**
-  - o Norte de Neverwinter, Luskan, Targos e Easthaven;
-  - as áreas do Vale do Vento Gélido do IWD e do IWD2 (IW1000 e ID1000 não, porque ficam escondidas sob o PoF);
-  - as Moonshae e as outras ilhas.
+A 3a deixava as localidades de terra em 26 grupos sem caminho entre si. A 3b liga quase todas num grupo só, com 205 áreas. Ficam de fora as do mar, a BG1500 e a Targos do IWD2 (abaixo).
 
-  As horas saem de milhas canônicas, com fonte e curadoria do mantenedor (D5).
-- **As horas das ligações do PoF:** PF0025 e PF0047 continuam com as ligações do PoF até a Costa da Espada e Amn, e as horas delas precisam ser reavaliadas com as posições novas.
+**A calibração** (aprovada pelo mantenedor em 2026-12-08):
+- **A âncora:** a ligação do PoF entre Águas Profundas (PF0064) e Baldur's Gate (PF0020) tem 140 h. O *The Savage Frontier* (p. 7) dá 32 dias de carroça pela Estrada Alta. Daí, **4,375 h por dia de carroça**.
+- **As milhas:** 12 milhas por dia de carroça numa estrada plana (*Dungeon Master Guide* revisado da 2ª edição). Daí, **0,365 h por milha**.
+- **O EET** faz Beregost aos Portões de Athkatla em 48 h, mais depressa que a Estrada Alta do PoF. Fica registrado, mas não entra na conta: as estradas novas encostam na rede do PoF.
+- **As horas** vão para o múltiplo de 4 mais próximo, porque o arquivo guarda horas/4.
+
+**As estradas novas**, nos dois sentidos:
+
+| Estrada | Horas | Base |
+|---|---|---|
+| NW1100, NW1200, NW1300, NW1400 → Neverwinter (NW1000); NW2E31 → Luskan (NW2E00) | 0 | Distritos da mesma cidade, como os de Athkatla |
+| Águas Profundas (PF0064) ↔ Neverwinter (NW1000) | 76 | *The Savage Frontier*, p. 7: 17 dias de carroça |
+| Port Llast (NW2000) ↔ Luskan (NW2E00) | 16 | *The Savage Frontier*, p. 7: 4 dias de carroça |
+| Luskan (NW2E00) ↔ Docas de Targos (PF0025) | 108 | Estimativa: a rota de caravanas pela Espinha do Mundo, cerca de 300 milhas; os livros lidos não dão a distância |
+| Paliçada de Targos (IW1200) ↔ Docas de Targos | 0 | Partes de Targos; a Paliçada é o centro de viagem do IWD2 |
+| Docas de Targos → Easthaven (PF0047) | 8 | A volta da ligação do PoF Easthaven → Docas, que é de mão única |
+| Docas de Targos ↔ Lonelywood (ID9100) | 8 | Estimativa: umas 20 milhas pela margem do Maer Dualdon |
+| Easthaven (PF0047) ↔ Passo de Kuldahar (ID2000) | 12 | Manual do IWD:EE, p. 10: Kuldahar a umas 60 milhas de Easthaven (22 h), menos as 8 h do jogo entre o Passo e Kuldahar |
+| Ponte do Shaengarne (IW2102) ↔ Passo Ocidental (IW4000) ↔ Templo de Gelo (IW4100) | 8 e 8 | Estimativa (IWD2) |
+| BG5500 ↔ Nashkel (BG4800); OH1000 ↔ Nashkel | 16; 4 | A soma do jogo pelo lugar de quest BG5400, que fica fechado |
+| Passagem do Homem Morto (BD7300) ↔ Ponte Boareskyr (BD2000); Bosque Casca-sangrenta (BD7400) ↔ BD7300 | 40; 20 | A soma do jogo pelo lugar de quest BD3000, que fica fechado |
+
+**Targos fica pelas Docas** (decisão do mantenedor na S3g, 2026-12-08). A Targos do IWD2 (IW1100) não tem saída para o mapa-múndi: no IWD2, sai-se dela por script. Por isso as estradas do Norte saem das Docas de Targos do PoF (PF0025), e a Targos do IWD2 ficou sem ligação pelo mapa, para o mapa não levar o grupo a um lugar sem saída.
+
+**As ligações de mão única:** o mapa da build tem 105 ligações de mão única entre localidades, quase todas do PoF. Uma delas, Easthaven → Docas, deixava Targos a 1044 h de Easthaven, e a volta entrou na 3b. As outras ficam para uma revisão própria. O gerador aceita acrescentar só o sentido que falta (`two_way: false`).
+
+**A direção e a chegada:** a direção da ligação sai da posição das duas áreas, pelo eixo que mais muda. A entrada no destino é a que as outras ligações até ele mais usam. Se nenhuma ligação chega, vale a primeira entrada do ARE dele.
+
+**As ligações das escondidas:** as ligações das áreas escondidas por `same_place` passam para a área que fica, com as horas do jogo. Por exemplo, as do Kuldahar do IWD2 até os Campos do Massacre (IW6200, IW6201) passam para o Kuldahar do IWD.
+
+**As horas do PoF no Norte** (CR-2026-047): o PoF punha Easthaven a 100 h de Águas Profundas. Pelas estradas, são 220 h. As quatro ligações longas de PF0025 e PF0047 passam a ser a soma do caminho por terra. A ligação PF0025 ↔ PF0059 fica com 400 h, porque o cânone não dá base para mudar.
+
+**Fontes:** `the-savage-frontier-1988`, `add-2e-dmg-revised`, `iwdee-survival-guide-to-the-north` e, para as estimativas, `maintainer-curation`. Cada ligação traz a sua no arquivo de correções.
+
+## O que fica para a fatia do mar (depois da 3b)
+
+Decisão do mantenedor de 2026-12-08: a 3b fica só com estradas por terra. O mar fica para uma fatia própria.
+
+- **As travessias:**
+  - as Ilhas Moonshae (PF0039, PF0040, PF0041, PF4001);
+  - as três travessias por mar soltas (AR1600, BG2000, BG1008);
+  - a travessia a partir de um porto (ADR-0158, item 6).
+- **A Targos do IWD2 (IW1100)** precisa de uma saída para o mapa-múndi antes de voltar às estradas, por exemplo uma região de viagem no ARE, só no override do laboratório.
+- **As horas do próprio IWD1_EET** a partir de Kuldahar (Olho do Dragão 72 h, Profundezas de Dorn 80 h, Mão Decepada 120 h, Dente do Wyrm 384 h) vêm do mapa da build, e a 3b não mexeu nelas. Podem ser conferidas com as milhas do cânone numa revisão própria.
+- **A BG1500**, uma área do EET sem nome, sem ligações e fora do mapa (flags 0x2), ficou como localidade na fatia 1. Falta saber o que ela é antes de ligá-la ou retirá-la.
+- **O preço da passagem de barco** (pedido do mantenedor, 2026-12-08). Cada travessia vai ter preço, tirado dos livros de AD&D e de Forgotten Realms, com fonte e página, e curado como as milhas.
+  - **Uma primeira busca** nos livros do mantenedor ainda não achou uma tabela de passagens. Por enquanto só há taxas de porto e de atracação:
+    - *Forgotten Realms Adventures*: atracação em Marsember e Suzail;
+    - *Lands of Intrigue*: taxas de porto em Zazesspur e Myratma.
+  - **Os tempos de viagem por mar** estão no *The Savage Frontier*: a rota costeira de Águas Profundas a Luskan, com tempos diferentes na ida e na volta.
+  - **Falta procurar** no *Elminster's Forgotten Realms*, no *Player's Guide to the Forgotten Realms*, no *City of Splendors* e nos livros de regras (o *Livro do Mestre* e o *Livro do Jogador* da 2ª edição).

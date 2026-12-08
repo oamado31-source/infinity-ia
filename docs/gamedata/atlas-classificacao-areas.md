@@ -47,7 +47,7 @@
 
 Com só as localidades abertas, de Beregost às Montanhas Fronteiriças são 84 h: Beregost, BG3800, BG4300, Nashkel, Portões de Athkatla, Torre do Vigia, OH4200 e AR5200.
 - O caminho não passa mais pela saída do Subterrâneo (AR2500), que virou lugar de quest. Assim não dispara o encontro forçado AR2601 (S3c).
-- Neverwinter continua sem caminho por terra até a fatia D5.
+- Neverwinter ganhou caminho por terra na fatia 3b, pela Estrada Alta (`atlas-correcoes-mapa.md`).
 
 ## O que fica para depois
 
@@ -58,6 +58,7 @@ Com só as localidades abertas, de Beregost às Montanhas Fronteiriças são 84 
 - **Fatia 3a (S3f):** o mapa gerado, com as correções em `atlas-correcoes-mapa.md`.
   - Os 20 lugares de quest que a build deixava alcançáveis começam sem o bit 4. O BG2600 era o 21º, mas foi aberto pela campanha do S3D-ESTADO.
   - IW1000 e ID1000 ficam escondidas sob as áreas do PoF (PF0025 e PF0047), que são o mesmo lugar.
-- **Fatia 3b:**
-  - as ligações das 24 ilhas sem estrada, com milhas canônicas curadas (D5);
-  - reavaliar as horas das ligações do PoF que agora ficam no Norte.
+- **Fatia 3b:** as estradas das ilhas, com milhas canônicas curadas (D5), e as horas do PoF no Norte (CR-2026-047), em `atlas-correcoes-mapa.md`.
+  - As duplicatas do IWD2 no Vale do Vento Gélido e a AR4000 ficam escondidas sob as áreas que têm as ligações.
+  - Ficam de fora a BG1500, sem nome, sem ligações e fora do mapa, e a Targos do IWD2 (IW1100), que não tem saída para o mapa-múndi; as estradas do Norte saem das Docas de Targos do PoF (S3g).
+- **A fatia do mar:** as Moonshae, as travessias soltas (AR1600, BG2000, BG1008) e o preço da passagem de barco.

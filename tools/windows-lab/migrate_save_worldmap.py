@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
 import json
 import re
 import sys
@@ -28,7 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from infinity_ai.gamedata.formats import WMP_TYPE  # noqa: E402
 from infinity_ai.gamedata.inventory import _Resources  # noqa: E402
 from infinity_ai.geography.save_migration import (  # noqa: E402
-    MigrationError, map_fingerprint, migrate_sav,
+    MigrationError, links_fingerprint, map_fingerprint, migrate_sav,
 )
 from lab_ssh import SshByteSource, now_iso, run_ps, ssh_from_env, write_file_chunked  # noqa: E402
 
@@ -77,7 +78,8 @@ def main() -> int:
     build = _Resources(SshByteSource(ssh, args.game_root)).get('WORLDMAP', WMP_TYPE, 'wmp')
     if build is None:
         sys.exit('the build has no WORLDMAP.wmp')
-    rev = map_fingerprint(build)[7:13].upper()
+    # the areas and, since slice 3b, the links: a map with new roads gets a new copy
+    rev = hashlib.sha256((map_fingerprint(build) + links_fingerprint(build)).encode()).hexdigest()[:6].upper()
     copy = f'{args.save}-MAPA{rev}'
     from build_world_map import hidden, read_original    # the generated map's base (slice 3a)
     base = read_original(ssh)
@@ -92,7 +94,8 @@ def main() -> int:
     if plan['delta_from_base']:
         print('o save está no mapa original da build: passam só os bits que a campanha mudou')
     report = {'schema': 'infinity-ai.save-migration.v1', 'save': args.save, 'copy': copy,
-              'build_map': map_fingerprint(build), 'at': now_iso(),
+              'build_map': map_fingerprint(build), 'build_links': links_fingerprint(build),
+              'at': now_iso(),
               **{k: plan[k] for k in ('old_areas', 'new_areas', 'matched', 'changed', 'only_old',
                                       'only_new', 'delta_from_base')}}
     if not args.apply:

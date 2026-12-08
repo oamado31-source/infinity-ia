@@ -13,7 +13,12 @@ writes a new WMP for the lab's override:
 - each named locality gets its pt-BR label strref (from the lab's dialog.tlk) as its caption;
 - one place, one icon: an area that is the same place as another (`same_place`, hidden -> shown)
   stays in the file, so the map still works while the party is inside it, but under the icon of
-  the place it shares, with no state bits and no label (S3f, 2026-12-08).
+  the place it shares, with no state bits and no label (S3f, 2026-12-08). Its links move to the
+  shown area, with the game's hours;
+- new roads (`links`, slice 3b) join the islands of localities, with hours from canonical miles
+  curated by the maintainer (ADR-0158, item 5 and D5); the direction comes from the coordinates and
+  the arrival entrance from a link that already reaches the area, or from the area's own entrances;
+- `retime` changes the hours of existing links the canon shows far off (item 5, by CR).
 
 It works on the raw area (0xF0) and link (0xD8) records, so fields this code does not read are kept
 byte for byte. Only one map per file is supported, as in the build. The output never enters the
@@ -36,6 +41,11 @@ NO_LABEL = 0xFFFFFFFF
 # (first index, count) of each direction's links in an area record, in the order the engine reads.
 DIRECTIONS = ((0x50, 0x54), (0x58, 0x5C), (0x60, 0x64), (0x68, 0x6C))
 ORDERS = ('y_desc', 'keep')
+# The engine's default entry when the named entrance is missing: north, east, south, west.
+ENTRY = {'north': 0x1, 'east': 0x2, 'south': 0x4, 'west': 0x8}
+DIRECTION_NAMES = ('north', 'west', 'south', 'east')
+OPPOSITE = {'north': 'south', 'south': 'north', 'east': 'west', 'west': 'east'}
+WALKABLE = ('LOCALITY', 'SEA_CROSSING')
 
 
 class MapBuildError(ValueError):
@@ -55,9 +65,37 @@ def hidden_areas(corrections: dict) -> set[str]:
     return {str(r).upper() for r in corrections.get('same_place', {})}
 
 
+def _direction(src: tuple[int, int], dst: tuple[int, int]) -> str:
+    dx, dy = dst[0] - src[0], dst[1] - src[1]
+    if abs(dx) >= abs(dy):
+        return 'east' if dx > 0 else 'west'
+    return 'south' if dy > 0 else 'north'
+
+
+def _components(names: list[str], pairs: set[tuple[str, str]]) -> list[int]:
+    """Sizes of the groups of `names` joined by `pairs`, largest first."""
+    parent = {n: n for n in names}
+
+    def find(n):
+        while parent[n] != n:
+            parent[n] = parent[parent[n]]
+            n = parent[n]
+        return n
+    for a, b in pairs:
+        if a in parent and b in parent:
+            parent[find(a)] = find(b)
+    sizes: dict[str, int] = {}
+    for n in names:
+        sizes[find(n)] = sizes.get(find(n), 0) + 1
+    return sorted(sizes.values(), reverse=True)
+
+
 def build_world_map(base: bytes, classes: dict, corrections: dict,
-                    captions: dict[str, int] | None = None) -> tuple[bytes, dict]:
-    """Return (the new WMP, a summary). `captions`: upper resref -> caption strref."""
+                    captions: dict[str, int] | None = None,
+                    entrances: dict[str, list[str]] | None = None) -> tuple[bytes, dict]:
+    """Return (the new WMP, a summary). `captions`: upper resref -> caption strref;
+    `entrances`: upper resref -> the entrance names of its ARE, for a new link into an area that
+    no link reaches yet."""
     if corrections.get('schema') != SCHEMA:
         raise MapBuildError('not a map corrections file')
     if sha256(base) != corrections.get('base_wmp_sha256'):
@@ -127,6 +165,115 @@ def build_world_map(base: bytes, classes: dict, corrections: dict,
         keep.sort(key=lambda i: -struct.unpack_from('<I', areas[i], 0x3C)[0])   # stable
     new_index = {old: new for new, old in enumerate(keep)}
 
+    # Each kept area's links, by direction, as raw records whose target is still an old index.
+    table = {old: [[bytearray(links[k]) for k in rng] for rng in ranges(areas[old])] for old in keep}
+    shown_of = {index[h]: index[s] for h, s in same.items()}
+    entrance_names = {str(r).upper(): list(v) for r, v in (entrances or {}).items()}
+
+    def target(rec) -> int:
+        return struct.unpack_from('<I', rec, 0)[0]
+
+    def linked(a: int, b: int) -> bool:
+        return any(target(rec) == b for lst in table[a] for rec in lst)
+
+    def entrance_into(t: int, wanted: str | None = None) -> tuple[bytes, int]:
+        """(32-byte entrance name, default entry) for a link arriving at old index t: the one
+        most links into t use, else the first of its ARE's entrances."""
+        if wanted:
+            return wanted.encode('latin-1')[:31].ljust(32, b'\0'), 0
+        seen: dict[tuple[bytes, int], int] = {}
+        for a in keep:
+            for lst in table[a]:
+                for rec in lst:
+                    if target(rec) == t and _resref(bytes(rec[4:0x24])):
+                        key = (bytes(rec[4:0x24]), struct.unpack_from('<I', rec, 0x28)[0])
+                        seen[key] = seen.get(key, 0) + 1
+        if seen:
+            return max(seen.items(), key=lambda kv: (kv[1], kv[0]))[0]
+        names = entrance_names.get(resrefs[t]) or []
+        if names:
+            return names[0].encode('latin-1')[:31].ljust(32, b'\0'), 0
+        raise MapBuildError(f'no entrance known for {resrefs[t]}: give one in the correction')
+
+    def xy(i: int) -> tuple[int, int]:
+        return struct.unpack_from('<2I', areas[i], 0x38)
+
+    def add(a: int, b: int, hours: int, entrance: str | None = None):
+        d = _direction(xy(a), xy(b))
+        name, entry = entrance_into(b, entrance)
+        rec = bytearray(WMP_LINK_SIZE)
+        struct.pack_into('<I', rec, 0, b)
+        rec[4:0x24] = name
+        struct.pack_into('<2I', rec, 0x24, hours // 4, entry or ENTRY[OPPOSITE[d]])
+        table[a][DIRECTION_NAMES.index(d)].append(rec)
+
+    # The links of a hidden area move to the area shown in its place, with the game's hours.
+    transferred = set()
+    for h_old, s_old in shown_of.items():
+        for d_index, lst in enumerate(table[h_old]):
+            for rec in list(lst):
+                t = shown_of.get(target(rec), target(rec))
+                if t in (s_old, h_old) or linked(s_old, t):
+                    continue
+                copy = bytearray(rec)
+                if t != target(rec):
+                    copy[4:0x24] = entrance_into(t)[0]
+                struct.pack_into('<I', copy, 0, t)
+                table[s_old][d_index].append(copy)
+                transferred.add((resrefs[s_old], resrefs[t]))
+        for a in keep:
+            if a in shown_of or a == s_old:
+                continue
+            for lst in table[a]:
+                for rec in list(lst):
+                    if target(rec) == h_old and not linked(a, s_old):
+                        copy = bytearray(rec)
+                        struct.pack_into('<I', copy, 0, s_old)
+                        copy[4:0x24] = entrance_into(s_old)[0]
+                        lst.append(copy)
+                        transferred.add((resrefs[a], resrefs[s_old]))
+
+    # The hours of existing links the canon shows far off (ADR-0158, item 5, by CR).
+    retimed = []
+    for item in corrections.get('retime', []):
+        a, b, hours = str(item['from']).upper(), str(item['to']).upper(), item['hours']
+        if a not in index or b not in index or not isinstance(hours, int) or hours < 0 or hours % 4:
+            raise MapBuildError(f'bad retime {item!r}')
+        hit = 0
+        for x, y in ((index[a], index[b]), (index[b], index[a])):
+            for rec in (rec for lst in table.get(x, []) for rec in lst):
+                if target(rec) == y:
+                    struct.pack_into('<I', rec, 0x24, hours // 4)
+                    hit += 1
+        if not hit:
+            raise MapBuildError(f'no link between {a} and {b} to retime')
+        retimed.append([a, b, hours])
+
+    # New roads between localities (slice 3b).
+    added = []
+    for item in corrections.get('links', []):
+        a, b, hours = str(item['from']).upper(), str(item['to']).upper(), item['hours']
+        if a not in index or b not in index or a == b:
+            raise MapBuildError(f'bad link {item!r}')
+        if not isinstance(hours, int) or hours < 0 or hours % 4:
+            raise MapBuildError(f'link hours must be a multiple of 4: {item!r}')
+        for r in (a, b):
+            if r in remove or r in same or classes_of.get(r) not in WALKABLE:
+                raise MapBuildError(f'{r} cannot take a road (removed, hidden or not a locality)')
+        ia, ib = index[a], index[b]
+        two_way = item.get('two_way', True)
+        if linked(ia, ib) or (two_way and linked(ib, ia)):
+            raise MapBuildError(f'{a} and {b} are already linked')      # a missing direction may be added one-way
+        add(ia, ib, hours, item.get('entrance_to'))
+        if two_way:
+            add(ib, ia, hours, item.get('entrance_from'))
+        added.append([a, b, hours])
+
+    walkable = [resrefs[i] for i in keep
+                if classes_of.get(resrefs[i]) in WALKABLE and resrefs[i] not in same]
+    pairs = {(resrefs[a], resrefs[target(rec)]) for a in keep for lst in table[a] for rec in lst}
+    components = _components(walkable, pairs)
+
     closed, labelled = [], []
     out_areas, out_links = [], []
     for old in keep:
@@ -140,12 +287,11 @@ def build_world_map(base: bytes, classes: dict, corrections: dict,
         if r in captions and classes_of.get(r) == 'LOCALITY' and r not in same:
             struct.pack_into('<I', rec, 0x40, captions[r])
             labelled.append(r)
-        for (first_off, count_off), rng in zip(DIRECTIONS, list(ranges(areas[old]))):
-            struct.pack_into('<2I', rec, first_off, len(out_links) if len(rng) else 0, len(rng))
-            for k in rng:
-                link = bytearray(links[k])
-                target, = struct.unpack_from('<I', link, 0)
-                struct.pack_into('<I', link, 0, new_index[target])
+        for (first_off, count_off), lst in zip(DIRECTIONS, table[old]):
+            struct.pack_into('<2I', rec, first_off, len(out_links) if lst else 0, len(lst))
+            for link in lst:
+                link = bytearray(link)
+                struct.pack_into('<I', link, 0, new_index[target(link)])
                 out_links.append(bytes(link))
         out_areas.append(bytes(rec))
 
@@ -160,7 +306,8 @@ def build_world_map(base: bytes, classes: dict, corrections: dict,
     summary = {
         'base_sha256': sha256(base), 'generated_sha256': sha256(out),
         'areas': len(out_areas), 'links': len(out_links), 'removed': sorted(remove),
-        'moved': sorted(move), 'hidden': sorted(same), 'closed': sorted(closed), 'labelled': len(labelled),
-        'order': order,
+        'moved': sorted(move), 'hidden': sorted(same), 'closed': sorted(closed),
+        'labelled': len(labelled), 'order': order, 'added': added, 'retimed': retimed,
+        'transferred': sorted(transferred), 'components': components,
     }
     return out, summary

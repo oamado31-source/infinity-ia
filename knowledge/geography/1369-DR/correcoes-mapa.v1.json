@@ -4,23 +4,271 @@
   "world_map": "WORLDMAP",
   "base_wmp_sha256": "sha256:89f2d7848a17649d28d4c628e9dcb2cb113c23d92588f2b1015a043b980763da",
   "classification": "knowledge/geography/1369-DR/classificacao-areas.v1.json",
-  "remove": ["PF0062"],
+  "remove": [
+    "PF0062"
+  ],
   "move": {
-    "PF0025": [265, 225],
-    "PF0047": [1147, 303],
-    "IW6000": [1460, 385],
-    "IW6001": [1500, 180]
+    "PF0025": [
+      265,
+      225
+    ],
+    "PF0047": [
+      1147,
+      303
+    ]
   },
   "same_place": {
     "IW1000": "PF0025",
-    "ID1000": "PF0047"
+    "ID1000": "PF0047",
+    "IW6000": "ID2000",
+    "IW6001": "ID2100",
+    "IW6100": "ID4000",
+    "IW6300": "ID5000",
+    "AR4000": "PF0077"
   },
   "close_quest_places": true,
   "order": "y_desc",
+  "calibration": {
+    "rule": "horas = dias de carroça x 4,375, arredondadas para múltiplo de 4; milhas: 12 milhas por dia de carroça, logo 0,365 h por milha",
+    "anchor": {
+      "from": "PF0064",
+      "to": "PF0020",
+      "game_hours": 140,
+      "canon": "Estrada Alta: de Águas Profundas a Baldur's Gate, 32 dias de carroça",
+      "source_id": "the-savage-frontier-1988",
+      "page": 7
+    },
+    "wagon_miles_per_day": {
+      "value": 12,
+      "source_id": "add-2e-dmg-revised",
+      "page_pdf": 266
+    },
+    "note": "O EET faz Beregost aos Portões de Athkatla em 48 h, mais rápido que a Estrada Alta do PoF; registrado, não usado. O Norte segue a âncora do PoF porque as estradas novas encostam na rede dele."
+  },
+  "links": [
+    {
+      "from": "NW1100",
+      "to": "NW1000",
+      "hours": 0,
+      "evidence": {
+        "kind": "part_of",
+        "source_id": "maintainer-curation",
+        "note": "distrito da mesma cidade, 0 h como os distritos de Athkatla (part_of)"
+      }
+    },
+    {
+      "from": "NW1200",
+      "to": "NW1000",
+      "hours": 0,
+      "evidence": {
+        "kind": "part_of",
+        "source_id": "maintainer-curation",
+        "note": "distrito da mesma cidade, 0 h como os distritos de Athkatla (part_of)"
+      }
+    },
+    {
+      "from": "NW1300",
+      "to": "NW1000",
+      "hours": 0,
+      "evidence": {
+        "kind": "part_of",
+        "source_id": "maintainer-curation",
+        "note": "distrito da mesma cidade, 0 h como os distritos de Athkatla (part_of)"
+      }
+    },
+    {
+      "from": "NW1400",
+      "to": "NW1000",
+      "hours": 0,
+      "evidence": {
+        "kind": "part_of",
+        "source_id": "maintainer-curation",
+        "note": "distrito da mesma cidade, 0 h como os distritos de Athkatla (part_of)"
+      }
+    },
+    {
+      "from": "NW2E31",
+      "to": "NW2E00",
+      "hours": 0,
+      "evidence": {
+        "kind": "part_of",
+        "source_id": "maintainer-curation",
+        "note": "distrito da mesma cidade, 0 h como os distritos de Athkatla (part_of)"
+      }
+    },
+    {
+      "from": "PF0064",
+      "to": "NW1000",
+      "hours": 76,
+      "evidence": {
+        "kind": "canon",
+        "source_id": "the-savage-frontier-1988",
+        "note": "Estrada Alta: de Águas Profundas a Neverwinter, 17 dias de carroça; 17 x 4,375 h = 74 h, arredondado para 76 h",
+        "page": 7
+      }
+    },
+    {
+      "from": "NW2000",
+      "to": "NW2E00",
+      "hours": 16,
+      "evidence": {
+        "kind": "canon",
+        "source_id": "the-savage-frontier-1988",
+        "note": "Estrada Alta: Port Llast (19 dias) a Luskan (23 dias), 4 dias de carroça; 4 x 4,375 h = 17,5 h, arredondado para 16 h",
+        "page": 7
+      }
+    },
+    {
+      "from": "NW2E00",
+      "to": "PF0025",
+      "hours": 108,
+      "evidence": {
+        "kind": "estimate",
+        "source_id": "maintainer-curation",
+        "note": "rota de caravanas de Luskan aos Dez Burgos pela Espinha do Mundo; os livros lidos não dão a distância; cerca de 300 milhas no mapa x 0,365 h/milha; termina nas Docas de Targos do PoF (PF0025), porque a Targos do IWD2 (IW1100) não tem saída para o mapa-múndi (S3g, decisão do mantenedor em 2026-12-08)"
+      }
+    },
+    {
+      "from": "PF0025",
+      "to": "ID9100",
+      "hours": 8,
+      "evidence": {
+        "kind": "estimate",
+        "source_id": "maintainer-curation",
+        "note": "Lonelywood, na margem norte do Maer Dualdon, a umas 20 milhas de Targos; sai das Docas de Targos do PoF (PF0025), pelo mesmo motivo da estrada de Luskan"
+      }
+    },
+    {
+      "from": "IW1200",
+      "to": "PF0025",
+      "hours": 0,
+      "evidence": {
+        "kind": "part_of",
+        "source_id": "maintainer-curation",
+        "note": "a Paliçada de Targos e as Docas são partes de Targos, 0 h; a Paliçada é o centro de viagem do IWD2 (ligações a IW2000, IW3000 e IW2102), e só por ela a rede do IWD2 encosta no resto do mapa depois que as estradas foram para as Docas (S3g, 2026-12-08)"
+      }
+    },
+    {
+      "from": "PF0025",
+      "to": "PF0047",
+      "hours": 8,
+      "two_way": false,
+      "evidence": {
+        "kind": "reverse",
+        "source_id": "maintainer-curation",
+        "note": "a volta da ligação do PoF Easthaven -> Docas de Targos (8 h), que é de mão única; sem ela, de Targos o motor dava 1044 h até Easthaven (S3g, 2026-12-08). Sem encontros, como as outras estradas novas."
+      }
+    },
+    {
+      "from": "PF0047",
+      "to": "ID2000",
+      "hours": 12,
+      "evidence": {
+        "kind": "canon",
+        "source_id": "iwdee-survival-guide-to-the-north",
+        "note": "Kuldahar fica a umas 60 milhas de Easthaven (22 h); menos as 8 h do jogo entre o Passo de Kuldahar e Kuldahar",
+        "page": 10
+      }
+    },
+    {
+      "from": "IW2102",
+      "to": "IW4000",
+      "hours": 8,
+      "evidence": {
+        "kind": "estimate",
+        "source_id": "maintainer-curation",
+        "note": "IWD2: da Ponte do Shaengarne ao Passo Ocidental"
+      }
+    },
+    {
+      "from": "IW4000",
+      "to": "IW4100",
+      "hours": 8,
+      "evidence": {
+        "kind": "estimate",
+        "source_id": "maintainer-curation",
+        "note": "IWD2: do Passo Ocidental ao Templo de Gelo"
+      }
+    },
+    {
+      "from": "BG5500",
+      "to": "BG4800",
+      "hours": 16,
+      "evidence": {
+        "kind": "detour",
+        "source_id": "maintainer-curation",
+        "note": "soma do jogo pelo lugar de quest BG5400 (12 h + 4 h), que fica fechado"
+      }
+    },
+    {
+      "from": "OH1000",
+      "to": "BG4800",
+      "hours": 4,
+      "evidence": {
+        "kind": "detour",
+        "source_id": "maintainer-curation",
+        "note": "OH1000 fica a 0 h de BG5400, que fica a 4 h de Nashkel; BG5400 fica fechado"
+      }
+    },
+    {
+      "from": "BD7300",
+      "to": "BD2000",
+      "hours": 40,
+      "evidence": {
+        "kind": "detour",
+        "source_id": "maintainer-curation",
+        "note": "soma do jogo pelo lugar de quest BD3000 (0 h + 40 h), que fica fechado"
+      }
+    },
+    {
+      "from": "BD7400",
+      "to": "BD7300",
+      "hours": 20,
+      "evidence": {
+        "kind": "detour",
+        "source_id": "maintainer-curation",
+        "note": "soma do jogo pelo BD3000 (20 h + 0 h), que fica fechado"
+      }
+    }
+  ],
+  "retime": [
+    {
+      "from": "PF0047",
+      "to": "PF0064",
+      "hours": 220,
+      "was": 100,
+      "cr": "CR-2026-047",
+      "note": "soma pelas estradas novas: 8 + 108 + 16 + 12 + 76"
+    },
+    {
+      "from": "PF0047",
+      "to": "AR0020",
+      "hours": 512,
+      "was": 440,
+      "cr": "CR-2026-047",
+      "note": "220 até Águas Profundas + 140 até Baldur's Gate + 152 até Athkatla"
+    },
+    {
+      "from": "PF0025",
+      "to": "PF0020",
+      "hours": 352,
+      "was": 220,
+      "cr": "CR-2026-047",
+      "note": "212 até Águas Profundas + 140"
+    },
+    {
+      "from": "PF0025",
+      "to": "AR0020",
+      "hours": 504,
+      "was": 440,
+      "cr": "CR-2026-047",
+      "note": "212 + 140 + 152"
+    }
+  ],
   "curation": {
     "curated_by": "claude-code",
     "checked_by": "mantenedor",
     "checked_at": "2026-12-08",
-    "note": "ADR-0158 fatia 3a: PF0062 e PF0025 pela análise do mapa; PF0047, IW6000 e IW6001 por decisão do mantenedor em 2026-12-08. Na prova S3f (2026-12-08) o mantenedor viu duas Docas de Targos e dois Easthaven e decidiu um ícone só: as áreas do PoF, que têm as ligações, ficam no lugar das do IWD/IWD2, e IW1000 e ID1000 continuam no arquivo, embaixo delas, sempre escondidas e sem legenda. As coordenadas foram conferidas contra os ícones do BPBGTMAP.bam, sem sobreposição."
+    "note": "ADR-0158 fatia 3a: PF0062 e PF0025 pela análise do mapa; PF0047, IW6000 e IW6001 por decisão do mantenedor em 2026-12-08. Na prova S3f (2026-12-08) o mantenedor viu duas Docas de Targos e dois Easthaven e decidiu um ícone só: as áreas do PoF, que têm as ligações, ficam no lugar das do IWD/IWD2, e IW1000 e ID1000 continuam no arquivo, embaixo delas, sempre escondidas e sem legenda. Na fatia 3b (2026-12-08) o mantenedor estendeu a regra às duplicatas do IWD2 no Vale do Vento Gélido: ficam as áreas do IWD (ID2000, ID2100, ID4000, ID5000), e IW6000, IW6001, IW6100 e IW6300 ficam escondidas embaixo delas; o deslocamento de IW6000 e IW6001 da fatia 3a deixa de valer. As coordenadas foram conferidas contra os ícones do BPBGTMAP.bam, sem sobreposição. As estradas da fatia 3b (links), a calibração e a reavaliação das horas do PoF (retime, CR-2026-047) foram aprovadas pelo mantenedor em blocos em 2026-12-08: a calibração, a Estrada Alta, o Vale do Vento Gélido e os desvios mais o PoF. As ligações marcadas estimate não têm distância nos livros lidos. A ligação AR4000-PF0077 virou same_place (fica o PF0077, que tem a entrada ExitW e as ligações): o ARE da AR4000, onde o ToB começa por script, não tem nenhuma entrada, então uma estrada até ela não teria onde chegar. Essa era a alternativa anotada no bloco aprovado, confirmada pelo mantenedor em 2026-12-08. Na prova S3g (2026-12-08), de Targos o mapa mostrou 1044 h até Easthaven: a ligação do PoF PF0047 -> PF0025 é de mão única. Entrou a volta, PF0025 -> PF0047 com 8 h. Na S3g o mantenedor também decidiu que as estradas de Luskan e de Lonelywood saem das Docas de Targos do PoF (PF0025), porque a Targos do IWD2 (IW1100) não tem saída para o mapa-múndi; a Paliçada (IW1200) liga-se às Docas a 0 h para a rede do IWD2 continuar no mapa, e a Targos do IWD2 fica sem ligação pelo mapa."
   }
 }

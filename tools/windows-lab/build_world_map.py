@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""ADR-0158 slice 3a lab tool: the generated worldmap.wmp in the lab's override (game closed).
+"""ADR-0158 slice 3a/3b lab tool: the generated worldmap.wmp in the lab's override (game closed).
 
 The build's own `override\\worldmap.wmp` (the BP-BGT map) is copied once, checked by its hash, to
 `C:\\InfinityLab\\staging\\worldmap-original\\worldmap.wmp`; every generation starts from that copy.
@@ -7,6 +7,8 @@ The corrections (`knowledge/geography/1369-DR/correcoes-mapa.v1.json`), the cura
 the pt-BR label strrefs of the lab's dialog.tlk (`world-labels.json`, from tlk_world_labels.py)
 make the new map, written next to the build's reports. `--install` puts it in the override,
 checked by its hash; `--revert` puts the original back. Without them it only shows the summary.
+For the new roads (slice 3b), the entrance names of the areas at both ends are read from the
+lab's ARE files, for an area no link reaches yet.
 The game's files never come to this machine to stay, and none enters the repository.
 
   python tools/windows-lab/build_world_map.py
@@ -25,16 +27,30 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'src'))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from infinity_ai.gamedata.formats import AREA_TYPE, parse_are_entrances  # noqa: E402
+from infinity_ai.gamedata.inventory import _Resources  # noqa: E402
 from infinity_ai.geography.world_map_build import (  # noqa: E402
     MapBuildError, build_world_map, hidden_areas, sha256,
 )
-from lab_ssh import now_iso, run_ps, ssh_from_env, write_file_chunked  # noqa: E402
+from lab_ssh import SshByteSource, now_iso, run_ps, ssh_from_env, write_file_chunked  # noqa: E402
 from migrate_save_worldmap import game_running  # noqa: E402
 from tlk_world_labels import CLASSES, install_dir  # noqa: E402
 
 CORRECTIONS = ROOT / 'knowledge' / 'geography' / '1369-DR' / 'correcoes-mapa.v1.json'
 ORIGINAL_DIR = r'C:\InfinityLab\staging\worldmap-original'
 WMP_NAME = 'worldmap.wmp'
+
+
+def road_entrances(ssh: list[str], game_root: str, corrections: dict) -> dict[str, list[str]]:
+    """resref -> entrance names of the ARE of every area at the end of a new road."""
+    resources = _Resources(SshByteSource(ssh, game_root))
+    out = {}
+    for item in corrections.get('links', []):
+        for r in (str(item['from']).upper(), str(item['to']).upper()):
+            if r not in out:
+                data = resources.get(r, AREA_TYPE, 'are')
+                out[r] = list(parse_are_entrances(data)) if data else []
+    return out
 
 
 def hidden() -> set[str]:
@@ -110,7 +126,8 @@ def main() -> int:
     base = keep_original(ssh, args.game_root, corrections['base_wmp_sha256'])
     captions = captions_from(out_dir / 'world-labels.json', out_dir / 'world-label-names.json')
     try:
-        data, summary = build_world_map(base, classes, corrections, captions)
+        data, summary = build_world_map(base, classes, corrections, captions,
+                                        road_entrances(ssh, args.game_root, corrections))
     except MapBuildError as exc:
         sys.exit(f'recusado: {exc}')
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -121,6 +138,9 @@ def main() -> int:
           f"escondidas sob outro ícone: {', '.join(summary['hidden']) or 'nenhuma'}")
     print(f"lugares de quest fechados (sem o bit 4): {len(summary['closed'])}; "
           f"localidades com legenda de base: {summary['labelled']}")
+    print(f"estradas novas: {len(summary['added'])}; horas revistas: {len(summary['retimed'])}; "
+          f"ligações passadas das escondidas: {len(summary['transferred'])}")
+    print(f"grupos de localidades: {len(summary['components'])} {summary['components']}")
     print(f"arquivo: {out_dir / 'worldmap.generated.wmp'} ({summary['generated_sha256'][7:19]})")
     registry = {'schema': 'infinity-ai.world-map.v1', 'at': now_iso(),
                 'corrections_sha256': sha256(CORRECTIONS.read_bytes()), **summary}

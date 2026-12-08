@@ -32,6 +32,19 @@ def map_fingerprint(wmp: bytes, map_index: int = 0) -> str:
     return 'sha256:' + hashlib.sha256(f'{len(m.areas)}|{text}'.encode()).hexdigest()
 
 
+def links_fingerprint(wmp: bytes, map_index: int = 0) -> str:
+    """Every link of one map: area, direction, target, entrance and hours (slice 3b adds roads
+    without moving any area, so a save can have the build's areas and not its links)."""
+    m = parse_wmp(wmp)[map_index]
+    parts = []
+    for i, a in enumerate(m.areas):
+        for rng in a.link_ranges:
+            for link in m.links[rng.first_index:rng.first_index + rng.count]:
+                parts.append(f'{i}:{rng.direction}:{link.target_area_index}:'
+                             f'{link.target_entrance}:{link.travel_time_div4}')
+    return 'sha256:' + hashlib.sha256(';'.join(parts).encode()).hexdigest()
+
+
 def plan_migration(old_wmp: bytes, new_wmp: bytes, map_index: int = 0,
                    base_wmp: bytes | None = None, reset=frozenset()) -> dict:
     """`base_wmp`: the map the generated one was made from (slice 3a). When the save's map is that
@@ -67,7 +80,8 @@ def plan_migration(old_wmp: bytes, new_wmp: bytes, map_index: int = 0,
         'only_new': sorted(new_keys - set(old)),
         'flags': flags,
         'delta_from_base': base is not None,
-        'same_map': map_fingerprint(old_wmp, map_index) == map_fingerprint(new_wmp, map_index),
+        'same_map': (map_fingerprint(old_wmp, map_index) == map_fingerprint(new_wmp, map_index)
+                     and links_fingerprint(old_wmp, map_index) == links_fingerprint(new_wmp, map_index)),
     }
 
 

@@ -420,6 +420,19 @@ def parse_are_actors(data: bytes) -> tuple[AreaActor, ...]:
     return tuple(actors)
 
 
+def parse_are_entrances(data: bytes) -> tuple[str, ...]:
+    """The names of an area's entrances, in file order (IESDP ARE V1.0: offset 0x68, count 0x6C,
+    0x68 bytes each, the name in the first 32)."""
+    _need(data, 0, 0x70, 'ARE header')
+    if data[:8] != b'AREAV1.0':
+        raise GameDataError('not an ARE V1.0 file')
+    offset, count = struct.unpack_from('<2I', data, 0x68)
+    if count > 512:
+        raise GameDataError('implausible ARE entrance count')
+    _need(data, offset, 0x68 * count, 'ARE entrance table')
+    return tuple(_fixed_text(data[offset + 0x68 * i:offset + 0x68 * i + 32]) for i in range(count))
+
+
 def parse_cre_identity(data: bytes) -> CreatureIdentity:
     _need(data, 0, CRE_IDENTITY_SIZE, 'CRE header')
     if data[:8] != b'CRE V1.0':

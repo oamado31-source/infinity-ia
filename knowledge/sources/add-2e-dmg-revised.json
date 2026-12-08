@@ -1,0 +1,14 @@
+{
+  "schema": "infinity-ai.source.v1",
+  "source_id": "add-2e-dmg-revised",
+  "title": "Dungeon Master Guide (revised)",
+  "publisher": "TSR",
+  "year": 1995,
+  "edition": "AD&D 2nd edition, revisado",
+  "creators": [],
+  "isbn": null,
+  "source_class": "S0_PRIMARY",
+  "setting_year_dr": null,
+  "bibliographic_status": "TO_CONFIRM",
+  "notes": "Livro de regras, sem ambientação. Dá o ritmo da carroça carregada numa estrada plana: 12 milhas por dia (capítulo de movimento, trecho sobre carroças e carruagens; na cópia do mantenedor, um PDF reformatado sem a paginação impressa, página 266). Usado para converter milhas em horas nas estradas da fatia 3b da ADR-0158. Página impressa e ano a confirmar com o exemplar."
+}

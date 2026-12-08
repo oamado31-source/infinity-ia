@@ -140,7 +140,9 @@ def main() -> int:
           f"localidades com legenda de base: {summary['labelled']}")
     print(f"estradas novas: {len(summary['added'])}; horas revistas: {len(summary['retimed'])}; "
           f"ligações passadas das escondidas: {len(summary['transferred'])}")
-    print(f"grupos de localidades: {len(summary['components'])} {summary['components']}")
+    print(f"travessias por mar fechadas (sem o bit 4): {', '.join(summary['closed_sea']) or 'nenhuma'}")
+    print(f"grupos de localidades: {len(summary['components'])} {summary['components']}; "
+          f"só por terra: {len(summary['land_components'])} {summary['land_components']}")
     print(f"arquivo: {out_dir / 'worldmap.generated.wmp'} ({summary['generated_sha256'][7:19]})")
     registry = {'schema': 'infinity-ai.world-map.v1', 'at': now_iso(),
                 'corrections_sha256': sha256(CORRECTIONS.read_bytes()), **summary}

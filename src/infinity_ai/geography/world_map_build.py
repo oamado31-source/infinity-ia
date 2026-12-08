@@ -8,9 +8,11 @@ writes a new WMP for the lab's override:
 - areas marked for removal leave the map (a link still pointing at one is refused);
 - the corrected areas move to their new coordinates;
 - every quest place starts without bit 4 (reachable): its quest opens it (ADR-0158, items 7, 8);
+- every sea crossing starts without bit 4 too: the route from its port is on the map, and a
+  purchase (SPEC-017 F5) or a quest opens it (the sea slice, item 6);
 - the areas are ordered bottom to top (y, largest first). The engine draws the areas in index
   order, the icon and then the label, so each label is drawn after the icons below it (S3e);
-- each named locality gets its pt-BR label strref (from the lab's dialog.tlk) as its caption;
+- each named locality and sea crossing gets its pt-BR label strref (from the lab's dialog.tlk) as its caption;
 - one place, one icon: an area that is the same place as another (`same_place`, hidden -> shown)
   stays in the file, so the map still works while the party is inside it, but under the icon of
   the place it shares, with no state bits and no label (S3f, 2026-12-08). Its links move to the
@@ -273,8 +275,10 @@ def build_world_map(base: bytes, classes: dict, corrections: dict,
                 if classes_of.get(resrefs[i]) in WALKABLE and resrefs[i] not in same]
     pairs = {(resrefs[a], resrefs[target(rec)]) for a in keep for lst in table[a] for rec in lst}
     components = _components(walkable, pairs)
+    land = [r for r in walkable if classes_of.get(r) == 'LOCALITY']
+    land_components = _components(land, pairs)          # without the sea routes
 
-    closed, labelled = [], []
+    closed, closed_sea, labelled = [], [], []
     out_areas, out_links = [], []
     for old in keep:
         rec = bytearray(areas[old])
@@ -284,7 +288,13 @@ def build_world_map(base: bytes, classes: dict, corrections: dict,
             if flags & REACHABLE:
                 closed.append(r)
             struct.pack_into('<I', rec, 0x30, flags & ~REACHABLE)
-        if r in captions and classes_of.get(r) == 'LOCALITY' and r not in same:
+        if corrections.get('close_sea_crossings') and classes_of.get(r) == 'SEA_CROSSING' \
+                and r not in same:
+            flags, = struct.unpack_from('<I', rec, 0x30)
+            if flags & REACHABLE:
+                closed_sea.append(r)
+            struct.pack_into('<I', rec, 0x30, flags & ~REACHABLE)
+        if r in captions and classes_of.get(r) in WALKABLE and r not in same:
             struct.pack_into('<I', rec, 0x40, captions[r])
             labelled.append(r)
         for (first_off, count_off), lst in zip(DIRECTIONS, table[old]):
@@ -306,8 +316,9 @@ def build_world_map(base: bytes, classes: dict, corrections: dict,
     summary = {
         'base_sha256': sha256(base), 'generated_sha256': sha256(out),
         'areas': len(out_areas), 'links': len(out_links), 'removed': sorted(remove),
-        'moved': sorted(move), 'hidden': sorted(same), 'closed': sorted(closed),
+        'moved': sorted(move), 'hidden': sorted(same), 'closed': sorted(closed), 'closed_sea': sorted(closed_sea),
         'labelled': len(labelled), 'order': order, 'added': added, 'retimed': retimed,
         'transferred': sorted(transferred), 'components': components,
+        'land_components': land_components,
     }
     return out, summary

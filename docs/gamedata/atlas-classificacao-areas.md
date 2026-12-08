@@ -43,6 +43,8 @@
 
 **Resultado:** 217 localidades, 76 lugares de quest, 4 travessias por mar e 1 área a retirar.
 
+**Revisão da fatia do mar (2026-12-08, mantenedor):** as quatro áreas das Ilhas Moonshae (PF0039, PF0040, PF0041, PF4001) passam de localidade a travessia por mar. Ficam 213 localidades, 76 lugares de quest, 8 travessias por mar e 1 área a retirar.
+
 ## O efeito no caminho
 
 Com só as localidades abertas, de Beregost às Montanhas Fronteiriças são 84 h: Beregost, BG3800, BG4300, Nashkel, Portões de Athkatla, Torre do Vigia, OH4200 e AR5200.
@@ -61,4 +63,4 @@ Com só as localidades abertas, de Beregost às Montanhas Fronteiriças são 84 
 - **Fatia 3b:** as estradas das ilhas, com milhas canônicas curadas (D5), e as horas do PoF no Norte (CR-2026-047), em `atlas-correcoes-mapa.md`.
   - As duplicatas do IWD2 no Vale do Vento Gélido e a AR4000 ficam escondidas sob as áreas que têm as ligações.
   - Ficam de fora a BG1500, sem nome, sem ligações e fora do mapa, e a Targos do IWD2 (IW1100), que não tem saída para o mapa-múndi; as estradas do Norte saem das Docas de Targos do PoF (S3g).
-- **A fatia do mar:** as Moonshae, as travessias soltas (AR1600, BG2000, BG1008) e o preço da passagem de barco.
+- **A fatia do mar (S3h):** a rota Águas Profundas ↔ Moonshae (120 h) e a volta da Ilha dos Piratas, com as travessias fechadas até a compra ou a quest, em `atlas-correcoes-mapa.md`. As travessias da história (AR1600, BG2000, BG1008) ficam sem rota, e a compra e o preço da passagem ficam com a SPEC-017 F5.

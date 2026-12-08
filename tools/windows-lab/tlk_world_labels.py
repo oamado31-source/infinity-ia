@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """ADR-0158 D2 lab tool: the world map's labels in the lab's dialog.tlk (game closed).
 
-For every locality of the curated classes (slice 1) it appends two strings: the name and
+For every locality and sea crossing of the curated classes (slice 1) it appends two strings: the name and
 "Nome (Desconhecida)". The name is the area's own label on the build's map (caption, else
 tooltip), read in the VM, unless the maintainer gave one in the local names file
 (`world-label-names.json` next to the build's reports; an empty name means no label: a blank when
@@ -46,11 +46,11 @@ def install_dir(classes: dict) -> Path:
 
 
 def names_of(classes: dict, world, texts: list[str], given: dict[str, str]) -> tuple[dict, list]:
-    """resref -> name for every locality, and the localities without one."""
+    """resref -> name for every locality and sea crossing, and the ones without a name."""
     by_ref = {a.resref.upper(): a for a in world.areas}
     names, missing = {}, []
     for e in classes['areas']:
-        if e['class'] != 'LOCALITY':
+        if e['class'] not in ('LOCALITY', 'SEA_CROSSING'):
             continue
         key = e['resref'].upper()
         if key in given:                  # the maintainer's name; empty means no label

@@ -182,6 +182,12 @@ class StateFileTests(unittest.TestCase):
         self.assertEqual(areas['AR2500'], {'label': 950})                  # its caption, no bits
         self.assertEqual(areas['AR1600'], {'add': 1, 'label': 960})
 
+    def test_a_named_sea_crossing_has_the_two_labels_and_stays_closed(self):
+        labels = {**LABELS, 'AR1600': {'known': 904, 'unknown': 905}}
+        areas = state_areas(CLASSES, labels, CAPTIONS)
+        self.assertEqual(areas['AR1600'], {'add': 1, 'known': 904, 'unknown': 905})   # no bit 4
+        self.assertEqual(areas['AR2500'], {'label': 950})     # a quest place keeps its caption
+
     def test_label_texts(self):
         self.assertEqual(label_texts('Beregost'), ('Beregost', 'Beregost (Desconhecida)'))
         self.assertEqual(label_texts(''), (' ', '(Desconhecida)'))      # left without a name

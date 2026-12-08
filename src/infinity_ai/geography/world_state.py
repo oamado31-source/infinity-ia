@@ -16,7 +16,8 @@ The labels show only under the cursor (maintainer, 2026-12-08; S3e). The engine 
 when the map opens, so the module keeps every label it knows lit while the map is closed, empties
 them all but the one under the cursor when it opens, and lights them again when it closes. Quest
 places, sea crossings and the area marked for removal carry their caption from the build's map for
-that, and nothing else: the module never writes their bits.
+that, and nothing else: the module never writes their bits. An area kept under the icon of the
+place it shares (slice 3a, `same_place`) is left out: no bits, no label.
 """
 from __future__ import annotations
 
@@ -102,10 +103,16 @@ def state_areas(classes: dict, labels: dict[str, dict],
 
 
 def render_state(classes: dict, world: WorldMap, labels: dict[str, dict],
-                 known: list[str] | tuple[str, ...] = (), world_map: str = 'WORLDMAP') -> str:
+                 known: list[str] | tuple[str, ...] = (), world_map: str = 'WORLDMAP',
+                 hidden: set[str] | frozenset[str] = frozenset()) -> str:
     entries = map_entries(world)
     on_map = {r for r, _, _ in entries}
     areas = state_areas(classes, labels, map_captions(world))
+    removed = {_resref(e['resref']) for e in classes['areas'] if e['class'] == 'REMOVE'}
+    for key in (set(areas) - on_map) & removed:      # already off the generated map (slice 3a)
+        del areas[key]
+    for key in {_resref(k) for k in hidden} & set(areas):    # under the icon of another area
+        del areas[key]
     missing = sorted(set(areas) - on_map)
     if missing:
         raise ValueError(f'classified areas not on the map: {missing[:5]}')

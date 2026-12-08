@@ -1,0 +1,26 @@
+{
+  "schema": "infinity-ai.map-corrections.v1",
+  "year_dr": 1369,
+  "world_map": "WORLDMAP",
+  "base_wmp_sha256": "sha256:89f2d7848a17649d28d4c628e9dcb2cb113c23d92588f2b1015a043b980763da",
+  "classification": "knowledge/geography/1369-DR/classificacao-areas.v1.json",
+  "remove": ["PF0062"],
+  "move": {
+    "PF0025": [265, 225],
+    "PF0047": [1147, 303],
+    "IW6000": [1460, 385],
+    "IW6001": [1500, 180]
+  },
+  "same_place": {
+    "IW1000": "PF0025",
+    "ID1000": "PF0047"
+  },
+  "close_quest_places": true,
+  "order": "y_desc",
+  "curation": {
+    "curated_by": "claude-code",
+    "checked_by": "mantenedor",
+    "checked_at": "2026-12-08",
+    "note": "ADR-0158 fatia 3a: PF0062 e PF0025 pela análise do mapa; PF0047, IW6000 e IW6001 por decisão do mantenedor em 2026-12-08. Na prova S3f (2026-12-08) o mantenedor viu duas Docas de Targos e dois Easthaven e decidiu um ícone só: as áreas do PoF, que têm as ligações, ficam no lugar das do IWD/IWD2, e IW1000 e ID1000 continuam no arquivo, embaixo delas, sempre escondidas e sem legenda. As coordenadas foram conferidas contra os ícones do BPBGTMAP.bam, sem sobreposição."
+  }
+}

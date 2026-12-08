@@ -54,6 +54,10 @@ Com só as localidades abertas, de Beregost às Montanhas Fronteiriças são 84 
 - **No jogo:** conferir os encontros marcados com `check_in_game`.
 - **Nomes a conferir:** NW2E00, NW2E31, AR9PBA e TU0015.
 - **As quests que abrem cada lugar de quest:** curadoria por quest, quando cada uma for escrita (ADR-0158, item 7).
-- **Fatia 2 (S3d):** o módulo já escreve o estado das localidades e das travessias por mar.
-  - **Faltam:** os nomes em pt-BR, incluindo as 22 localidades sem legenda no mapa da build.
-  - **Fatia 3:** começar sem o bit 4 os 21 lugares de quest que o mapa da build já deixa alcançáveis.
+- **Fatia 2 (S3d, S3e):** o módulo escreve o estado das localidades e das travessias por mar, com os nomes em pt-BR e a legenda só com o cursor.
+- **Fatia 3a (S3f):** o mapa gerado, com as correções em `atlas-correcoes-mapa.md`.
+  - Os 20 lugares de quest que a build deixava alcançáveis começam sem o bit 4. O BG2600 era o 21º, mas foi aberto pela campanha do S3D-ESTADO.
+  - IW1000 e ID1000 ficam escondidas sob as áreas do PoF (PF0025 e PF0047), que são o mesmo lugar.
+- **Fatia 3b:**
+  - as ligações das 24 ilhas sem estrada, com milhas canônicas curadas (D5);
+  - reavaliar as horas das ligações do PoF que agora ficam no Norte.

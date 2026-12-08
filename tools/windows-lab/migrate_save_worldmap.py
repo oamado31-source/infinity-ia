@@ -79,18 +79,22 @@ def main() -> int:
         sys.exit('the build has no WORLDMAP.wmp')
     rev = map_fingerprint(build)[7:13].upper()
     copy = f'{args.save}-MAPA{rev}'
+    from build_world_map import hidden, read_original    # the generated map's base (slice 3a)
+    base = read_original(ssh)
     try:
-        out, plan = migrate_sav(read_save(ssh, args.save), build)
+        out, plan = migrate_sav(read_save(ssh, args.save), build, base_wmp=base, reset=hidden())
     except MigrationError as exc:
         sys.exit(f'recusado: {exc}')
     print(f"mapa do save: {plan['old_areas']} áreas; mapa da build: {plan['new_areas']} áreas")
     print(f"áreas nos dois: {plan['matched']}; com bits mudados: {len(plan['changed'])}")
     print(f"só no mapa antigo (ficam de fora): {', '.join(plan['only_old']) or 'nenhuma'}")
     print(f"só no mapa da build (bits da build): {len(plan['only_new'])}")
+    if plan['delta_from_base']:
+        print('o save está no mapa original da build: passam só os bits que a campanha mudou')
     report = {'schema': 'infinity-ai.save-migration.v1', 'save': args.save, 'copy': copy,
               'build_map': map_fingerprint(build), 'at': now_iso(),
               **{k: plan[k] for k in ('old_areas', 'new_areas', 'matched', 'changed', 'only_old',
-                                      'only_new')}}
+                                      'only_new', 'delta_from_base')}}
     if not args.apply:
         print(f'cópia a gravar: {copy}; use --apply com o jogo fechado')
         return 0

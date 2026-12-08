@@ -6,7 +6,9 @@ areas; the build's BP-BGT map, 298) draws the old coordinates over the new pictu
 takes the build's map and copies, for every area on both maps (matched by resref, any case), the
 save's state bits: visible, visible from a linked area, reachable and visited. Areas only on the
 build's map keep the build's bits; areas only on the old map are listed. The lab tool writes the
-result into a copy of the save, never into the original.
+result into a copy of the save, never into the original. A save on the map the generated one was
+made from (ADR-0158 slice 3a) moves only what its campaign changed against that map. An area the
+generated map hides under another (`reset`) keeps the generated map's bits.
 """
 from __future__ import annotations
 
@@ -30,15 +32,30 @@ def map_fingerprint(wmp: bytes, map_index: int = 0) -> str:
     return 'sha256:' + hashlib.sha256(f'{len(m.areas)}|{text}'.encode()).hexdigest()
 
 
-def plan_migration(old_wmp: bytes, new_wmp: bytes, map_index: int = 0) -> dict:
+def plan_migration(old_wmp: bytes, new_wmp: bytes, map_index: int = 0,
+                   base_wmp: bytes | None = None, reset=frozenset()) -> dict:
+    """`base_wmp`: the map the generated one was made from (slice 3a). When the save's map is that
+    map, only the state bits the campaign changed against it move to the new map: a quest place
+    the build left reachable does not reopen, and one the campaign opened stays open."""
     old = {a.resref.upper(): a for a in parse_wmp(old_wmp)[map_index].areas}
     new = parse_wmp(new_wmp)[map_index].areas
+    base = None
+    if base_wmp is not None and map_fingerprint(old_wmp, map_index) == map_fingerprint(base_wmp, map_index):
+        base = {a.resref.upper(): a for a in parse_wmp(base_wmp)[map_index].areas}
+    reset = {str(r).upper() for r in reset}
     flags, changed = {}, []
     for a in new:
         key = a.resref.upper()
         if key not in old:
             continue
-        value = (a.flags & ~STATE_BITS) | (old[key].flags & STATE_BITS)
+        if key in reset:
+            value = a.flags
+        elif base is not None:
+            added = old[key].flags & ~base[key].flags & STATE_BITS
+            dropped = base[key].flags & ~old[key].flags & STATE_BITS
+            value = (a.flags | added) & ~dropped
+        else:
+            value = (a.flags & ~STATE_BITS) | (old[key].flags & STATE_BITS)
         flags[key] = value
         if value != a.flags:
             changed.append(key)
@@ -49,11 +66,13 @@ def plan_migration(old_wmp: bytes, new_wmp: bytes, map_index: int = 0) -> dict:
         'only_old': sorted(set(old) - new_keys),
         'only_new': sorted(new_keys - set(old)),
         'flags': flags,
+        'delta_from_base': base is not None,
         'same_map': map_fingerprint(old_wmp, map_index) == map_fingerprint(new_wmp, map_index),
     }
 
 
-def migrate_sav(sav: bytes, build_wmp: bytes, map_index: int = 0) -> tuple[bytes, dict]:
+def migrate_sav(sav: bytes, build_wmp: bytes, map_index: int = 0,
+                base_wmp: bytes | None = None, reset=frozenset()) -> tuple[bytes, dict]:
     """The save archive with the build's world map and the save's state bits, and the plan."""
     try:
         entries = parse_sav(sav)
@@ -62,7 +81,7 @@ def migrate_sav(sav: bytes, build_wmp: bytes, map_index: int = 0) -> tuple[bytes
     i = find_entry(entries, WORLDMAP_FILE)
     if i < 0:
         raise MigrationError('the save has no WORLDMAP.wmp')
-    plan = plan_migration(entries[i].data, build_wmp, map_index)
+    plan = plan_migration(entries[i].data, build_wmp, map_index, base_wmp, reset)
     if plan['same_map']:
         raise MigrationError('the save already has the build map')
     wmp = patch_wmp_area_flags(build_wmp, plan['flags'], map_index)

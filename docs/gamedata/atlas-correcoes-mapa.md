@@ -138,6 +138,16 @@ As primeiras versões continuam localidades: Silwaned (PF0080), Mosteiro (PF0681
 
 **Resultado:** as 189 localidades de terra se alcançam umas às outras nos dois sentidos. Fora delas, só ficam isoladas a BG1500 e a IW1100, as duas já conhecidas.
 
+## As horas do PoF (CR-2026-048)
+
+**A regra da maior hora** (aprovada pelo mantenedor em 2026-12-08): quando um par do PoF tem duas horas diferentes, seja por registro repetido ou por ida e volta, e uma é 1,5 vez a outra ou mais, as duas direções ficam com a maior. Assim o PoF nunca vira atalho.
+
+- **O que muda:** 10 pares, em `retime`. A tabela está na CR-2026-048.
+- **As ligações repetidas do PoF:** somem. O motor deixa de escolher entre dois registros, como fez nas 300 h de Athkatla da S3i.
+- **O atalho do Desfiladeiro:** o Desfiladeiro (PF0066) → Águas Profundas passa de 24 h a 100 h.
+- **Por que não pelas milhas:** o mapa não é em escala, e os lugares do PoF são criações do mod.
+- **Kuldahar fica como está:** as horas são do próprio IWD1.
+
 ## O que fica para depois
 
 - **SPEC-017 F5:**
@@ -145,13 +155,13 @@ As primeiras versões continuam localidades: Silwaned (PF0080), Mosteiro (PF0681
   - Nas Moonshae, abre as três áreas mostradas.
   - A passagem vale para uma viagem só, de ida ou de volta, e quem vende é um NPC do porto ou um nosso, se o porto não tiver (mantenedor, 2026-12-08; `passagens-por-mar.v1.json`).
 - **A versão certa no ícone:** quando o PoF troca a primeira versão de um lugar pela segunda, o ícone deveria levar à segunda. Isso fica com o mecanismo "a quest abre o lugar" (ADR-0158, item 7).
-- **Águas Profundas a Athkatla:** o jogo mostra 300 h, perto do cânone (umas 290 h: 140 até Baldur's Gate, mais o trecho até Athkatla). Mas isso depende de qual das duas ligações da Priests City (PF0029) o motor escolhe, a de 24 h ou a de 160 h. Fica para uma revisão das horas do PoF, que deve deixar uma ligação só.
+- **Águas Profundas a Athkatla:** as ligações repetidas do PoF saíram na CR-2026-048. O número agora depende do caminho pelo EET, que tem 48 h entre Beregost e Athkatla (ver a escala do EET, abaixo).
+- **Kuldahar → Dente do Wyrm:** dá 384 h direto, contra 112 h pelas Profundezas de Dorn, que são lugar de quest fechado. São as horas do próprio IWD1 (Olho do Dragão 72 h, Profundezas de Dorn 80 h, Mão Decepada 120 h), sem milhas no cânone; revistas na CR-2026-048 e mantidas.
 - **As localidades sem nome em pt-BR:** resolvidas no bloco 5 da curadoria dos nomes (S3j, 2026-12-08). Só a BG1500 e a OH1000 continuam sem legenda.
 - **A escala do EET em volta de Baldur's Gate:** com as duas Baldur's Gates ligadas, de Baldur's Gate a Athkatla valem as 72 h do EET, e não as 152 h do PoF. Já estava registrado na calibração e não foi usado.
 - **Dois lugares no mesmo ponto:** as Montanhas do Pôr do Sol (PF0081) e o Mosteiro dos Devotos (PF0681) estão nas mesmas coordenadas. Isso fica para o retoque da imagem.
 - **A volta das travessias da história** (Brynnlaw, Ilha de Balduran) fica com a condição da história, na F5 ou na quest.
 - **A Targos do IWD2 (IW1100)** precisa de uma saída para o mapa-múndi antes de voltar às estradas, por exemplo uma região de viagem no ARE, só no override do laboratório.
-- **As horas do próprio IWD1_EET** a partir de Kuldahar (Olho do Dragão 72 h, Profundezas de Dorn 80 h, Mão Decepada 120 h, Dente do Wyrm 384 h) vêm do mapa da build, e a 3b não mexeu nelas. Podem ser conferidas com as milhas do cânone numa revisão própria.
 - **A BG1500**, uma área do EET sem nome, sem ligações e fora do mapa (flags 0x2), ficou como localidade na fatia 1. Falta saber o que ela é antes de ligá-la ou retirá-la.
 - **O preço da passagem de barco** foi resolvido em 2026-12-08 na SPEC-017, com a regra de convés e cabine em `passagens-por-mar.v1.json`: 7,5 pp no convés ou 4 po na cabine de Águas Profundas às Moonshae. O que segue é o histórico da busca.
 - **A busca do preço** (pedido do mantenedor, 2026-12-08), para a F5. Cada travessia vai ter preço, tirado dos livros de AD&D e de Forgotten Realms, com fonte e página, e curado como as milhas. A preferência é o *Aurora's Whole Realms Catalogue* ou o *Of Ships and the Sea*; nenhum dos dois está na pasta de livros do mantenedor.

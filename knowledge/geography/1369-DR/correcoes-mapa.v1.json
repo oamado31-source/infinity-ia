@@ -329,6 +329,86 @@
       "was": 440,
       "cr": "CR-2026-047",
       "note": "212 + 140 + 152"
+    },
+    {
+      "from": "PF0029",
+      "to": "AR0020",
+      "hours": 160,
+      "was": "ida 24 e 160 (repetida), volta 144",
+      "cr": "CR-2026-048",
+      "note": "regra da maior hora: par do PoF com horas na razão de 1,5 ou mais"
+    },
+    {
+      "from": "PF0061",
+      "to": "AR0020",
+      "hours": 180,
+      "was": "ida 160 e 180 (repetida), volta 120",
+      "cr": "CR-2026-048",
+      "note": "regra da maior hora: par do PoF com horas na razão de 1,5 ou mais"
+    },
+    {
+      "from": "PF8100",
+      "to": "PF0020",
+      "hours": 180,
+      "was": "8 e 180 (repetida), sem volta",
+      "cr": "CR-2026-048",
+      "note": "regra da maior hora: par do PoF com horas na razão de 1,5 ou mais"
+    },
+    {
+      "from": "PF0064",
+      "to": "PF0012",
+      "hours": 60,
+      "was": "ida 12, volta 60",
+      "cr": "CR-2026-048",
+      "note": "regra da maior hora: par do PoF com horas na razão de 1,5 ou mais"
+    },
+    {
+      "from": "PF0029",
+      "to": "PF0065",
+      "hours": 40,
+      "was": "ida 20, volta 40",
+      "cr": "CR-2026-048",
+      "note": "regra da maior hora: par do PoF com horas na razão de 1,5 ou mais"
+    },
+    {
+      "from": "AR0020",
+      "to": "PF0069",
+      "hours": 140,
+      "was": "ida 80, volta 140",
+      "cr": "CR-2026-048",
+      "note": "regra da maior hora: par do PoF com horas na razão de 1,5 ou mais"
+    },
+    {
+      "from": "PF0026",
+      "to": "PF0003",
+      "hours": 20,
+      "was": "ida 20, volta 12",
+      "cr": "CR-2026-048",
+      "note": "regra da maior hora: par do PoF com horas na razão de 1,5 ou mais"
+    },
+    {
+      "from": "PF0001",
+      "to": "AR0020",
+      "hours": 20,
+      "was": "ida 8, volta 20 (lugar de quest)",
+      "cr": "CR-2026-048",
+      "note": "regra da maior hora: par do PoF com horas na razão de 1,5 ou mais"
+    },
+    {
+      "from": "PF0058",
+      "to": "PF0025",
+      "hours": 8,
+      "was": "ida 8, volta 4 (lugar de quest)",
+      "cr": "CR-2026-048",
+      "note": "regra da maior hora: par do PoF com horas na razão de 1,5 ou mais"
+    },
+    {
+      "from": "PF0066",
+      "to": "PF0064",
+      "hours": 100,
+      "was": "24, só ida; 40 até a Floresta Alta + 60 dela até Águas Profundas",
+      "cr": "CR-2026-048",
+      "note": "Desfiladeiro, colado na Floresta Alta: 40 h até ela + 60 h dela até Águas Profundas"
     }
   ],
   "reverse": [
@@ -462,6 +542,6 @@
     "curated_by": "claude-code",
     "checked_by": "mantenedor",
     "checked_at": "2026-12-08",
-    "note": "ADR-0158 fatia 3a: PF0062 e PF0025 pela análise do mapa; PF0047, IW6000 e IW6001 por decisão do mantenedor em 2026-12-08. Na prova S3f (2026-12-08) o mantenedor viu duas Docas de Targos e dois Easthaven e decidiu um ícone só: as áreas do PoF, que têm as ligações, ficam no lugar das do IWD/IWD2, e IW1000 e ID1000 continuam no arquivo, embaixo delas, sempre escondidas e sem legenda. Na fatia 3b (2026-12-08) o mantenedor estendeu a regra às duplicatas do IWD2 no Vale do Vento Gélido: ficam as áreas do IWD (ID2000, ID2100, ID4000, ID5000), e IW6000, IW6001, IW6100 e IW6300 ficam escondidas embaixo delas; o deslocamento de IW6000 e IW6001 da fatia 3a deixa de valer. As coordenadas foram conferidas contra os ícones do BPBGTMAP.bam, sem sobreposição. As estradas da fatia 3b (links), a calibração e a reavaliação das horas do PoF (retime, CR-2026-047) foram aprovadas pelo mantenedor em blocos em 2026-12-08: a calibração, a Estrada Alta, o Vale do Vento Gélido e os desvios mais o PoF. As ligações marcadas estimate não têm distância nos livros lidos. A ligação AR4000-PF0077 virou same_place (fica o PF0077, que tem a entrada ExitW e as ligações): o ARE da AR4000, onde o ToB começa por script, não tem nenhuma entrada, então uma estrada até ela não teria onde chegar. Essa era a alternativa anotada no bloco aprovado, confirmada pelo mantenedor em 2026-12-08. Na prova S3g (2026-12-08), de Targos o mapa mostrou 1044 h até Easthaven: a ligação do PoF PF0047 -> PF0025 é de mão única. Entrou a volta, PF0025 -> PF0047 com 8 h. Na S3g o mantenedor também decidiu que as estradas de Luskan e de Lonelywood saem das Docas de Targos do PoF (PF0025), porque a Targos do IWD2 (IW1100) não tem saída para o mapa-múndi; a Paliçada (IW1200) liga-se às Docas a 0 h para a rede do IWD2 continuar no mapa, e a Targos do IWD2 fica sem ligação pelo mapa. Na fatia do mar (2026-12-08) o mantenedor aprovou: as Ilhas Moonshae viram travessia por mar (a PF4001, no mesmo ponto, fica escondida sob a PF0041); a rota delas sai só de Águas Profundas, 120 h (5 dias de caravela); a Ilha dos Piratas ganha a volta a partir da Vila; toda travessia por mar começa sem o bit 4 (close_sea_crossings); Brynnlaw, a Ilha de Balduran e a Ilha de Gelo ficam sem rota, como o próprio jogo faz, até a F5 ou a quest. Revisão das ligações de mão única (2026-12-08), aprovada pelo mantenedor: as estradas do jogo cuja volta passava de 1,5 vez a ida (ou não existia, como a da Ponte do Shaengarne) ganham a volta (`reverse`), com as horas e os encontros da ida; a chegada à Ponte do Shaengarne é pela FRWMap. As demais ligações de mão única ficam como no jogo. Na prova S3i, o mantenedor viu o leste de Águas Profundas a mais de 300 h e aprovou três ajustes: a volta Pass → Águas Profundas sai (ela abria um atalho de Águas Profundas a Athkatla em 108 h, pela Priests City do PoF), ficando 31 voltas; o Baldur's Gate do PoF liga-se ao do EET em 0 h; e a Estrada do Comércio liga Águas Profundas ao Castelo Lança-de-dragão em 128 h."
+    "note": "ADR-0158 fatia 3a: PF0062 e PF0025 pela análise do mapa; PF0047, IW6000 e IW6001 por decisão do mantenedor em 2026-12-08. Na prova S3f (2026-12-08) o mantenedor viu duas Docas de Targos e dois Easthaven e decidiu um ícone só: as áreas do PoF, que têm as ligações, ficam no lugar das do IWD/IWD2, e IW1000 e ID1000 continuam no arquivo, embaixo delas, sempre escondidas e sem legenda. Na fatia 3b (2026-12-08) o mantenedor estendeu a regra às duplicatas do IWD2 no Vale do Vento Gélido: ficam as áreas do IWD (ID2000, ID2100, ID4000, ID5000), e IW6000, IW6001, IW6100 e IW6300 ficam escondidas embaixo delas; o deslocamento de IW6000 e IW6001 da fatia 3a deixa de valer. As coordenadas foram conferidas contra os ícones do BPBGTMAP.bam, sem sobreposição. As estradas da fatia 3b (links), a calibração e a reavaliação das horas do PoF (retime, CR-2026-047) foram aprovadas pelo mantenedor em blocos em 2026-12-08: a calibração, a Estrada Alta, o Vale do Vento Gélido e os desvios mais o PoF. As ligações marcadas estimate não têm distância nos livros lidos. A ligação AR4000-PF0077 virou same_place (fica o PF0077, que tem a entrada ExitW e as ligações): o ARE da AR4000, onde o ToB começa por script, não tem nenhuma entrada, então uma estrada até ela não teria onde chegar. Essa era a alternativa anotada no bloco aprovado, confirmada pelo mantenedor em 2026-12-08. Na prova S3g (2026-12-08), de Targos o mapa mostrou 1044 h até Easthaven: a ligação do PoF PF0047 -> PF0025 é de mão única. Entrou a volta, PF0025 -> PF0047 com 8 h. Na S3g o mantenedor também decidiu que as estradas de Luskan e de Lonelywood saem das Docas de Targos do PoF (PF0025), porque a Targos do IWD2 (IW1100) não tem saída para o mapa-múndi; a Paliçada (IW1200) liga-se às Docas a 0 h para a rede do IWD2 continuar no mapa, e a Targos do IWD2 fica sem ligação pelo mapa. Na fatia do mar (2026-12-08) o mantenedor aprovou: as Ilhas Moonshae viram travessia por mar (a PF4001, no mesmo ponto, fica escondida sob a PF0041); a rota delas sai só de Águas Profundas, 120 h (5 dias de caravela); a Ilha dos Piratas ganha a volta a partir da Vila; toda travessia por mar começa sem o bit 4 (close_sea_crossings); Brynnlaw, a Ilha de Balduran e a Ilha de Gelo ficam sem rota, como o próprio jogo faz, até a F5 ou a quest. Revisão das ligações de mão única (2026-12-08), aprovada pelo mantenedor: as estradas do jogo cuja volta passava de 1,5 vez a ida (ou não existia, como a da Ponte do Shaengarne) ganham a volta (`reverse`), com as horas e os encontros da ida; a chegada à Ponte do Shaengarne é pela FRWMap. As demais ligações de mão única ficam como no jogo. Na prova S3i, o mantenedor viu o leste de Águas Profundas a mais de 300 h e aprovou três ajustes: a volta Pass → Águas Profundas sai (ela abria um atalho de Águas Profundas a Athkatla em 108 h, pela Priests City do PoF), ficando 31 voltas; o Baldur's Gate do PoF liga-se ao do EET em 0 h; e a Estrada do Comércio liga Águas Profundas ao Castelo Lança-de-dragão em 128 h. Na revisão das horas do PoF (CR-2026-048, 2026-12-08), o mantenedor aprovou a regra da maior hora: um par do PoF com duas horas diferentes (registro repetido ou ida e volta) na razão de 1,5 ou mais fica com a maior nas duas direções, para o PoF nunca virar atalho; o Desfiladeiro (PF0066) → Águas Profundas passa de 24 h a 100 h."
   }
 }

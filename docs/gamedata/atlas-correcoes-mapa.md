@@ -40,7 +40,7 @@ A 3a deixava as localidades de terra em 26 grupos sem caminho entre si. A 3b lig
 **A calibração** (aprovada pelo mantenedor em 2026-12-08):
 - **A âncora:** a ligação do PoF entre Águas Profundas (PF0064) e Baldur's Gate (PF0020) tem 140 h. O *The Savage Frontier* (p. 7) dá 32 dias de carroça pela Estrada Alta. Daí, **4,375 h por dia de carroça**.
 - **As milhas:** 12 milhas por dia de carroça numa estrada plana (*Dungeon Master Guide* revisado da 2ª edição). Daí, **0,365 h por milha**.
-- **O EET** faz Beregost aos Portões de Athkatla em 48 h, mais depressa que a Estrada Alta do PoF. Fica registrado, mas não entra na conta: as estradas novas encostam na rede do PoF.
+- **O EET** fazia Beregost aos Portões de Athkatla em 48 h, mais depressa que a Estrada Alta do PoF. A CR-2026-049 levou esse trecho a 72 h, na escala do cânone.
 - **As horas** vão para o múltiplo de 4 mais próximo, porque o arquivo guarda horas/4.
 
 **As estradas novas**, nos dois sentidos:
@@ -148,6 +148,25 @@ As primeiras versões continuam localidades: Silwaned (PF0080), Mosteiro (PF0681
 - **Por que não pelas milhas:** o mapa não é em escala, e os lugares do PoF são criações do mod.
 - **Kuldahar fica como está:** as horas são do próprio IWD1.
 
+## A escala do EET até Amn (CR-2026-049)
+
+**Aprovada pelo mantenedor em 2026-12-08 e conferida no jogo na S3l.** Na escala do cânone, Baldur's Gate fica a umas 90 a 110 h de Athkatla:
+- a caixa de 1993 põe Amn a 200 milhas de Beregost;
+- o pôster da mesma caixa dá 89 h de Baldur's Gate a Athkatla.
+
+| O que | Antes | Depois |
+|---|---|---|
+| Nashkel ↔ Athkatla | 32 h | 56 h |
+| Baldur's Gate do PoF ↔ Athkatla | 152 h na ida, 140 h na volta | 96 h |
+| As somas da CR-2026-047 que passam por Athkatla | 512 e 504 h | 456 e 448 h |
+
+**Os efeitos:**
+- Beregost → Athkatla: 72 h;
+- Baldur's Gate → Athkatla: 96 h;
+- Águas Profundas → Athkatla: 236 h.
+
+**Ficam como estão:** as horas de dentro do BG1/EET, que são a compressão do próprio jogo, e as do SoD, que batem com o pôster.
+
 ## O que fica para depois
 
 - **SPEC-017 F5:**
@@ -155,10 +174,8 @@ As primeiras versões continuam localidades: Silwaned (PF0080), Mosteiro (PF0681
   - Nas Moonshae, abre as três áreas mostradas.
   - A passagem vale para uma viagem só, de ida ou de volta, e quem vende é um NPC do porto ou um nosso, se o porto não tiver (mantenedor, 2026-12-08; `passagens-por-mar.v1.json`).
 - **A versão certa no ícone:** quando o PoF troca a primeira versão de um lugar pela segunda, o ícone deveria levar à segunda. Isso fica com o mecanismo "a quest abre o lugar" (ADR-0158, item 7).
-- **Águas Profundas a Athkatla:** as ligações repetidas do PoF saíram na CR-2026-048. O número agora depende do caminho pelo EET, que tem 48 h entre Beregost e Athkatla (ver a escala do EET, abaixo).
 - **Kuldahar → Dente do Wyrm:** dá 384 h direto, contra 112 h pelas Profundezas de Dorn, que são lugar de quest fechado. São as horas do próprio IWD1 (Olho do Dragão 72 h, Profundezas de Dorn 80 h, Mão Decepada 120 h), sem milhas no cânone; revistas na CR-2026-048 e mantidas.
 - **As localidades sem nome em pt-BR:** resolvidas no bloco 5 da curadoria dos nomes (S3j, 2026-12-08). Só a BG1500 e a OH1000 continuam sem legenda.
-- **A escala do EET em volta de Baldur's Gate:** com as duas Baldur's Gates ligadas, de Baldur's Gate a Athkatla valem as 72 h do EET, e não as 152 h do PoF. Já estava registrado na calibração e não foi usado.
 - **Dois lugares no mesmo ponto:** as Montanhas do Pôr do Sol (PF0081) e o Mosteiro dos Devotos (PF0681) estão nas mesmas coordenadas. Isso fica para o retoque da imagem.
 - **A volta das travessias da história** (Brynnlaw, Ilha de Balduran) fica com a condição da história, na F5 ou na quest.
 - **A Targos do IWD2 (IW1100)** precisa de uma saída para o mapa-múndi antes de voltar às estradas, por exemplo uma região de viagem no ARE, só no override do laboratório.

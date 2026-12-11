@@ -236,7 +236,7 @@ A faixa "Elturel" também fica (mantenedor, 2026-12-10): a PF0029 continua "Cida
   - `--candidates NOME` faz uma folha com cinco doadores.
 - **As folhas** ficam fora do repositório, em `~/.infinity-ai/lab-evidence/spec015-retoque/`.
 
-## Os nomes dos reinos (blocos 1 a 4, S3o a S3r)
+## Os nomes dos reinos (blocos 1 a 5, S3o a S3s)
 
 **Pedido do mantenedor em 2026-12-10. O bloco 1 foi aprovado e conferido no jogo na S3o.** O fundo do BP-BGT cobre Faerûn inteira. Os reinos têm só uma faixa pequena, em maiúsculas, que se confunde com os nomes das cidades. Calimshan, Sembia e Thay não têm nome nenhum. Agora cada reino ganha um nome grande, pintado direto no mapa, e as fronteiras ficam marcadas.
 
@@ -346,6 +346,35 @@ A faixa "Elturel" também fica (mantenedor, 2026-12-10): a PF0029 continua "Cida
   - O item de `erase` pode ter o próprio `grow`. O de Thesk é `[10, 5, 10, 6]`: cobre as pontas da faixa e para antes do rio.
   - O doador passou a ser (220, 148), com `detail` 4.
   - **Os testes:** um modo de borda desconhecido é recusado; com a borda fixa, o remendo fica no tom do chão em volta mesmo com um doador de outro tom; o `grow` por item deixa intacto um rio logo abaixo da faixa.
+
+### O bloco 5: o sul (S3s)
+
+**Aprovado pelo mantenedor e conferido no jogo em 2026-12-11.** O fundo termina em y = 6800, logo abaixo do Shaar. Halruaa, Luiren, Thindol e Samarach aparecem só como uma faixa na borda, e os nomes deles ficam colados a ela.
+
+**Os reinos de 1369, em vermelho:**
+
+| Reino | Fonte |
+|---|---|
+| Turmish | *FR Campaign Setting* revisado: uma das três nações importantes do Vilhon |
+| Chondath | *FR Campaign Setting* revisado: uma faixa de cidades aliadas sob o senhor de Arrabar, de Arrabar ao norte até Hlath |
+| Sespech | *FR Campaign Setting* revisado: um baronato que se separou de Chondath; *Vilhon Reach*: dos campos ao Vilhon, ao norte, até o Nagaflow, ao sul |
+| Halruaa | *FR Campaign Setting* revisado: uma nação governada por magos |
+| Luiren | *FR Campaign Setting* revisado: o reino dos halflings, sem governante central |
+| Thindol e Samarach | *Grand History*: em 606 DR o oeste de Thindol passa a se chamar Samarach; o leste guarda o nome, governado por um conselho de cidades |
+
+**As regiões, em azul:**
+- **The Akanul:** o mapa diz "Akanal", mas Akanûl é um reino de depois. Em 1369 é a região agrícola de Chessenta, na margem do Akanamere (*Old Empires*).
+- **Ilighôn:** a ilha na boca do Vilhon, quase desabitada, sede do Emerald Enclave (*Vilhon Reach*).
+- **Tharsult:** os livros que temos não dizem quem a governa em 1369.
+- **The Border Kingdoms:** as cidades em volta do Lago do Vapor (*FR Campaign Setting* revisado). É o único nome sem faixa no mapa.
+
+**Sem fronteiras neste bloco.** O Vilhon é terra de cidades-estado que mudam de mãos, e os reinos da borda já ficam cercados pelas montanhas e costas do próprio mapa.
+
+**Ficam como estão:** os nomes pintados "The Shaar" (duas vezes), "The Eastern Shaar", "The Lake of Steam", "Shining Sea" e o "Jungles of Chult" amarelo, além da imagem da cidade de Hlondeth.
+
+**Saem as dez faixas pequenas:** Turmish, Ilighôn, Chondath, Sespech, Akanal, Tharsult, Luiren, Thindol, Halruaa e Samarach.
+- **A de Akanal:** o recorte achado pela cor perdia a ponta esquerda do pergaminho, então vale a caixa do levantamento.
+- **A de Sespech:** ficava sobre a ponta norte do Nagawater, e nenhum remendo refaz a margem direito. O nome "Sespech" é pintado em cima do lugar.
 
 ## O que fica para depois
 

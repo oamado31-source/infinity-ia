@@ -1100,6 +1100,498 @@
         "checked_at": "2026-12-11"
       },
       "erase_note": "edges \"donor\": on pale ground (snow, light grass) the ground looks like a band; a border pixel that matches the donor counts as ground (fixed edge), so the patch keeps the tone around it"
+    },
+    {
+      "name": "bloco 4: o leste",
+      "erase": [
+        {
+          "name": "RASHEMEN",
+          "box": [
+            7532,
+            1450,
+            7678,
+            1495
+          ],
+          "donor": [
+            238,
+            118
+          ],
+          "detail": 4
+        },
+        {
+          "name": "ASHANAT",
+          "box": [
+            7146,
+            1765,
+            7262,
+            1808
+          ],
+          "donor": [
+            148,
+            94
+          ],
+          "detail": 4,
+          "edges": "donor"
+        },
+        {
+          "name": "THESK",
+          "box": [
+            6490,
+            2056,
+            6583,
+            2095
+          ],
+          "donor": [
+            220,
+            148
+          ],
+          "detail": 4,
+          "edges": "fixed",
+          "grow": [
+            10,
+            5,
+            10,
+            6
+          ]
+        },
+        {
+          "name": "THAY",
+          "box": [
+            7548,
+            2341,
+            7615,
+            2377
+          ],
+          "donor": [
+            76,
+            76
+          ],
+          "detail": 4,
+          "edges": "donor"
+        },
+        {
+          "name": "AGLAROND",
+          "box": [
+            6453,
+            2881,
+            6578,
+            2923
+          ],
+          "donor": [
+            238,
+            -194
+          ],
+          "detail": 4
+        },
+        {
+          "name": "ALTUMBEL",
+          "box": [
+            5745,
+            3136,
+            5856,
+            3179
+          ],
+          "donor": [
+            52,
+            106
+          ],
+          "detail": 4
+        },
+        {
+          "name": "THRESKEL",
+          "box": [
+            6941,
+            3804,
+            7046,
+            3844
+          ],
+          "donor": [
+            -2,
+            64
+          ],
+          "detail": 4
+        },
+        {
+          "name": "CHESSENTA",
+          "box": [
+            6422,
+            4406,
+            6559,
+            4450
+          ],
+          "donor": [
+            22,
+            118
+          ],
+          "detail": 4
+        },
+        {
+          "name": "UNTHER",
+          "box": [
+            7374,
+            4663,
+            7482,
+            4705
+          ],
+          "donor": [
+            -26,
+            70
+          ],
+          "detail": 4,
+          "edges": "donor"
+        },
+        {
+          "name": "MULHORAND",
+          "box": [
+            7857,
+            4419,
+            7990,
+            4459
+          ],
+          "donor": [
+            -260,
+            172
+          ],
+          "detail": 4,
+          "edges": "donor"
+        }
+      ],
+      "labels": [
+        {
+          "name": "THAY",
+          "text": "Thay",
+          "center": [
+            7580,
+            2400
+          ],
+          "size": 110,
+          "tracking": 0.18
+        },
+        {
+          "name": "RASHEMEN",
+          "text": "Rashemen",
+          "center": [
+            7600,
+            1485
+          ],
+          "size": 90,
+          "tracking": 0.16
+        },
+        {
+          "name": "AGLAROND",
+          "text": "Aglarond",
+          "center": [
+            6355,
+            3166
+          ],
+          "size": 90,
+          "tracking": 0.16
+        },
+        {
+          "name": "UNTHER",
+          "text": "Unther",
+          "center": [
+            7445,
+            4690
+          ],
+          "size": 90,
+          "tracking": 0.16
+        },
+        {
+          "name": "MULHORAND",
+          "text": "Mulhorand",
+          "center": [
+            7790,
+            4440
+          ],
+          "size": 62,
+          "tracking": 0.14
+        },
+        {
+          "name": "THESK",
+          "kind": "region",
+          "text": "Thesk",
+          "center": [
+            6540,
+            2075
+          ],
+          "size": 76,
+          "tracking": 0.16
+        },
+        {
+          "name": "ASHANATH",
+          "kind": "region",
+          "text": "Ashanath",
+          "center": [
+            7170,
+            1786
+          ],
+          "size": 64,
+          "tracking": 0.14
+        },
+        {
+          "name": "ALTUMBEL",
+          "kind": "region",
+          "text": "Altumbel",
+          "center": [
+            5800,
+            3157
+          ],
+          "size": 64,
+          "tracking": 0.14
+        },
+        {
+          "name": "CHESSENTA",
+          "kind": "region",
+          "text": "Chessenta",
+          "center": [
+            6400,
+            4430
+          ],
+          "size": 80,
+          "tracking": 0.16
+        },
+        {
+          "name": "THRESKEL",
+          "kind": "region",
+          "text": "Threskel",
+          "center": [
+            6993,
+            3824
+          ],
+          "size": 64,
+          "tracking": 0.14
+        }
+      ],
+      "borders": [
+        {
+          "name": "Thay: oeste (Tannath, Umber, Primeira Escarpa, rio Sur)",
+          "points": [
+            [
+              6930,
+              3360
+            ],
+            [
+              6920,
+              3100
+            ],
+            [
+              6880,
+              2900
+            ],
+            [
+              6900,
+              2830
+            ],
+            [
+              7170,
+              2820
+            ],
+            [
+              7260,
+              2700
+            ],
+            [
+              7230,
+              2550
+            ],
+            [
+              7200,
+              2400
+            ],
+            [
+              7210,
+              2260
+            ],
+            [
+              7300,
+              2120
+            ],
+            [
+              7400,
+              1950
+            ],
+            [
+              7460,
+              1840
+            ]
+          ]
+        },
+        {
+          "name": "Aglarond-Altumbel (Ingdal's Arm)",
+          "points": [
+            [
+              6020,
+              2900
+            ],
+            [
+              6040,
+              3050
+            ],
+            [
+              6090,
+              3200
+            ],
+            [
+              6100,
+              3300
+            ]
+          ]
+        },
+        {
+          "name": "Aglarond: sul (Yuirwood)",
+          "points": [
+            [
+              6095,
+              3255
+            ],
+            [
+              6400,
+              3258
+            ],
+            [
+              6640,
+              3250
+            ],
+            [
+              6650,
+              3170
+            ],
+            [
+              6800,
+              3170
+            ],
+            [
+              6920,
+              3170
+            ]
+          ]
+        },
+        {
+          "name": "Unther-Chessenta (Methmere, Winding River)",
+          "points": [
+            [
+              7300,
+              3990
+            ],
+            [
+              7060,
+              4240
+            ],
+            [
+              6780,
+              4460
+            ],
+            [
+              6670,
+              4480
+            ],
+            [
+              6660,
+              4560
+            ],
+            [
+              6690,
+              4700
+            ],
+            [
+              6700,
+              4860
+            ]
+          ]
+        },
+        {
+          "name": "Unther: sul (Smoking, Unthangol)",
+          "points": [
+            [
+              6700,
+              4860
+            ],
+            [
+              6800,
+              5000
+            ],
+            [
+              7000,
+              5100
+            ],
+            [
+              7080,
+              5170
+            ],
+            [
+              7250,
+              5180
+            ],
+            [
+              7440,
+              5200
+            ],
+            [
+              7470,
+              5250
+            ]
+          ]
+        },
+        {
+          "name": "Unther-Mulhorand (River of Swords)",
+          "points": [
+            [
+              7470,
+              5250
+            ],
+            [
+              7560,
+              5225
+            ],
+            [
+              7720,
+              5180
+            ],
+            [
+              7730,
+              5080
+            ],
+            [
+              7720,
+              5000
+            ],
+            [
+              7790,
+              4880
+            ],
+            [
+              7870,
+              4790
+            ]
+          ]
+        }
+      ],
+      "sources": [
+        "Spellbound (Thay, Aglarond and Rashemen), 'The First Escarpment': the cliffs form Thay's western border; Thay strays beyond it in the Priador and around Surthay",
+        "Spellbound, 'The River Sur': part of Thay's northern border with Thesk; 'The Surague Escarpment': Thay's eastern border",
+        "Spellbound, 'Aglarond': the Tannath mountains and the Umber Marshes guard the border with Thay; Aglarond holds the Yuirwood and the north coast of the peninsula; Ingdal's Arm lies at the border of Altumbel",
+        "Spellbound, 'Rashemen': bounded by the Lake of Tears to the west, the High Country to the east and Thay to the south",
+        "Spellbound, 'Tharch of the Priador' and 'Escalant': the Priador, the coastal cities taken in 1357 and Escalant are Thayan",
+        "Old Empires, 'Unther': the River of Swords to Lake Azulduth, west to Unthangol Pass, north to the Smoking Mountains and Methwood, then the Winding River and Lake Meth north to Messemprar",
+        "Old Empires, 'Chessenta': a virtually nonexistent nation of city-states; Threskel thinks itself independent",
+        "Old Empires, 'Mulhorand': the River of Swords is its western border with Unther"
+      ],
+      "estimates": [
+        "Thay: the west line runs east of the Tannath and the Umber Marshes, then up the First Escarpment and along the River Sur; Nethentir and Nathjal stay inside, Tammar and Two Stars outside",
+        "Thay and the Priador: the map has no First Escarpment south of Amruthar, so no line is drawn there; the painted name \"The Priador\" stays",
+        "Aglarond: the line with Altumbel runs south from the coast west of the Yuirwood; the south line follows the edge of the Yuirwood, with Laothkund (claimed by Thay) outside",
+        "Unther: the line with Chessenta runs down the lake south of Threskel, then the Winding River, with Methwood inside; the south line follows the Smoking and Unthangol mountains; the line with Mulhorand follows the River of Swords around the Green Lands",
+        "Thesk (merchant cities), Ashanath, Altumbel, Chessenta (city-states) and Threskel are regions, without a border line",
+        "Rashemen: no line; the Lake of Tears and the Sunrise Mountains already bound it on the map",
+        "The painted names \"The Green Lands\", \"The Eastern Shaar\" and \"The Priador\" stay as they are"
+      ],
+      "curation": {
+        "curated_by": "claude-code",
+        "checked_by": "mantenedor",
+        "checked_at": "2026-12-11"
+      },
+      "erase_note": "Thesk: the band sits on light grass between two woods, just above a river; the grass passes for a band, so with the other edge modes the top border was left free and the patch showed as a lighter rectangle in the game; edges \"fixed\" (every border pixel is ground) with a mask grown to cover the whole band"
     }
   ]
 }

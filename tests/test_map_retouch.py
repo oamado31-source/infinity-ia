@@ -164,6 +164,25 @@ class PaleGroundTests(unittest.TestCase):
         self.assertGreater(ground - self.patch('colour'), 40)       # the old way: much darker
 
 
+    def test_a_fixed_edge_holds_pale_ground_whatever_the_donor(self):
+        """edges='fixed': every border pixel is ground (the mask covers the whole band), so a
+        donor of another tone (here a darker field below) cannot carry its tone into the patch."""
+        px = [[self.LIGHT if y < 70 else self.DARK for x in range(96)] for y in range(96)]
+        m0 = read_mos(build_mos(px))
+        hole = {(x, y) for x in range(30, 66) for y in range(40, 56)}
+        results = {}
+        for edges in ('donor', 'fixed'):
+            m = read_mos(build_mos(px))
+            for x, y in hole:
+                m.set_rgb(x, y, INK)
+            fill(m, hole, (0, 32), edges=edges)
+            results[edges] = self.mean(m, hole)
+        light = self.mean(m0, hole)
+        self.assertLess(abs(results['fixed'] - light), 6)
+        self.assertGreater(light - results['donor'], 30)
+        with self.assertRaises(RetouchError):
+            fill(m, hole, (0, 32), edges='other')
+
 class ApplyTests(unittest.TestCase):
     def recipe(self, raw, **kw):
         r = {'schema': SCHEMA, 'base_mos_sha256': sha256(raw), 'grow': [2, 2, 2, 2],

@@ -354,7 +354,11 @@ def fill(m: Mos, mask: set, donor: tuple[int, int], *, iterations: int = 300,
 
     A border pixel that looks like a band (beige), lettering or a symbol is a free edge. On pale
     ground (snow, light grass) the ground itself looks beige; with `edges='donor'` such a pixel is
-    still a fixed edge when it matches the donor's pixel at the same place, i.e. it is ground."""
+    still a fixed edge when it matches the donor's pixel at the same place, i.e. it is ground.
+    With `edges='fixed'` every border pixel is a fixed edge: for a mask that already covers the
+    whole band, on light grass where neither test tells ground from band (Thesk, block 4)."""
+    if edges not in ('colour', 'donor', 'fixed'):
+        raise RetouchError(f'unknown edge mode {edges!r}')
     dx, dy = donor
     pts = sorted(mask)
     if detail:
@@ -369,7 +373,7 @@ def fill(m: Mos, mask: set, donor: tuple[int, int], *, iterations: int = 300,
         for q in ((p[0] + 1, p[1]), (p[0] - 1, p[1]), (p[0], p[1] + 1), (p[0], p[1] - 1)):
             if not (0 <= q[0] < m.width and 0 <= q[1] < m.height):
                 continue
-            if q not in mask and _is_foreign(m.rgb(*q)):
+            if edges != 'fixed' and q not in mask and _is_foreign(m.rgb(*q)):
                 c, s = m.rgb(*q), m.rgb(q[0] + dx, q[1] + dy)
                 if edges != 'donor' or sum(abs(c[i] - s[i]) for i in range(3)) > 60:
                     continue              # a symbol or band at the border: free (Neumann) edge

@@ -11,7 +11,7 @@ from infinity_ai.geography.map_lettering import (
 )
 from infinity_ai.geography.map_retouch import RetouchError, read_mos
 
-from test_map_retouch import GROUND, build_mos, scene
+from test_map_retouch import BEIGE, GROUND, RIVER, build_mos, scene
 
 
 def tiny_font() -> bytes:
@@ -178,6 +178,15 @@ class KingdomTests(unittest.TestCase):
         apply_kingdoms(m, r, font)
         c = m.rgb(130, 72)
         self.assertGreater(c[2], c[0])                       # blue, not the red ink
+
+    def test_an_erase_item_can_grow_less_than_the_recipe(self):
+        font = tiny_font()
+        r = self.recipe(font, grow=[2, 2, 2, 8])
+        r['blocks'][0]['erase'][0]['grow'] = [2, 2, 2, 0]
+        m = read_mos(build_mos(scene(river_y=58)))          # a river just below the band
+        apply_kingdoms(m, r, font)
+        self.assertEqual({m.rgb(x, 59) for x in range(55, 100)}, {RIVER})
+        self.assertNotEqual(m.rgb(80, 47), BEIGE)            # the band itself is gone
 
     def test_the_same_inputs_give_the_same_image(self):
         font = tiny_font()

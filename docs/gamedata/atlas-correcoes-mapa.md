@@ -236,7 +236,7 @@ A faixa "Elturel" também fica (mantenedor, 2026-12-10): a PF0029 continua "Cida
   - `--candidates NOME` faz uma folha com cinco doadores.
 - **As folhas** ficam fora do repositório, em `~/.infinity-ai/lab-evidence/spec015-retoque/`.
 
-## Os nomes dos reinos (blocos 1 a 3, S3o a S3q)
+## Os nomes dos reinos (blocos 1 a 4, S3o a S3r)
 
 **Pedido do mantenedor em 2026-12-10. O bloco 1 foi aprovado e conferido no jogo na S3o.** O fundo do BP-BGT cobre Faerûn inteira. Os reinos têm só uma faixa pequena, em maiúsculas, que se confunde com os nomes das cidades. Calimshan, Sembia e Thay não têm nome nenhum. Agora cada reino ganha um nome grande, pintado direto no mapa, e as fronteiras ficam marcadas.
 
@@ -317,6 +317,35 @@ A faixa "Elturel" também fica (mantenedor, 2026-12-10): a PF0029 continua "Cida
   - **Na lista:** um item de `erase` com `"edges": "donor"` usa esse modo; os outros não mudam. Ele vale para Vaasa, Damara, Narfell e Sembia.
   - **Ajustes à mão:** a caixa de Damara diminuiu para não encostar no rio, e Damara e Narfell trocaram de doador. Cormanthor, no meio da floresta, passou a clonar a floresta inteira de logo abaixo (`detail` 0).
   - **O teste:** `PaleGroundTests` reproduz o caso, com neve clara e grão escuro esparso.
+
+### O bloco 4: o leste (S3r)
+
+**Aprovado pelo mantenedor e conferido no jogo em 2026-12-11.**
+
+**Os reinos de 1369, em vermelho:**
+
+| Reino | Fronteira traçada |
+|---|---|
+| Thay | a oeste, por fora do Tannath e dos pântanos de Umber, depois a Primeira Escarpa e o rio Sur, na divisa com Thesk. Nethentir e Nathjal ficam dentro; Tammar e Two Stars, fora. O mapa não pinta a escarpa ao sul de Amruthar, então o Priador fica sem linha. Fonte: *Spellbound* |
+| Aglarond | a Yuirwood e a costa norte da península. Uma linha a separa de Altumbel (Ingdal's Arm), e outra segue a borda sul da Yuirwood. Laothkund, que Thay reivindica, fica fora. Fonte: *Spellbound* |
+| Rashemen | sem linha: o Lago das Lágrimas, as Sunrise Mountains e Thay já a limitam no próprio mapa. Fonte: *Spellbound* |
+| Unther | com Chessenta, desce pelo lago ao sul de Threskel e segue o Winding River, com Methwood dentro. Ao sul, as Smoking e as Unthangol Mountains. Com Mulhorand, o River of Swords, contornando as Green Lands. Fonte: *Old Empires* |
+| Mulhorand | só o nome, a leste do River of Swords. Saiu menor (tamanho 62) porque o espaço entre o mar e a borda do mapa é curto. Fonte: *Old Empires* |
+
+**As regiões, em azul e sem fronteira:** Thesk (cidades mercantes), Ashanath, Altumbel, Chessenta (cidades-estado, "um reino que quase não existe") e Threskel (que se diz independente).
+
+**Ficam como estão:** os nomes já pintados "The Green Lands", "The Eastern Shaar" e "The Priador".
+
+**Saem as dez faixas pequenas:** Thay, Rashemen, Ashanat, Thesk, Aglarond, Altumbel, Threskel, Chessenta, Unther e Mulhorand. "Thay" era uma faixa pequena, não texto pintado.
+
+**O borrão atrás de Thesk:**
+- **O que o mantenedor viu no jogo:** um retângulo mais claro e liso atrás de "Thesk".
+- **A causa:** a faixa ficava sobre um capim claro, entre duas matas e logo acima de um rio. O capim passa no teste de "bege de faixa" e a comparação com o doador não o salvava, então a borda de cima ficava solta. Eram 80 dos 330 pixels da borda.
+- **A correção:**
+  - `fill` ganhou `edges='fixed'`, em que todo pixel da borda é chão. Só serve quando a máscara já cobre a faixa inteira.
+  - O item de `erase` pode ter o próprio `grow`. O de Thesk é `[10, 5, 10, 6]`: cobre as pontas da faixa e para antes do rio.
+  - O doador passou a ser (220, 148), com `detail` 4.
+  - **Os testes:** um modo de borda desconhecido é recusado; com a borda fixa, o remendo fica no tom do chão em volta mesmo com um doador de outro tom; o `grow` por item deixa intacto um rio logo abaixo da faixa.
 
 ## O que fica para depois
 

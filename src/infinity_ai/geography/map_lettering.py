@@ -479,7 +479,7 @@ def apply_kingdoms(m, recipe: dict, font_data: bytes) -> dict:
     erased = []
     for block in blocks:
         for item in block.get('erase', []):
-            mask = mask_of(m, tuple(item['box']), grow)
+            mask = mask_of(m, tuple(item['box']), tuple(item.get('grow', grow)))
             fill(m, mask, tuple(item['donor']), detail=int(item.get('detail', 0)),
                  edges=item.get('edges', 'colour'))
             erased.append(item['name'])

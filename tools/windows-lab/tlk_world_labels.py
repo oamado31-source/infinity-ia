@@ -33,6 +33,7 @@ from infinity_ai.gamedata.tlk import append_strings, replace_string, strings  # 
 from infinity_ai.geography.world_state import label_texts  # noqa: E402
 from lab_ssh import SshByteSource, run_ps, ssh_from_env, write_file_chunked  # noqa: E402
 from migrate_save_worldmap import game_running  # noqa: E402
+from rebind_caches import other_caches  # noqa: E402
 
 CLASSES = ROOT / 'knowledge' / 'geography' / '1369-DR' / 'classificacao-areas.v1.json'
 UNREACHABLE, UNREACHABLE_PT = 'Unreachable', 'Inacessível'
@@ -154,7 +155,15 @@ if (-not (Test-Path -LiteralPath $b)) {{ Copy-Item -LiteralPath '{win}' -Destina
     registry.parent.mkdir(parents=True, exist_ok=True)
     registry.write_text(json.dumps(reg, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(f'dialog.tlk gravado e conferido; registro: {registry}')
-    print('a impressão da instalação mudou: leve os caches com rebind_caches.py e fixe um manifesto')
+    # The dialog.tlk is part of the build fingerprint; the atlas keeps to the curated build.
+    fp = classes['build_fingerprint']
+    others = other_caches(fp)
+    if others:
+        print(f'a impressão da instalação mudou e há caches da build {fp[7:19]} ({", ".join(others)}): '
+              'leve-os com rebind_caches.py e fixe um manifesto')
+    else:
+        print(f'a impressão da instalação mudou com o dialog.tlk; o atlas segue a build curada '
+              f'{fp[7:19]}, e nenhum outro cache usa essa build')
     return 0
 
 

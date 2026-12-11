@@ -23,6 +23,17 @@ def short(fp: str) -> str:
     return 'install-' + fp.split(':', 1)[-1][:16]
 
 
+# The caches of the other tools (dialogue, encyclopedia, creatures). The atlas files (knowledge/)
+# are read by the curated build of the area classes, never by the live fingerprint (S3m, 2026-12-10).
+OTHER_KINDS = ('encyclopedia', 'resources', 'templates')
+
+
+def other_caches(fp: str, home: Path = HOME) -> list[str]:
+    """The kinds of cache, other than the atlas's, that exist for build `fp`: only these need
+    rebind() when a change to dialog.tlk moves the live fingerprint."""
+    return [k for k in OTHER_KINDS if (home / k / short(fp)).exists()]
+
+
 def rebind(old: str, new: str, home: Path = HOME) -> list[str]:
     """Copy every cache folder of `old` to `new` (fingerprint field replaced); merge the creature
     registry (entries of `new` win); update the quest catalog. Returns what changed."""

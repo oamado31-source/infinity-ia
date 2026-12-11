@@ -20,6 +20,11 @@ them all but the one under the cursor when it opens, and lights them again when 
 places, sea crossings and the area marked for removal carry their caption from the build's map for
 that, and nothing else: the module never writes their bits. An area kept under the icon of the
 place it shares (slice 3a, `same_place`) is left out: no bits, no label.
+
+A locality the mod later swaps for another version of the same place (`versions` in the corrections,
+2026-12-09) names the versions it gives way to (`gives_way`): once the game shows any of them (bit 1,
+which only the mod's own script or dialogue sets on a quest place), the module stops writing the
+first version's bits, and the map keeps the version the mod chose.
 """
 from __future__ import annotations
 
@@ -108,7 +113,8 @@ def state_areas(classes: dict, labels: dict[str, dict],
 
 def render_state(classes: dict, world: WorldMap, labels: dict[str, dict],
                  known: list[str] | tuple[str, ...] = (), world_map: str = 'WORLDMAP',
-                 hidden: set[str] | frozenset[str] = frozenset()) -> str:
+                 hidden: set[str] | frozenset[str] = frozenset(),
+                 versions: dict[str, list[str]] | None = None) -> str:
     entries = map_entries(world)
     on_map = {r for r, _, _ in entries}
     areas = state_areas(classes, labels, map_captions(world))
@@ -120,6 +126,16 @@ def render_state(classes: dict, world: WorldMap, labels: dict[str, dict],
     missing = sorted(set(areas) - on_map)
     if missing:
         raise ValueError(f'classified areas not on the map: {missing[:5]}')
+    gives_way: dict[str, list[str]] = {}
+    for first, later in (versions or {}).items():
+        key = _resref(first)
+        later = [_resref(r) for r in later]
+        if areas.get(key, {}).get('add') != LOCALITY_BITS:
+            raise ValueError(f'{key} is not a locality the module opens')
+        bad = [r for r in later if r not in on_map or 'add' in areas.get(r, {}) or r == key]
+        if not later or bad:
+            raise ValueError(f'{key}: later versions must be on the map and closed: {bad or later}')
+        gives_way[key] = later
     flat = ', '.join(f'"{r}", {x}, {y}' for r, x, y in entries)
     revision = 'sha256:' + hashlib.sha256(flat.encode()).hexdigest()
     lines = [f'-- {SCHEMA}: generated, data only (ADR-0158 slice 2, ADR-0159)',
@@ -137,6 +153,8 @@ def render_state(classes: dict, world: WorldMap, labels: dict[str, dict],
             parts += [f'known = {item["known"]}', f'unknown = {item["unknown"]}']
         if 'label' in item:
             parts.append(f'label = {item["label"]}')
+        if key in gives_way:
+            parts.append('gives_way = { ' + ', '.join(f'"{r}"' for r in gives_way[key]) + ' }')
         lines.append(f'    ["{key}"] = {{ {", ".join(parts)} }},')
     lines.append('  },')
     lines.append('  known = {')

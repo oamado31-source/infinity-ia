@@ -156,8 +156,9 @@ def main() -> int:
     registry['installed'] = True
     (out_dir / 'world-map.json').write_text(json.dumps(registry, indent=2, ensure_ascii=False) + '\n',
                                             encoding='utf-8')
+    # The override is not part of the build fingerprint (exe, chitin.key, DLLs, dialog*.tlk):
+    # installing the map moves only the modpack hash, and no cache has to follow it (S3m).
     print(f'instalado no override: {WMP_NAME}; registro: {out_dir / "world-map.json"}')
-    print('a impressão da instalação mudou: leve os caches com rebind_caches.py e fixe um manifesto')
     return 0
 
 

@@ -221,6 +221,17 @@ class StateFileTests(unittest.TestCase):
         self.assertNotIn('["AR0700"]', text)                               # under another icon
         self.assertIn('"AR0700",', text)                                   # still in the map
 
+    def test_a_first_version_names_the_versions_it_gives_way_to(self):
+        world = parse_wmp(wmp(NEW, CAPTIONS))[0]
+        text = render_state(CLASSES, world, LABELS, versions={'nw1000': ['ar2500']})
+        self.assertIn('["NW1000"] = { add = 7, gives_way = { "AR2500" } },', text)
+        for bad in ({'AR2500': ['NW1000']},             # the first is not a locality the module opens
+                    {'NW1000': ['AR0700']},             # a later version the module opens itself
+                    {'NW1000': ['PF9999']},             # not on the map
+                    {'NW1000': []}):
+            with self.assertRaises(ValueError):
+                render_state(CLASSES, world, LABELS, versions=bad)
+
 
 STATE_ENGINE = """
 current_wm = "worldmap"
@@ -328,6 +339,22 @@ class ModuleStateTests(unittest.TestCase):
         self.step()
         self.step()
         self.assertEqual(len(self.queued()), before)        # idempotent: nothing more to write
+
+    def test_the_mod_s_later_version_keeps_the_first_closed(self):
+        self.g.files['INFAIWMS'] = render_state(CLASSES, parse_wmp(wmp(NEW, CAPTIONS))[0], LABELS,
+                                                ['AR0700'], versions={'NW1000': ['AR2500']})
+        self.build_map()
+        self.step()
+        self.assertIn('AddWorldmapAreaFlag("NW1000",1)', self.queued())   # not revealed yet: opens
+        self.step(1000)
+        self.lua.execute('world[3].m_dwFlags = 5')                          # the mod reveals the later
+        self.lua.execute('world[5].m_dwFlags = 0')                          # and hides the first
+        before = len(self.queued())
+        self.step()
+        self.step()
+        self.assertFalse(any('"NW1000"' in q for q in self.queued()[before:]))
+        self.assertEqual(self.area(5)[0], 0)                                # stays as the mod left it
+        self.assertEqual(self.area(3)[0], 5)                                # the later version: untouched
 
     def test_the_label_follows_the_cursor(self):
         self.build_map()

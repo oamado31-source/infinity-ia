@@ -1561,12 +1561,33 @@ end
 
 -- O que falta escrever: { flags = { {resref, bit}, ... }, labels = { {ud, strref, resref}, ... } }.
 -- Com o mapa aberto (open), so a area sob o cursor (indice hover, base 0) tem legenda.
+-- Os bits de cada area do mapa ativo, por resref.
+local function infai_wms_flags_by_area(list)
+	local out = {}
+	for _, a in ipairs(list) do
+		local ok, flags = pcall(function() return a[4].m_dwFlags end)
+		out[a[1]] = (ok and type(flags) == "number") and flags or 0
+	end
+	return out
+end
+
+-- A primeira versao de um lugar que o mod troca por outra (gives_way, 2026-12-09) deixa de
+-- receber bits assim que o jogo mostra qualquer das outras (bit 1, que so o mod liga).
+local function infai_wms_gave_way(item, by_area)
+	if type(item.gives_way) ~= "table" then return false end
+	for _, r in ipairs(item.gives_way) do
+		if infai_wms_has(by_area[r] or 0, 1) then return true end
+	end
+	return false
+end
+
 local function infai_wms_needed(d, list, open, hover)
 	local need = { flags = {}, labels = {} }
+	local by_area = infai_wms_flags_by_area(list)
 	for i, a in ipairs(list) do
 		local item = d.areas[a[1]]
 		if type(item) == "table" then
-			if type(item.add) == "number" then
+			if type(item.add) == "number" and not infai_wms_gave_way(item, by_area) then
 				local ok, flags = pcall(function() return a[4].m_dwFlags end)
 				flags = (ok and type(flags) == "number") and flags or 0
 				for _, b in ipairs({ 1, 2, 4 }) do

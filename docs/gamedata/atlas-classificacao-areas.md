@@ -47,6 +47,8 @@
 
 **Revisão das ligações de mão única (2026-12-08, mantenedor):** 15 áreas onde o grupo só chega pela história passam de localidade a lugar de quest: as segundas versões que o PoF troca por script, as áreas aonde um diálogo leva o grupo e o Palácio Ducal do SoD (`atlas-correcoes-mapa.md`). Ficam 198 localidades, 91 lugares de quest, 8 travessias por mar e 1 área a retirar.
 
+**Revisão das pendências menores (2026-12-09, mantenedor, S3m):** o Mosteiro dos Devotos de Torm (PF0681) e a Planície Gelada (PF0084) passam de localidade a lugar de quest, porque só se chega a eles pela história do mod (`atlas-correcoes-mapa.md`, "A versão certa no ícone"). Ficam 196 localidades, 93 lugares de quest, 8 travessias por mar e 1 área a retirar.
+
 ## O efeito no caminho
 
 Com só as localidades abertas, de Beregost às Montanhas Fronteiriças são 84 h: Beregost, BG3800, BG4300, Nashkel, Portões de Athkatla, Torre do Vigia, OH4200 e AR5200.

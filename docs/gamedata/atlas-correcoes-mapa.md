@@ -61,6 +61,13 @@ A 3a deixava as localidades de terra em 26 grupos sem caminho entre si. A 3b lig
 
 **Targos fica pelas Docas** (decisão do mantenedor na S3g, 2026-12-08). A Targos do IWD2 (IW1100) não tem saída para o mapa-múndi: no IWD2, sai-se dela por script. Por isso as estradas do Norte saem das Docas de Targos do PoF (PF0025), e a Targos do IWD2 ficou sem ligação pelo mapa, para o mapa não levar o grupo a um lugar sem saída.
 
+**A Targos do IWD2 fica escondida sob a Paliçada** (decisão do mantenedor, 2026-12-09). No jogo:
+- a viagem chega à Paliçada (IW1200), e o mapa abre ali, com as Docas a 0 h;
+- o portão da Paliçada (`AR1200_Door1_Gate`) vem fechado e trancado, sem chave, no próprio ARE, e só a história do IWD2 o abre;
+- os NPCs de Targos falam no log do outro lado do portão.
+
+A IW1100 entrou no `same_place`, sob a IW1200, como a IW1000 sob as Docas. Ela continua no arquivo para quando o portão abrir.
+
 **As ligações de mão única:** o mapa da build tem 105 ligações de mão única entre localidades, quase todas do PoF. Uma delas, Easthaven → Docas, deixava Targos a 1044 h de Easthaven, e a volta entrou na 3b. As outras foram revistas depois (seção "As ligações de mão única", abaixo). O gerador aceita acrescentar só o sentido que falta (`two_way: false`).
 
 **A direção e a chegada:** a direção da ligação sai da posição das duas áreas, pelo eixo que mais muda. A entrada no destino é a que as outras ligações até ele mais usam. Se nenhuma ligação chega, vale a primeira entrada do ARE dele.
@@ -100,9 +107,9 @@ Aprovada pelo mantenedor em 2026-12-08. A prova no jogo está em `docs/evidence/
 - **As áreas aonde um diálogo ou script leva o grupo,** sem estrada que chegue: PF0067, PF0082, PF0083, PF0018, PF0009, PF0319 e PF0680.
 - **O Palácio Ducal do SoD (BD0010).**
 
-As primeiras versões continuam localidades: Silwaned (PF0080), Mosteiro (PF0681), Montanhas (PF0081) e Torre (PF0017). A evidência de cada área está na nota dela, em `classificacao-areas.v1.json`.
+As primeiras versões continuam localidades: Silwaned (PF0080), Montanhas (PF0081) e Torre (PF0017). O Mosteiro (PF0681) também ficou localidade, até a S3m o passar a lugar de quest (abaixo). A evidência de cada área está na nota dela, em `classificacao-areas.v1.json`.
 
-**Bloco 2: 31 voltas de estradas do jogo (`reverse`).** Eram 32. A da Pass saiu na prova (abaixo).
+**Bloco 2: 31 voltas de estradas do jogo (`reverse`).** Eram 32. A da Pass saiu na prova (abaixo), e a AR0020 → PF0681 saiu na S3m, porque um lugar de quest não recebe estrada. Ficam 30.
 - A volta é a mesma estrada: tem as horas e os encontros da ida, copiados do registro do jogo.
 - A chegada é pela entrada que as ligações do jogo até a área já usam.
 - Entram as estradas cuja volta não existia ou passava de 1,5 vez a ida.
@@ -110,7 +117,7 @@ As primeiras versões continuam localidades: Silwaned (PF0080), Mosteiro (PF0681
 
 **Bloco 3: o que fica como está.**
 - **47 ligações** com volta de no máximo 1,5 vez a ida, a maioria igual ou mais curta. O jogo já escolhe o caminho mais curto.
-- **AR1600, BG1008, BG1500, BG2000 e IW1100** continuam como no jogo.
+- **AR1600, BG1008 e BG2000** continuam como no jogo. A IW1100 e a BG1500 ficaram escondidas na S3m (2026-12-09).
 
 **Os ajustes da prova S3i** (aprovados pelo mantenedor em 2026-12-08). Na prova, todo o leste de Águas Profundas passava de 300 h: o Castelo Lança-de-dragão dava 328 h.
 - **A causa:** o Baldur's Gate do PoF (PF0020) não tinha estrada até o do EET. De Águas Profundas ao SoD, o motor dava a volta por Athkatla.
@@ -136,7 +143,7 @@ As primeiras versões continuam localidades: Silwaned (PF0080), Mosteiro (PF0681
 
 - **Athkatla dá 300 h no jogo, e não 164.** O PoF tem duas ligações da Priests City (PF0029) a Athkatla, uma de 24 h e outra de 160 h. O motor usou a de 160 h: Village (PF0065) 100 h, mais 40 h até a Priests City, mais 160 h, dá exatamente 300. A simulação escolhe a ligação mais curta e não reproduz em todos os casos como o motor escolhe entre ligações repetidas. Para as horas, vale o que o jogo mostra.
 
-**Resultado:** as 189 localidades de terra se alcançam umas às outras nos dois sentidos. Fora delas, só ficam isoladas a BG1500 e a IW1100, as duas já conhecidas.
+**Resultado:** as 189 localidades de terra se alcançam umas às outras nos dois sentidos. Fora delas, só ficam isoladas a BG1500 e a IW1100, as duas já conhecidas. Depois, a IW1100 ficou escondida sob a Paliçada (2026-12-09), e a BG1500, que é o norte da Ilha de Balduran e se alcança a pé pela BG2000, ficou escondida sob a ilha (2026-12-09).
 
 ## As horas do PoF (CR-2026-048)
 
@@ -167,19 +174,37 @@ As primeiras versões continuam localidades: Silwaned (PF0080), Mosteiro (PF0681
 
 **Ficam como estão:** as horas de dentro do BG1/EET, que são a compressão do próprio jogo, e as do SoD, que batem com o pôster.
 
+## A versão certa no ícone (S3m)
+
+**Aprovada pelo mantenedor em 2026-12-09 e conferida no jogo na S3m.** O PoF troca algumas áreas por uma segunda versão no mesmo ponto: esconde a primeira com `HideAreaOnMap` e revela a segunda com `RevealAreaOnMap`. O módulo só acrescenta bits e reabria a primeira versão.
+
+**A regra "a segunda versão manda":**
+- a chave `versions` das correções lista, para cada primeira versão, as segundas;
+- o `INFAIWMS.lua` dá à primeira versão `gives_way = { ... }`;
+- o módulo deixa de acrescentar bits à primeira versão assim que qualquer das segundas tem o bit 1. Nos lugares de quest, só os scripts do mod ligam esse bit.
+
+| Primeira versão | Segundas versões | Quem troca |
+|---|---|---|
+| Torre de Gradaka (PF0017) | PF0055 | os diálogos GFALCON1 e ELWIN1 |
+| Montanhas do Pôr do Sol (PF0081) | PF8100, PF0681, PF8500 | PFKAR2.bcs revela a PF8100; ar0020.bcs esconde a PF0081 e a PF8100 e revela o mosteiro (PF0681 ou PF8500, conforme PF0384.bcs) |
+| Silwaned (PF0080) | PF0A80 | PF0A80.bcs, ao entrar |
+
+**As outras correções do mesmo passo:**
+- **A PF0681 (Mosteiro dos Devotos de Torm) vira lugar de quest.** Só se chega a ela pela história do mod. Com isso, sai o problema dos dois lugares no mesmo ponto das Montanhas.
+- **A PF0084 (Planície Gelada) vira lugar de quest.** Ela só se liga aos dois mosteiros, e os diálogos CLC4MOD e PRTC2MOD a revelam.
+- **A PF0133 (segunda versão da Aldeia) fica escondida sob a PF0033** (`same_place`).
+
+**O resultado:** 193 áreas com bits. A rede só por terra é um grupo só, de 186 localidades.
+
 ## O que fica para depois
 
 - **SPEC-017 F5:**
   - A compra abre a travessia escrevendo o bit 4 pelo gateway. Nunca com `LeaveAreaLUA` para uma área que não é nossa (ADR-0146).
   - Nas Moonshae, abre as três áreas mostradas.
   - A passagem vale para uma viagem só, de ida ou de volta, e quem vende é um NPC do porto ou um nosso, se o porto não tiver (mantenedor, 2026-12-08; `passagens-por-mar.v1.json`).
-- **A versão certa no ícone:** quando o PoF troca a primeira versão de um lugar pela segunda, o ícone deveria levar à segunda. Isso fica com o mecanismo "a quest abre o lugar" (ADR-0158, item 7).
-- **Kuldahar → Dente do Wyrm:** dá 384 h direto, contra 112 h pelas Profundezas de Dorn, que são lugar de quest fechado. São as horas do próprio IWD1 (Olho do Dragão 72 h, Profundezas de Dorn 80 h, Mão Decepada 120 h), sem milhas no cânone; revistas na CR-2026-048 e mantidas.
-- **As localidades sem nome em pt-BR:** resolvidas no bloco 5 da curadoria dos nomes (S3j, 2026-12-08). Só a BG1500 e a OH1000 continuam sem legenda.
-- **Dois lugares no mesmo ponto:** as Montanhas do Pôr do Sol (PF0081) e o Mosteiro dos Devotos (PF0681) estão nas mesmas coordenadas. Isso fica para o retoque da imagem.
+- **Kuldahar → Dente do Wyrm:** a ligação direta tem 384 h, mas o mapa sai por 112 h, pelas Profundezas de Dorn (80 + 32), que são localidade aberta. A CR-2026-048 as tratava por engano como lugar de quest fechado. O mesmo acontece com a Mão Decepada → Dente do Wyrm: 288 h direto, 80 h pelas Profundezas. As horas são do próprio IWD1, e os livros não dão milhas. O mantenedor decidiu deixar como está (2026-12-09). Se o jogo um dia mostrar outro número que não 112 h, as diretas passam a valer a soma.
+- **As localidades sem nome em pt-BR:** resolvidas no bloco 5 da curadoria dos nomes (S3j, 2026-12-08). Só a OH1000 continua sem legenda; a BG1500 ficou escondida sob a Ilha de Balduran (2026-12-09).
 - **A volta das travessias da história** (Brynnlaw, Ilha de Balduran) fica com a condição da história, na F5 ou na quest.
-- **A Targos do IWD2 (IW1100)** precisa de uma saída para o mapa-múndi antes de voltar às estradas, por exemplo uma região de viagem no ARE, só no override do laboratório.
-- **A BG1500**, uma área do EET sem nome, sem ligações e fora do mapa (flags 0x2), ficou como localidade na fatia 1. Falta saber o que ela é antes de ligá-la ou retirá-la.
 - **O preço da passagem de barco** foi resolvido em 2026-12-08 na SPEC-017, com a regra de convés e cabine em `passagens-por-mar.v1.json`: 7,5 pp no convés ou 4 po na cabine de Águas Profundas às Moonshae. O que segue é o histórico da busca.
 - **A busca do preço** (pedido do mantenedor, 2026-12-08), para a F5. Cada travessia vai ter preço, tirado dos livros de AD&D e de Forgotten Realms, com fonte e página, e curado como as milhas. A preferência é o *Aurora's Whole Realms Catalogue* ou o *Of Ships and the Sea*; nenhum dos dois está na pasta de livros do mantenedor.
   - **Uma primeira busca** nos livros do mantenedor ainda não achou uma tabela de passagens. Por enquanto só há taxas de porto e de atracação:

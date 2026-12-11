@@ -149,8 +149,10 @@ class CuratedClassesFileTest(unittest.TestCase):
     def test_maintainer_decisions(self):
         by = {a['resref']: a for a in self.doc['areas']}
         # 71 in the curation of 2026-12-07, plus the four Moonshae of the sea slice and the 15
-        # places reached only by the story of the one-way review (both 2026-12-08)
-        self.assertEqual(sum(a['decision'] == 'MAINTAINER' for a in self.doc['areas']), 90)
+        # places reached only by the story of the one-way review (both 2026-12-08), plus the
+        # monastery and the Frozen Plain that only the mod reveals (the right version on the icon,
+        # 2026-12-09)
+        self.assertEqual(sum(a['decision'] == 'MAINTAINER' for a in self.doc['areas']), 92)
         for r in ('PF0039', 'PF0040', 'PF0041', 'PF4001'):
             self.assertEqual(by[r]['class'], 'SEA_CROSSING')
         self.assertEqual(by['PF0062']['class'], 'REMOVE')
@@ -158,7 +160,7 @@ class CuratedClassesFileTest(unittest.TestCase):
         self.assertEqual(by['AR1500']['access_via'], 'AR1600')
         self.assertEqual(by['ID1000']['class'], 'LOCALITY')
         self.assertEqual(by['AR2500']['class'], 'QUEST_PLACE')
-        for r in ('PF0A80', 'PF1319', 'PF8100', 'PF0067', 'BD0010'):
+        for r in ('PF0A80', 'PF1319', 'PF8100', 'PF0067', 'BD0010', 'PF0681', 'PF0084'):
             self.assertEqual((by[r]['class'], by[r]['decision']), ('QUEST_PLACE', 'MAINTAINER'))
         self.assertEqual(by['PF0080']['class'], 'LOCALITY')         # the first Silwaned stays
 

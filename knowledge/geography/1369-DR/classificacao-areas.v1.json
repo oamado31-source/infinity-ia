@@ -2038,10 +2038,11 @@
     },
     {
       "resref": "PF0084",
-      "class": "LOCALITY",
-      "decision": "RULE",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
       "rule": "OUTDOOR",
-      "rule_confidence": "MEDIUM"
+      "rule_confidence": "MEDIUM",
+      "note": "Planície Gelada: só se liga aos dois mosteiros (PF0681 e PF8500), e os diálogos CLC4MOD e PRTC2MOD do PoF a revelam; versão certa no ícone, 2026-12-09"
     },
     {
       "resref": "PF0133",
@@ -2068,10 +2069,11 @@
     },
     {
       "resref": "PF0681",
-      "class": "LOCALITY",
-      "decision": "RULE",
+      "class": "QUEST_PLACE",
+      "decision": "MAINTAINER",
       "rule": "OUTDOOR",
-      "rule_confidence": "MEDIUM"
+      "rule_confidence": "MEDIUM",
+      "note": "Mosteiro dos Devotos de Torm: só se chega pela história do mod (ar0020.bcs revela, depois das Montanhas do Pôr do Sol); estava no mesmo ponto que a PF0081; versão certa no ícone, 2026-12-09"
     },
     {
       "resref": "PF0780",
@@ -2160,8 +2162,8 @@
     }
   ],
   "summary": {
-    "LOCALITY": 198,
-    "QUEST_PLACE": 91,
+    "LOCALITY": 196,
+    "QUEST_PLACE": 93,
     "SEA_CROSSING": 8,
     "REMOVE": 1
   },
@@ -2169,6 +2171,6 @@
     "curated_by": "claude-code",
     "checked_by": "mantenedor",
     "checked_at": "2026-12-07",
-    "note": "ADR-0158: decisões do mantenedor nas áreas de confiança baixa, em conflito ou isoladas; as demais seguem a proposta por regras. Revisão de 2026-12-08 (fatia do mar), também do mantenedor: as quatro áreas das Ilhas Moonshae (PF0039, PF0040, PF0041, PF4001) passam de localidade a travessia por mar. Revisão das ligações de mão única (2026-12-08), também do mantenedor: 15 áreas onde o grupo só chega pela história (as segundas versões que o PoF troca por script, as áreas aonde um diálogo leva o grupo e o Palácio Ducal do SoD) passam de localidade a lugar de quest."
+    "note": "ADR-0158: decisões do mantenedor nas áreas de confiança baixa, em conflito ou isoladas; as demais seguem a proposta por regras. Revisão de 2026-12-08 (fatia do mar), também do mantenedor: as quatro áreas das Ilhas Moonshae (PF0039, PF0040, PF0041, PF4001) passam de localidade a travessia por mar. Revisão das ligações de mão única (2026-12-08), também do mantenedor: 15 áreas onde o grupo só chega pela história (as segundas versões que o PoF troca por script, as áreas aonde um diálogo leva o grupo e o Palácio Ducal do SoD) passam de localidade a lugar de quest. Na versão certa no ícone (2026-12-09), também do mantenedor: o Mosteiro dos Devotos de Torm (PF0681) passa de localidade a lugar de quest, porque só o script ar0020.bcs do PoF o revela, e a Planície Gelada (PF0084), que só se liga aos mosteiros e que os diálogos CLC4MOD e PRTC2MOD revelam, também."
   }
 }

@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools' / 'windows-lab'))
 
-from rebind_caches import rebind, short  # noqa: E402
+from rebind_caches import other_caches, rebind, short  # noqa: E402
 
 OLD, NEW = 'sha256:' + 'a' * 64, 'sha256:' + 'b' * 64
 
@@ -37,6 +37,16 @@ class RebindTests(unittest.TestCase):
             self.assertEqual({e['resref']: e['v'] for e in reg['templates']},
                              {'IAPIRCV': 1, 'IADORAN': 2})          # the rebuilt one wins
             self.assertEqual(rebind(OLD, OLD, home), [])
+
+    def test_only_the_other_tools_caches_ask_for_a_rebind(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            (home / 'knowledge' / short(OLD)).mkdir(parents=True)     # the atlas: never
+            self.assertEqual(other_caches(OLD, home), [])
+            (home / 'templates' / short(OLD)).mkdir(parents=True)
+            (home / 'encyclopedia' / short(OLD)).mkdir(parents=True)
+            self.assertEqual(other_caches(OLD, home), ['encyclopedia', 'templates'])
+            self.assertEqual(other_caches(NEW, home), [])
 
 
 if __name__ == '__main__':

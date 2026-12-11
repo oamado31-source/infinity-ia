@@ -169,6 +169,16 @@ class KingdomTests(unittest.TestCase):
         self.assertNotEqual(m.rgb(130, 72), GROUND)          # the letter
         self.assertEqual(m.rgb(20, 20), GROUND)              # the draft's letter is not there
 
+    def test_a_region_name_takes_the_region_ink(self):
+        font = tiny_font()
+        r = self.recipe(font)
+        r['style']['region_ink'] = [10, 20, 200]
+        r['blocks'][0]['labels'][0]['kind'] = 'region'
+        m = read_mos(build_mos(scene()))
+        apply_kingdoms(m, r, font)
+        c = m.rgb(130, 72)
+        self.assertGreater(c[2], c[0])                       # blue, not the red ink
+
     def test_the_same_inputs_give_the_same_image(self):
         font = tiny_font()
         a, b = read_mos(build_mos(scene())), read_mos(build_mos(scene()))

@@ -236,7 +236,7 @@ A faixa "Elturel" também fica (mantenedor, 2026-12-10): a PF0029 continua "Cida
   - `--candidates NOME` faz uma folha com cinco doadores.
 - **As folhas** ficam fora do repositório, em `~/.infinity-ai/lab-evidence/spec015-retoque/`.
 
-## Os nomes dos reinos (bloco 1, S3o)
+## Os nomes dos reinos (blocos 1 e 2, S3o e S3p)
 
 **Pedido do mantenedor em 2026-12-10. O bloco 1 foi aprovado e conferido no jogo na S3o.** O fundo do BP-BGT cobre Faerûn inteira. Os reinos têm só uma faixa pequena, em maiúsculas, que se confunde com os nomes das cidades. Calimshan, Sembia e Thay não têm nome nenhum. Agora cada reino ganha um nome grande, pintado direto no mapa, e as fronteiras ficam marcadas.
 
@@ -277,6 +277,17 @@ A faixa "Elturel" também fica (mantenedor, 2026-12-10): a PF0029 continua "Cida
   - as fontes, as estimativas e o `checked_by`.
 - **A ferramenta** `retouch_world_map.py` aplica o retoque e depois os blocos aprovados. Um bloco sem `checked_by` fica de fora.
 - **A conferência automática:** nenhum nome e nenhum trecho de fronteira passa a menos de 22 px de um ícone, nem por cima de uma faixa de nome.
+
+### O bloco 2: o Norte e as Terras Centrais Ocidentais (S3p)
+
+**Aprovado pelo mantenedor e conferido no jogo em 2026-12-11.** Em 1369 essa parte do mapa não tem reino com fronteira, só cidades-estado e regiões. A Liga das Marcas Prateadas só é formada em 1371 (*Silver Marches*, "The Lay of the Land").
+
+**A decisão do mantenedor:**
+- **"Moonshae"** sai em vermelho, como reino. Os reis dos Ffolk devem lealdade ao Grande Rei em Caer Callidyrr (*Player's Guide to the Forgotten Realms*), e a rainha Alicia foi coroada em 1365 (*The North: Guide to the Savage Frontier*). A fronteira do reino é o mar, então ele não tem tracejado. A faixa pequena "Moonshae Isles" fica, porque é um nome de região.
+- **"The North" e "The Western Heartlands"** saem grandes, na mesma fonte, mas em azul-escuro, a cor dos nomes de região já pintados ("The High Ice", "The Shaar"). Não têm fronteira. No mapa, vermelho passa a ser reino, e azul, região.
+- **"The Western Heartlands"** vai em duas linhas, entre o Chionthar e as Montanhas do Pôr do Sol. A faixa entre Baldur's Gate e Elturel é a mais cheia de ícones do mapa, e uma linha só não cabia em nenhum lugar livre.
+
+**Na lista e no módulo:** um nome com `kind: "region"` usa `style.region_ink`. As faixas de "Evermoor" e "The Crags" não estavam no levantamento automático, por isso "The North" foi afastado delas à mão.
 
 ## O que fica para depois
 

@@ -196,6 +196,46 @@ As primeiras versões continuam localidades: Silwaned (PF0080), Montanhas (PF008
 
 **O resultado:** 193 áreas com bits. A rede só por terra é um grupo só, de 186 localidades.
 
+## O retoque da imagem (fatia 4, D3, S3n)
+
+**Aprovado pelo mantenedor em 2026-12-10 e conferido no jogo na S3n.** O fundo do mapa (`WORLDMAP.MOS` do BP-BGT) tem nomes pintados em faixas de pergaminho. Onde a faixa repete o nome de uma localidade com ícone, a legenda do motor em pt-BR sai em cima dela, e o nome aparece duas vezes. Essas faixas saem.
+
+**O levantamento:** são 82 faixas pintadas na região dos ícones, 48 delas a menos de 200 px de uma localidade. Só seis repetem o nome de uma localidade:
+
+| Faixa | Localidade | Doador | Modo |
+|---|---|---|---|
+| Kuldahar | ID2100 | (−104, 106) | inteiro |
+| The Coldwood | NW3400 Bosque Frio | (160, −8) | inteiro |
+| The Moonwood | NW3500 A Floresta da Lua | (28, 76) | inteiro |
+| Sunset Mountains | PF0081 Montanhas do Pôr do Sol | (130, −50) | inteiro |
+| The Cloudpeaks | OH3000 Picos das Nuvens | (−20, 106) | inteiro |
+| Trademeet | AR2000 Encontro Comercial | (160, −68) | trama (detail 4) |
+
+**O que fica:**
+- os títulos dos quadros das cidades (D4);
+- os nomes de regiões;
+- os lugares que são só pintura, como Esmeltaran, Murann e Darromar;
+- os nomes dos lugares de quest, que não levam legenda.
+
+A faixa "Elturel" também fica (mantenedor, 2026-12-10): a PF0029 continua "Cidade dos Sacerdotes", porque não há fonte que diga que ela é Elturel.
+
+**O método** está em `src/infinity_ai/geography/map_retouch.py`:
+- a faixa é o bege com letras pretas, e a máscara é a caixa curada com uma folga para os rolos;
+- cada faixa é coberta por um pedaço de chão vizinho, o "doador", que é deslocado e curado à mão;
+- o preenchimento é um clone sem emenda (Poisson): o tom vem da borda do buraco, e a trama vem do doador;
+- **o modo "trama"** (`detail`) é para chão plano. Do doador vem só a trama fina, sem a luz e a sombra do lugar de onde ele vem. Em Trademeet, o doador inteiro deixava uma mancha clara, que o mantenedor viu no jogo;
+- a cor de cada pixel volta para a paleta do próprio ladrilho, que não muda. Os ladrilhos que não são tocados saem byte a byte iguais.
+
+**Onde fica cada coisa:**
+- **A lista** (`knowledge/geography/1369-DR/retoque-mapa.v1.json`) tem só coordenadas e decisões.
+- **A ferramenta** (`tools/windows-lab/retouch_world_map.py`):
+  - guarda o fundo da build em `C:\InfinityLab\staging\worldmap-original`;
+  - monta o fundo novo em memória;
+  - instala no override só com o jogo fechado e a lista aprovada;
+  - `--revert` devolve o original;
+  - `--candidates NOME` faz uma folha com cinco doadores.
+- **As folhas** ficam fora do repositório, em `~/.infinity-ai/lab-evidence/spec015-retoque/`.
+
 ## O que fica para depois
 
 - **SPEC-017 F5:**

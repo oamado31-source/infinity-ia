@@ -587,6 +587,519 @@
         "checked_by": "mantenedor",
         "checked_at": "2026-12-11"
       }
+    },
+    {
+      "name": "bloco 3: o Mar das Estrelas Cadentes",
+      "erase": [
+        {
+          "name": "CORMYR",
+          "box": [
+            3442,
+            2537,
+            3535,
+            2576
+          ],
+          "donor": [
+            -152,
+            70
+          ],
+          "detail": 4
+        },
+        {
+          "name": "SEMBIA",
+          "box": [
+            4226,
+            2624,
+            4315,
+            2663
+          ],
+          "donor": [
+            -122,
+            -68
+          ],
+          "detail": 4,
+          "edges": "donor"
+        },
+        {
+          "name": "VAASA",
+          "box": [
+            4776,
+            916,
+            4875,
+            951
+          ],
+          "donor": [
+            -38,
+            70
+          ],
+          "detail": 4,
+          "edges": "donor"
+        },
+        {
+          "name": "NARFELL",
+          "box": [
+            6327,
+            1128,
+            6422,
+            1167
+          ],
+          "donor": [
+            118,
+            -20
+          ],
+          "detail": 4,
+          "edges": "donor"
+        },
+        {
+          "name": "THAR",
+          "box": [
+            4296,
+            1240,
+            4373,
+            1278
+          ],
+          "donor": [
+            10,
+            64
+          ],
+          "detail": 4
+        },
+        {
+          "name": "CORMANTHOR",
+          "box": [
+            4186,
+            1845,
+            4335,
+            1883
+          ],
+          "donor": [
+            0,
+            62
+          ],
+          "detail": 0
+        },
+        {
+          "name": "IMPILTUR",
+          "box": [
+            5508,
+            1886,
+            5611,
+            1929
+          ],
+          "donor": [
+            -14,
+            70
+          ],
+          "detail": 4
+        },
+        {
+          "name": "DAMARA",
+          "box": [
+            5434,
+            1097,
+            5528,
+            1131
+          ],
+          "donor": [
+            10,
+            58
+          ],
+          "detail": 4,
+          "edges": "donor"
+        }
+      ],
+      "labels": [
+        {
+          "name": "CORMYR",
+          "text": "Cormyr",
+          "center": [
+            3450,
+            2660
+          ],
+          "size": 100,
+          "tracking": 0.18
+        },
+        {
+          "name": "SEMBIA",
+          "text": "Sembia",
+          "center": [
+            4250,
+            2640
+          ],
+          "size": 100,
+          "tracking": 0.18
+        },
+        {
+          "name": "IMPILTUR",
+          "text": "Impiltur",
+          "center": [
+            5650,
+            2000
+          ],
+          "size": 90,
+          "tracking": 0.16
+        },
+        {
+          "name": "DAMARA",
+          "text": "Damara",
+          "center": [
+            5500,
+            1150
+          ],
+          "size": 90,
+          "tracking": 0.16
+        },
+        {
+          "name": "THE MOONSEA",
+          "kind": "region",
+          "text": "The Moonsea",
+          "center": [
+            4370,
+            1527
+          ],
+          "size": 70,
+          "tracking": 0.16
+        },
+        {
+          "name": "THE VAST",
+          "kind": "region",
+          "text": "The Vast",
+          "center": [
+            4970,
+            1970
+          ],
+          "size": 64,
+          "tracking": 0.16
+        },
+        {
+          "name": "VAASA",
+          "kind": "region",
+          "text": "Vaasa",
+          "center": [
+            4825,
+            935
+          ],
+          "size": 76,
+          "tracking": 0.16
+        },
+        {
+          "name": "THAR",
+          "kind": "region",
+          "text": "Thar",
+          "center": [
+            4334,
+            1258
+          ],
+          "size": 76,
+          "tracking": 0.16
+        },
+        {
+          "name": "NARFELL",
+          "kind": "region",
+          "text": "Narfell",
+          "center": [
+            6375,
+            1148
+          ],
+          "size": 76,
+          "tracking": 0.16
+        },
+        {
+          "name": "CORMANTHOR",
+          "kind": "region",
+          "text": "Cormanthor",
+          "center": [
+            4325,
+            1864
+          ],
+          "size": 72,
+          "tracking": 0.16
+        }
+      ],
+      "borders": [
+        {
+          "name": "Cormyr: oeste e norte (Storm Horns, High Horn, Anauroch)",
+          "points": [
+            [
+              2950,
+              2810
+            ],
+            [
+              2900,
+              2620
+            ],
+            [
+              2700,
+              2590
+            ],
+            [
+              2560,
+              2500
+            ],
+            [
+              2610,
+              2420
+            ],
+            [
+              2700,
+              2290
+            ],
+            [
+              2810,
+              2190
+            ],
+            [
+              3000,
+              2200
+            ],
+            [
+              3200,
+              2220
+            ],
+            [
+              3400,
+              2210
+            ],
+            [
+              3600,
+              2200
+            ],
+            [
+              3780,
+              2200
+            ]
+          ]
+        },
+        {
+          "name": "Cormyr-Sembia: Thunder Peaks",
+          "points": [
+            [
+              3780,
+              2200
+            ],
+            [
+              3800,
+              2300
+            ],
+            [
+              3830,
+              2450
+            ],
+            [
+              3850,
+              2530
+            ],
+            [
+              3860,
+              2650
+            ],
+            [
+              3860,
+              2760
+            ],
+            [
+              3870,
+              2900
+            ]
+          ]
+        },
+        {
+          "name": "Sembia: norte (Vales)",
+          "points": [
+            [
+              3850,
+              2530
+            ],
+            [
+              4000,
+              2530
+            ],
+            [
+              4150,
+              2535
+            ],
+            [
+              4300,
+              2535
+            ],
+            [
+              4330,
+              2400
+            ],
+            [
+              4400,
+              2350
+            ],
+            [
+              4500,
+              2300
+            ],
+            [
+              4620,
+              2290
+            ],
+            [
+              4700,
+              2290
+            ]
+          ]
+        },
+        {
+          "name": "Impiltur: oeste (Earthfast)",
+          "points": [
+            [
+              5300,
+              2420
+            ],
+            [
+              5270,
+              2330
+            ],
+            [
+              5270,
+              2250
+            ],
+            [
+              5310,
+              2100
+            ],
+            [
+              5260,
+              1900
+            ],
+            [
+              5260,
+              1750
+            ],
+            [
+              5300,
+              1650
+            ]
+          ]
+        },
+        {
+          "name": "Impiltur-Damara",
+          "points": [
+            [
+              5300,
+              1650
+            ],
+            [
+              5420,
+              1630
+            ],
+            [
+              5600,
+              1630
+            ],
+            [
+              5760,
+              1610
+            ],
+            [
+              5900,
+              1600
+            ]
+          ]
+        },
+        {
+          "name": "Damara: oeste (Galena)",
+          "points": [
+            [
+              5300,
+              1650
+            ],
+            [
+              5250,
+              1500
+            ],
+            [
+              5150,
+              1320
+            ],
+            [
+              5050,
+              1120
+            ],
+            [
+              5100,
+              1040
+            ]
+          ]
+        },
+        {
+          "name": "Damara-Vaasa: Galena oriental",
+          "points": [
+            [
+              5100,
+              1040
+            ],
+            [
+              5300,
+              1000
+            ],
+            [
+              5500,
+              960
+            ],
+            [
+              5700,
+              980
+            ],
+            [
+              5880,
+              1000
+            ]
+          ]
+        },
+        {
+          "name": "Damara: leste (Giantspire)",
+          "points": [
+            [
+              5880,
+              1000
+            ],
+            [
+              5905,
+              1130
+            ],
+            [
+              5950,
+              1250
+            ],
+            [
+              5920,
+              1400
+            ],
+            [
+              5900,
+              1600
+            ]
+          ]
+        }
+      ],
+      "sources": [
+        "Forgotten Realms Campaign Setting (revised), 'Impiltur': south of Damara, between the Earthfast Mountains and the Easting Reach",
+        "Forgotten Realms Campaign Setting (revised), 'Damara': Gareth Dragonsbane has ruled since 1359 DR, after the Witch-King of Vaasa fell",
+        "Forgotten Realms Campaign Setting (revised), 'Sembia': the elves pushed the humans back north of the River Ashaba",
+        "Forgotten Realms Campaign Setting (revised), 'The Cold Lands': Thar, Vaasa and Damara",
+        "Player's Guide to the Forgotten Realms, 'Cormyr': between the Dragonmere and Anauroch; 'News of Impiltur': the mountains of Damara's southern border"
+      ],
+      "estimates": [
+        "Cormyr: the west line follows the Storm Horns, with High Horn inside; the north line follows the edge of Anauroch, with Tilverton inside (a protectorate)",
+        "Cormyr and Sembia: the crest of the Thunder Peaks",
+        "Sembia, to the north: Deepingdale (Highmoon) and Archendale (Archenbridge) stay out, as dales; Ordulin and Yhaunn are inside",
+        "Impiltur, to the west: east of the Earthspur Mountains (the Vast), with the Earthfast Mountains, the Gray Forest and Lyrabar inside",
+        "Damara: the west line follows the Galena Mountains, with Bloodstone Pass inside; the line with Impiltur follows the range south of Praka; Darmshall stays outside",
+        "Vaasa (lawless after the Witch-King), Thar, Narfell, the Moonsea (city-states), the Vast and Cormanthor are regions, without a border line",
+        "The painted region names \"The Dalelands\" and \"The Great Dale\" stay as they are"
+      ],
+      "curation": {
+        "curated_by": "claude-code",
+        "checked_by": "mantenedor",
+        "checked_at": "2026-12-11"
+      },
+      "erase_note": "edges \"donor\": on pale ground (snow, light grass) the ground looks like a band; a border pixel that matches the donor counts as ground (fixed edge), so the patch keeps the tone around it"
     }
   ]
 }

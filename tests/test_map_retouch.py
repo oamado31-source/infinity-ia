@@ -140,6 +140,30 @@ class FillTests(unittest.TestCase):
         self.assertGreater(darkest(grain), darkest(whole) + 40)    # only its edges' grain does
 
 
+class PaleGroundTests(unittest.TestCase):
+    """Snow and light grass look like a band: with edges='donor' the border still counts as
+    ground where it matches the donor, so the patch keeps the tone around it."""
+    LIGHT, DARK = BEIGE, GROUND                     # light snow passes for a band
+
+    def mean(self, m, pts):
+        return sum(sum(m.rgb(*p)) / 3 for p in pts) / len(pts)
+
+    def patch(self, edges):
+        px = [[self.DARK if (x * 7 + y * 13) % 11 == 0 else self.LIGHT for x in range(96)]
+              for y in range(96)]                   # light snow with a sparse darker grain
+        m = read_mos(build_mos(px))
+        hole = {(x, y) for x in range(30, 66) for y in range(40, 56)}
+        for x, y in hole:
+            m.set_rgb(x, y, INK)                    # the band that was there
+        fill(m, hole, (3, 24), detail=4, edges=edges)
+        return self.mean(m, hole)
+
+    def test_the_patch_keeps_the_tone_of_pale_ground(self):
+        ground = (10 * sum(self.LIGHT) + sum(self.DARK)) / 33
+        self.assertLess(abs(self.patch('donor') - ground), 10)
+        self.assertGreater(ground - self.patch('colour'), 40)       # the old way: much darker
+
+
 class ApplyTests(unittest.TestCase):
     def recipe(self, raw, **kw):
         r = {'schema': SCHEMA, 'base_mos_sha256': sha256(raw), 'grow': [2, 2, 2, 2],

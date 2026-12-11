@@ -236,7 +236,7 @@ A faixa "Elturel" também fica (mantenedor, 2026-12-10): a PF0029 continua "Cida
   - `--candidates NOME` faz uma folha com cinco doadores.
 - **As folhas** ficam fora do repositório, em `~/.infinity-ai/lab-evidence/spec015-retoque/`.
 
-## Os nomes dos reinos (blocos 1 e 2, S3o e S3p)
+## Os nomes dos reinos (blocos 1 a 3, S3o a S3q)
 
 **Pedido do mantenedor em 2026-12-10. O bloco 1 foi aprovado e conferido no jogo na S3o.** O fundo do BP-BGT cobre Faerûn inteira. Os reinos têm só uma faixa pequena, em maiúsculas, que se confunde com os nomes das cidades. Calimshan, Sembia e Thay não têm nome nenhum. Agora cada reino ganha um nome grande, pintado direto no mapa, e as fronteiras ficam marcadas.
 
@@ -288,6 +288,35 @@ A faixa "Elturel" também fica (mantenedor, 2026-12-10): a PF0029 continua "Cida
 - **"The Western Heartlands"** vai em duas linhas, entre o Chionthar e as Montanhas do Pôr do Sol. A faixa entre Baldur's Gate e Elturel é a mais cheia de ícones do mapa, e uma linha só não cabia em nenhum lugar livre.
 
 **Na lista e no módulo:** um nome com `kind: "region"` usa `style.region_ink`. As faixas de "Evermoor" e "The Crags" não estavam no levantamento automático, por isso "The North" foi afastado delas à mão.
+
+### O bloco 3: o Mar das Estrelas Cadentes (S3q)
+
+**Aprovado pelo mantenedor e conferido no jogo em 2026-12-11.**
+
+**Os reinos de 1369, em vermelho e com tracejado:**
+
+| Reino | Fronteira traçada |
+|---|---|
+| Cormyr | as Storm Horns a oeste, com High Horn dentro; a borda de Anauroch ao norte, com Tilverton dentro (protetorado); a crista dos Thunder Peaks a leste. Fonte: *Player's Guide*, entre o Dragonmere e Anauroch |
+| Sembia | os Thunder Peaks a oeste; ao norte, Deepingdale (Highmoon) e Archendale (Archenbridge) ficam de fora, como vales, e Ordulin e Yhaunn ficam dentro. Fonte: *FR Campaign Setting* revisado |
+| Impiltur | ao sul de Damara, entre os Earthfast e o Easting Reach. A linha oeste passa a leste dos Earthspur (The Vast), com os Earthfast, a Gray Forest e Lyrabar dentro. Fonte: *FR Campaign Setting* revisado |
+| Damara | governada por Gareth Dragonsbane desde 1359. Os Galena a oeste e ao norte (com Vaasa), com o Bloodstone Pass dentro; os Giantspire a leste; ao sul, a cordilheira que a separa de Impiltur. Darmshall fica de fora, sem fonte |
+
+**As regiões, em azul e sem fronteira:** The Moonsea (cidades-estado), The Vast, Vaasa (sem lei depois do Witch-King), Thar, Narfell e Cormanthor.
+
+**Ficam como estão:** "The Dalelands" e "The Great Dale", já pintados.
+
+**Saem as oito faixas pequenas:** Cormyr, Sembia, Impiltur, Damara, Vaasa, Thar, Narfell e Cormanthor.
+
+**O desenho é estilizado.** As fronteiras seguem os rios, as montanhas e as costas do próprio mapa, e a lista registra as estimativas de cada uma.
+
+**As marcas das faixas apagadas:**
+- **O que o mantenedor viu na primeira instalação:** um retângulo mais escuro atrás de "Vaasa" e de "Damara".
+- **A causa:** em chão claro, a cor do chão passa no teste de "bege de faixa". A borda da área apagada virava borda livre, e o preenchimento se ancorava só nos poucos pixels escuros. Saía de 15 a 40 pontos mais escuro.
+- **A correção:** `fill` ganhou `edges='donor'`. Um pixel com cara de faixa na borda continua fixo quando é parecido com o pixel do doador no mesmo lugar, porque é chão.
+  - **Na lista:** um item de `erase` com `"edges": "donor"` usa esse modo; os outros não mudam. Ele vale para Vaasa, Damara, Narfell e Sembia.
+  - **Ajustes à mão:** a caixa de Damara diminuiu para não encostar no rio, e Damara e Narfell trocaram de doador. Cormanthor, no meio da floresta, passou a clonar a floresta inteira de logo abaixo (`detail` 0).
+  - **O teste:** `PaleGroundTests` reproduz o caso, com neve clara e grão escuro esparso.
 
 ## O que fica para depois
 

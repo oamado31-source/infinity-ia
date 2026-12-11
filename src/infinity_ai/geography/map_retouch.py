@@ -346,11 +346,15 @@ def _detail(m: Mos, pts, dx: int, dy: int, r: int) -> dict:
 
 
 def fill(m: Mos, mask: set, donor: tuple[int, int], *, iterations: int = 300,
-         detail: int = 0) -> None:
+         detail: int = 0, edges: str = 'colour') -> None:
     """Seamless clone: the donor's grain (its gradients) inside the hole, with the colours solved
     from the hole's border (Poisson, by over-relaxed Gauss-Seidel), so the patch takes the tone of
     the ground around it. With `detail` > 0 only the donor's fine grain is cloned (its broad light
-    and shade, over squares of 2*detail+1 pixels, is left out): for flat ground."""
+    and shade, over squares of 2*detail+1 pixels, is left out): for flat ground.
+
+    A border pixel that looks like a band (beige), lettering or a symbol is a free edge. On pale
+    ground (snow, light grass) the ground itself looks beige; with `edges='donor'` such a pixel is
+    still a fixed edge when it matches the donor's pixel at the same place, i.e. it is ground."""
     dx, dy = donor
     pts = sorted(mask)
     if detail:
@@ -366,7 +370,9 @@ def fill(m: Mos, mask: set, donor: tuple[int, int], *, iterations: int = 300,
             if not (0 <= q[0] < m.width and 0 <= q[1] < m.height):
                 continue
             if q not in mask and _is_foreign(m.rgb(*q)):
-                continue                  # a symbol or band at the border: free (Neumann) edge
+                c, s = m.rgb(*q), m.rgb(q[0] + dx, q[1] + dy)
+                if edges != 'donor' or sum(abs(c[i] - s[i]) for i in range(3)) > 60:
+                    continue              # a symbol or band at the border: free (Neumann) edge
             gq = g[q] if q in mask else source(q)
             lst.append((q, q in mask, m.rgb(*q) if q not in mask else None, gq))
         nb[p] = lst

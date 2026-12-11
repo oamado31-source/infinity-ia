@@ -394,7 +394,8 @@ def crop_rgb(m: Mos, box: tuple[int, int, int, int]) -> bytes:
     out = bytearray()
     for y in range(y0, y1):
         for x in range(x0, x1):
-            out += bytes(m.rgb(x, y))
+            inside = 0 <= x < m.width and 0 <= y < m.height
+            out += bytes(m.rgb(x, y)) if inside else b'\x10\x10\x10'   # outside: dark grey
     return bytes(out)
 
 

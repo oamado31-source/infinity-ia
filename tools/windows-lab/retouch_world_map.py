@@ -30,11 +30,14 @@ from infinity_ai.geography.map_retouch import (  # noqa: E402
     RetouchError, apply_retouch, best_donors, crop_rgb, fill, find_scrolls, forbidden_zone,
     mask_of, read_mos, sha256,
 )
+from infinity_ai.geography.map_lettering import apply_kingdoms  # noqa: E402
 from lab_ssh import SshByteSource, run_ps, ssh_from_env, write_file_chunked  # noqa: E402
 from migrate_save_worldmap import game_running  # noqa: E402
 from tlk_world_labels import CLASSES, install_dir  # noqa: E402
 
 RETOUCH = ROOT / 'knowledge' / 'geography' / '1369-DR' / 'retoque-mapa.v1.json'
+KINGDOMS = ROOT / 'knowledge' / 'geography' / '1369-DR' / 'reinos-mapa.v1.json'
+FONTS = Path.home() / '.infinity-ai' / 'fonts'
 CORRECTIONS = ROOT / 'knowledge' / 'geography' / '1369-DR' / 'correcoes-mapa.v1.json'
 ORIGINAL_DIR = r'C:\InfinityLab\staging\worldmap-original'
 MOS_NAME = 'worldmap.mos'
@@ -156,6 +159,20 @@ def main() -> int:
         sys.exit(f'retoque recusado: {exc}')
     print(f"faixas apagadas: {len(summary['erased'])} {summary['erased']}; "
           f"ladrilhos mudados: {summary['tiles']}; fundo: {summary['sha256'][:12]}")
+    if KINGDOMS.exists():
+        kingdoms = json.loads(KINGDOMS.read_text(encoding='utf-8'))
+        font_file = FONTS / kingdoms['style']['font_file']
+        if not font_file.exists():
+            sys.exit(f'falta a fonte {font_file} (licença OFL; fica fora do repositório)')
+        mk = read_mos(data)
+        try:
+            ks = apply_kingdoms(mk, kingdoms, font_file.read_bytes())
+        except RetouchError as exc:
+            sys.exit(f'nomes dos reinos recusados: {exc}')
+        data = mk.to_bytes()
+        print(f"reinos: blocos {ks['blocks']}; nomes {ks['names']}; faixas pequenas apagadas "
+              f"{ks['erased']}; ladrilhos repintados: {ks['painted_tiles']}; fundo: {sha256(data)[:12]}"
+              + (f"; blocos sem aprovação, de fora: {ks['skipped']}" if ks['skipped'] else ''))
 
     if args.install:
         if not (recipe.get('curation') or {}).get('checked_by'):
@@ -188,6 +205,16 @@ def main() -> int:
         out = EVIDENCE / 'retoque-folha.png'
         sheet(out, pairs, 300, 170)
         print(f'folha de antes e depois: {out}')
+    if KINGDOMS.exists():
+        kpairs = []
+        for block in json.loads(KINGDOMS.read_text(encoding='utf-8')).get('blocks', []):
+            for lab in block.get('labels', []):
+                c = tuple(lab['center'])
+                kpairs.append((crop_rgb(m0, _box(c, 640, 220)), crop_rgb(m1, _box(c, 640, 220))))
+        if kpairs:
+            out = EVIDENCE / 'reinos-folha.png'
+            sheet(out, kpairs, 640, 220)
+            print(f'folha dos nomes dos reinos: {out}')
     print('use --install com o jogo fechado')
     return 0
 

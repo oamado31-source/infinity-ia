@@ -1,0 +1,523 @@
+{
+ "schema": "infinity-ai.world-map-kingdoms.v1",
+ "adr": "ADR-0158, fatia dos nomes dos reinos (pedido do mantenedor, 2026-12-10)",
+ "base": "o fundo do retoque (retoque-mapa.v1.json) aplicado sobre o WORLDMAP.MOS da build",
+ "style": {
+  "font": "IM Fell English SC",
+  "font_file": "IMFeENsc28P.ttf",
+  "font_sha256": "102324fb5434bb5da7963533426b0ad44c85bbc9e7755067535c9d11464a176b",
+  "font_license": "SIL Open Font License 1.1 (Igino Marini); o arquivo fica fora do repositório",
+  "ink": [
+   118,
+   24,
+   18
+  ],
+  "opacity": 0.88,
+  "halo": [
+   236,
+   226,
+   192
+  ],
+  "halo_opacity": 0.3,
+  "halo_r": 3,
+  "border": [
+   45,
+   22,
+   16
+  ],
+  "border_width": 4,
+  "border_dash": 16,
+  "border_gap": 10,
+  "border_opacity": 0.72
+ },
+ "grow": [
+  8,
+  3,
+  8,
+  14
+ ],
+ "blocks": [
+  {
+   "name": "bloco 1: o oeste do jogo",
+   "erase": [
+    {
+     "name": "AMN",
+     "box": [
+      2189,
+      3673,
+      2258,
+      3716
+     ],
+     "donor": [
+      -164,
+      94
+     ],
+     "detail": 4,
+     "note": "a faixa pequena do reino"
+    },
+    {
+     "name": "TETHYR",
+     "box": [
+      1920,
+      4320,
+      2006,
+      4359
+     ],
+     "donor": [
+      -20,
+      64
+     ],
+     "detail": 4,
+     "note": "a faixa pequena do reino"
+    },
+    {
+     "name": "CALIMSHAN",
+     "box": [
+      2047,
+      4912,
+      2170,
+      4942
+     ],
+     "donor": [
+      -146,
+      34
+     ],
+     "detail": 4,
+     "note": "a faixa pequena do reino"
+    },
+    {
+     "name": "ERLKAZAR",
+     "box": [
+      2817,
+      4587,
+      2916,
+      4619
+     ],
+     "donor": [
+      -2,
+      94
+     ],
+     "detail": 4,
+     "note": "a faixa pequena do reino"
+    },
+    {
+     "name": "RUATHYM",
+     "box": [
+      75,
+      1896,
+      185,
+      1928
+     ],
+     "donor": [
+      136,
+      28
+     ],
+     "detail": 4,
+     "note": "a faixa pequena do reino"
+    }
+   ],
+   "labels": [
+    {
+     "name": "AMN",
+     "text": "Amn",
+     "center": [
+      1700,
+      3690
+     ],
+     "size": 110,
+     "tracking": 0.18
+    },
+    {
+     "name": "TETHYR",
+     "text": "Tethyr",
+     "center": [
+      1990,
+      4330
+     ],
+     "size": 110,
+     "tracking": 0.18
+    },
+    {
+     "name": "CALIMSHAN",
+     "text": "Calimshan",
+     "center": [
+      2130,
+      5030
+     ],
+     "size": 100,
+     "tracking": 0.16
+    },
+    {
+     "name": "ERLKAZAR",
+     "text": "Erlkazar",
+     "center": [
+      2930,
+      4560
+     ],
+     "size": 84,
+     "tracking": 0.16
+    },
+    {
+     "name": "RUATHYM",
+     "text": "Ruathym",
+     "center": [
+      190,
+      1905
+     ],
+     "size": 70,
+     "tracking": 0.14
+    }
+   ],
+   "borders": [
+    {
+     "name": "Amn: norte",
+     "points": [
+      [
+       1340,
+       3170
+      ],
+      [
+       1430,
+       3170
+      ],
+      [
+       1520,
+       3160
+      ],
+      [
+       1700,
+       3128
+      ],
+      [
+       1858,
+       3150
+      ],
+      [
+       1960,
+       3160
+      ],
+      [
+       2030,
+       3158
+      ],
+      [
+       2100,
+       3139
+      ],
+      [
+       2160,
+       3143
+      ],
+      [
+       2215,
+       3165
+      ],
+      [
+       2300,
+       3165
+      ],
+      [
+       2550,
+       3175
+      ],
+      [
+       2740,
+       3230
+      ]
+     ]
+    },
+    {
+     "name": "Amn: leste",
+     "points": [
+      [
+       2740,
+       3230
+      ],
+      [
+       2770,
+       3400
+      ],
+      [
+       2760,
+       3580
+      ],
+      [
+       2700,
+       3700
+      ],
+      [
+       2680,
+       3850
+      ],
+      [
+       2700,
+       3985
+      ]
+     ]
+    },
+    {
+     "name": "Amn-Tethyr: Estrada de Tethir",
+     "points": [
+      [
+       1425,
+       3885
+      ],
+      [
+       1650,
+       3866
+      ],
+      [
+       1700,
+       3864
+      ],
+      [
+       1800,
+       3886
+      ],
+      [
+       2000,
+       3884
+      ],
+      [
+       2250,
+       3870
+      ],
+      [
+       2450,
+       3950
+      ],
+      [
+       2580,
+       3955
+      ],
+      [
+       2700,
+       3985
+      ]
+     ]
+    },
+    {
+     "name": "Tethyr-Erlkazar: Iltkazar",
+     "points": [
+      [
+       2700,
+       3985
+      ],
+      [
+       2640,
+       4150
+      ],
+      [
+       2600,
+       4320
+      ],
+      [
+       2590,
+       4500
+      ],
+      [
+       2620,
+       4700
+      ],
+      [
+       2760,
+       4880
+      ],
+      [
+       2790,
+       4990
+      ]
+     ]
+    },
+    {
+     "name": "Tethyr-Calimshan: Memnon, Marchantes e Mir",
+     "points": [
+      [
+       1590,
+       4697
+      ],
+      [
+       1735,
+       4697
+      ],
+      [
+       1760,
+       4660
+      ],
+      [
+       1800,
+       4645
+      ],
+      [
+       1880,
+       4618
+      ],
+      [
+       1930,
+       4618
+      ],
+      [
+       1960,
+       4670
+      ],
+      [
+       2060,
+       4682
+      ],
+      [
+       2200,
+       4675
+      ],
+      [
+       2340,
+       4700
+      ],
+      [
+       2470,
+       4780
+      ],
+      [
+       2600,
+       4860
+      ],
+      [
+       2650,
+       4960
+      ],
+      [
+       2655,
+       5060
+      ],
+      [
+       2660,
+       5095
+      ],
+      [
+       2700,
+       5105
+      ],
+      [
+       2765,
+       5105
+      ]
+     ]
+    },
+    {
+     "name": "Calimshan: leste",
+     "points": [
+      [
+       2700,
+       5105
+      ],
+      [
+       2690,
+       5220
+      ],
+      [
+       2640,
+       5330
+      ],
+      [
+       2620,
+       5430
+      ]
+     ]
+    },
+    {
+     "name": "Erlkazar: norte e leste",
+     "points": [
+      [
+       2700,
+       3985
+      ],
+      [
+       2900,
+       4130
+      ],
+      [
+       3120,
+       4220
+      ],
+      [
+       3200,
+       4300
+      ],
+      [
+       3420,
+       4470
+      ],
+      [
+       3490,
+       4505
+      ],
+      [
+       3500,
+       4600
+      ],
+      [
+       3435,
+       4690
+      ],
+      [
+       3435,
+       4800
+      ]
+     ]
+    },
+    {
+     "name": "Erlkazar: sul",
+     "points": [
+      [
+       3435,
+       4800
+      ],
+      [
+       3250,
+       4880
+      ],
+      [
+       3000,
+       4930
+      ],
+      [
+       2790,
+       4990
+      ]
+     ]
+    }
+   ],
+   "sources": [
+    "Lands of Intrigue, Livro Um (Tethyr), \"Country & Climate\": norte na Estrada de Tethir; sul na margem norte do Memnon e nas encostas norte das Montanhas Marchantes; leste nas encostas oeste das Iltkazar; Mir disputada",
+    "Lands of Intrigue, Livro Dois (Amn), \"Country & Climate\": sul na Estrada de Tethir (Riatavin e Trailstone só passam a Tethyr em 1370); leste em Shilmista; norte nas encostas norte dos Picos das Nuvens e nas fazendas de Nashkel",
+    "Lands of Intrigue, Livro Três (Erlkazar): terras altas entre as Iltkazar e o lago Impresk, capital Llorbauth, fundada em 1369",
+    "Empire of the Sands, \"General Description\": norte de Calimshan entre Memnon e Myratma, pelo meio da Floresta de Mir, virando a sudeste; leste pelas Flocos de Neve ao sul de Kzelter, a leste de Almraiven, até o Mar Brilhante (Suldolphor disputada)"
+   ],
+   "estimates": [
+    "Shilmista é a floresta a sudoeste das Montanhas Flocos de Neve",
+    "a linha de Erlkazar contorna as terras altas a oeste do lago Impresk; o livro não dá uma linha",
+    "Mir segue a linha do Empire of the Sands",
+    "a península de Suldolphor fica fora de Calimshan"
+   ],
+   "curation": {
+    "curated_by": "claude-code",
+    "checked_by": "mantenedor",
+    "checked_at": "2026-12-10"
+   },
+   "breaks": [
+    [
+     1622,
+     4644,
+     1718,
+     4704
+    ],
+    [
+     1633,
+     4694,
+     1728,
+     4753
+    ]
+   ],
+   "breaks_note": "a linha some sobre as faixas de Myratma e de Memnon, na foz do Memnon"
+  }
+ ]
+}

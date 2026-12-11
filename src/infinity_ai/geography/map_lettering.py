@@ -497,7 +497,9 @@ def apply_kingdoms(m, recipe: dict, font_data: bytes) -> dict:
         for lab in block.get('labels', []):
             mask = render(font, lab['text'], lab['size'], tracking=lab.get('tracking', 0.0), pad=8)
             halo = style.get('halo')
-            stamp(layer, m.rgb, mask, tuple(lab['center']), tuple(style.get('ink', (118, 24, 18))),
+            ink = style.get('region_ink', (8, 18, 47)) if lab.get('kind') == 'region' \
+                else style.get('ink', (118, 24, 18))
+            stamp(layer, m.rgb, mask, tuple(lab['center']), tuple(ink),
                   opacity=style.get('opacity', 0.88), halo=tuple(halo) if halo else None,
                   halo_opacity=style.get('halo_opacity', 0.3), halo_r=style.get('halo_r', 3),
                   size=size)

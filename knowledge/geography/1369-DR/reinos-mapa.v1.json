@@ -1592,6 +1592,294 @@
         "checked_at": "2026-12-11"
       },
       "erase_note": "Thesk: the band sits on light grass between two woods, just above a river; the grass passes for a band, so with the other edge modes the top border was left free and the patch showed as a lighter rectangle in the game; edges \"fixed\" (every border pixel is ground) with a mask grown to cover the whole band"
+    },
+    {
+      "name": "bloco 5: o sul",
+      "erase": [
+        {
+          "name": "TURMISH",
+          "box": [
+            4618,
+            3643,
+            4711,
+            3680
+          ],
+          "donor": [
+            -116,
+            -68
+          ],
+          "detail": 4
+        },
+        {
+          "name": "ILIGHON",
+          "box": [
+            5403,
+            3609,
+            5498,
+            3646
+          ],
+          "donor": [
+            -50,
+            -122
+          ],
+          "detail": 4
+        },
+        {
+          "name": "CHONDATH",
+          "box": [
+            5110,
+            4342,
+            5248,
+            4383
+          ],
+          "donor": [
+            70,
+            -110
+          ],
+          "detail": 4,
+          "edges": "fixed"
+        },
+        {
+          "name": "SESPECH",
+          "box": [
+            4172,
+            4474,
+            4255,
+            4511
+          ],
+          "donor": [
+            -74,
+            172
+          ],
+          "detail": 4
+        },
+        {
+          "name": "AKANAL",
+          "box": [
+            5835,
+            4492,
+            5943,
+            4532
+          ],
+          "donor": [
+            256,
+            -44
+          ],
+          "detail": 4
+        },
+        {
+          "name": "THARSULT",
+          "box": [
+            2649,
+            5751,
+            2751,
+            5789
+          ],
+          "donor": [
+            76,
+            160
+          ],
+          "detail": 4
+        },
+        {
+          "name": "LUIREN",
+          "box": [
+            7881,
+            6220,
+            7988,
+            6262
+          ],
+          "donor": [
+            -200,
+            64
+          ],
+          "detail": 4
+        },
+        {
+          "name": "THINDOL",
+          "box": [
+            1484,
+            6666,
+            1581,
+            6703
+          ],
+          "donor": [
+            106,
+            64
+          ],
+          "detail": 4,
+          "edges": "fixed"
+        },
+        {
+          "name": "HALRUAA",
+          "box": [
+            4666,
+            6736,
+            4783,
+            6774
+          ],
+          "donor": [
+            148,
+            -8
+          ],
+          "detail": 4,
+          "edges": "fixed"
+        },
+        {
+          "name": "SAMARACH",
+          "box": [
+            1044,
+            6740,
+            1159,
+            6777
+          ],
+          "donor": [
+            -140,
+            -74
+          ],
+          "detail": 4,
+          "edges": "donor"
+        }
+      ],
+      "labels": [
+        {
+          "name": "TURMISH",
+          "text": "Turmish",
+          "center": [
+            4667,
+            3662
+          ],
+          "size": 86,
+          "tracking": 0.16
+        },
+        {
+          "name": "CHONDATH",
+          "text": "Chondath",
+          "center": [
+            5270,
+            4470
+          ],
+          "size": 90,
+          "tracking": 0.16
+        },
+        {
+          "name": "SESPECH",
+          "text": "Sespech",
+          "center": [
+            4262,
+            4494
+          ],
+          "size": 76,
+          "tracking": 0.16
+        },
+        {
+          "name": "HALRUAA",
+          "text": "Halruaa",
+          "center": [
+            4725,
+            6752
+          ],
+          "size": 66,
+          "tracking": 0.16
+        },
+        {
+          "name": "LUIREN",
+          "text": "Luiren",
+          "center": [
+            7720,
+            6190
+          ],
+          "size": 72,
+          "tracking": 0.16
+        },
+        {
+          "name": "THINDOL",
+          "text": "Thindol",
+          "center": [
+            1532,
+            6684
+          ],
+          "size": 66,
+          "tracking": 0.16
+        },
+        {
+          "name": "SAMARACH",
+          "text": "Samarach",
+          "center": [
+            1100,
+            6748
+          ],
+          "size": 66,
+          "tracking": 0.16
+        },
+        {
+          "name": "THE AKANUL",
+          "kind": "region",
+          "text": "The Akanul",
+          "center": [
+            5890,
+            4512
+          ],
+          "size": 64,
+          "tracking": 0.14
+        },
+        {
+          "name": "ILIGHON",
+          "kind": "region",
+          "text": "Ilighôn",
+          "center": [
+            5540,
+            3720
+          ],
+          "size": 64,
+          "tracking": 0.14
+        },
+        {
+          "name": "THARSULT",
+          "kind": "region",
+          "text": "Tharsult",
+          "center": [
+            2700,
+            5728
+          ],
+          "size": 60,
+          "tracking": 0.14
+        },
+        {
+          "name": "THE BORDER KINGDOMS",
+          "kind": "region",
+          "text": "The Border Kingdoms",
+          "center": [
+            3400,
+            5720
+          ],
+          "size": 64,
+          "tracking": 0.14
+        }
+      ],
+      "borders": [],
+      "sources": [
+        "Forgotten Realms Campaign Setting (revised), 'The Vilhon Reach': the three important nations are Turmish, Chondath and Sespech, among quarreling city-states; the island Ilighôn guards the mouth of the Reach",
+        "Forgotten Realms Campaign Setting (revised), 'Chondath': a strip of allied city-states under the nominal control of the lord of Arrabar, from Arrabar north to Hlath; 'Sespech': a pocket barony that declared its independence of Chondath",
+        "Vilhon Reach, 'Sespech': grasslands north to the Vilhon Reach and south to the Nagaflow; 'Ilighôn': a mostly uninhabited island, home of the Emerald Enclave",
+        "Old Empires, 'The Akanul': the most fertile farmland of Chessenta, along the Akanamere",
+        "Forgotten Realms Campaign Setting (revised), 'Halruaa': a nation ruled by mages; 'Luiren': the kingdom of the halflings, without a central ruler; 'Lake of Steam': its cities are known as the Border Kingdoms; 'The Shaar'",
+        "Grand History of the Realms, 605-606 DR: western Thindol becomes Samarach; eastern Thindol keeps the name, ruled by a council of cities",
+        "Forgotten Realms d20 Campaign Setting (pt-BR): the Chultan Peninsula holds the realms of Tashalar, Samarach and Thindol"
+      ],
+      "estimates": [
+        "No border lines in this block: the Vilhon is a land of shifting city-states, and Halruaa, Luiren, Thindol and Samarach sit at the edge of the map, where its mountains and coasts already bound them",
+        "The map's \"Akanal\" scroll (Akanûl is a later realm) becomes \"The Akanul\", the Chessentan farmland of 1369, as a region",
+        "Tharsult has no source in the books at hand for its rule in 1369, so it is a region; so are Ilighôn (an island) and the Border Kingdoms",
+        "Hlondeth keeps its painted city inset; it has no scroll",
+        "The painted names \"The Shaar\" (twice), \"The Eastern Shaar\", \"The Lake of Steam\", \"Shining Sea\" and the yellow \"Jungles of Chult\" stay as they are",
+        "Sespech: the band sat on the north tip of the Nagawater; no patch rebuilds the shore cleanly, so the name is painted over the spot"
+      ],
+      "curation": {
+        "curated_by": "claude-code",
+        "checked_by": "mantenedor",
+        "checked_at": "2026-12-11"
+      }
     }
   ]
 }

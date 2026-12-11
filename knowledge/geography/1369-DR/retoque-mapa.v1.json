@@ -1,0 +1,28 @@
+{
+  "schema": "infinity-ai.world-map-retouch.v1",
+  "adr": "ADR-0158, fatia 4, D3 (a)",
+  "base_mos_sha256": "06909096b685f7441d5a80a76d565d45d579d8334a1b4807a067421a3bc307b9",
+  "grow": [8, 3, 8, 14],
+  "detail_note": "detail > 0: do doador vem só a trama fina (o doador menos a sua média num quadrado de 2*detail+1 px); o tom vem todo da borda. Sem detail, o doador inteiro, com o seu relevo de luz e sombra.",
+  "erase": [
+    {"name": "Kuldahar", "resref": "ID2100", "box": [1548, 296, 1634, 331], "donor": [-104, 106],
+     "note": "Kuldahar (ID2100) a 57 px"},
+    {"name": "The Coldwood", "resref": "NW3400", "box": [2060, 456, 2192, 488], "donor": [160, -8],
+     "note": "Bosque Frio (NW3400) a 37 px; a caixa vai até o rolo da direita, que o detector perde"},
+    {"name": "The Moonwood", "resref": "NW3500", "box": [1724, 572, 1860, 619], "donor": [28, 76],
+     "note": "A Floresta da Lua (NW3500) a 50 px"},
+    {"name": "Sunset Mountains", "resref": "PF0081", "box": [2652, 2662, 2755, 2716], "donor": [130, -50],
+     "note": "Montanhas do Pôr do Sol (PF0081) a 195 px; as segundas versões do PoF ficam no mesmo ponto"},
+    {"name": "The Cloudpeaks", "resref": "OH3000", "box": [1674, 3221, 1778, 3262], "donor": [-20, 106],
+     "note": "Picos das Nuvens (OH3000) a 88 px"},
+    {"name": "Trademeet", "resref": "AR2000", "box": [2121, 3789, 2219, 3830], "donor": [160, -68], "detail": 4,
+     "note": "Encontro Comercial (AR2000) a 20 px. Chão plano: só a trama fina do doador (detail 4); o doador inteiro deixava uma mancha clara, que o mantenedor viu no jogo em 2026-12-10"}
+  ],
+  "keep_note": "Ficam na imagem: os títulos dos quadros das cidades (Athkatla, Baldur's Gate, Águas Profundas, Neverwinter, Luskan, Targos e 'Somewhere far North'), que a D4 manda manter; os nomes de regiões (Amn, Tethyr, Calimshan, Erlkazar, The High Forest, Troll Mountains, Forest of Tethyr, Forest of Mir, Calim Desert, Neverwinter Wood); os lugares que são só pintura (Esmeltaran, Murann, Eshpurta, Myratma, Memnon, Darromar, Zazesspur, Ithal Pass, Secomber, Daggerford, Longsaddle, Soubar, Scornubel, Berdusk, Iriaebor, Elversult, Teziir, Suzail, Caer-Konig, Caer-Dineval, High Horn, Castle of Tethyr, Gorge of the Fallen Idol); e os dos lugares de quest, que não têm legenda (Saradush).",
+  "curation": {
+    "curated_by": "claude-code",
+    "checked_by": "mantenedor",
+    "checked_at": "2026-12-10",
+    "note": "Levantamento de 2026-12-10: 82 faixas pintadas na região dos ícones (x até 3700, y até 6200), das quais 48 a menos de 200 px de uma localidade. Só as seis desta lista repetem o nome de uma localidade com ícone. Os doadores foram escolhidos a olho entre os cinco melhores de cada faixa. O mantenedor aprovou as seis com os remendos da folha (2026-12-10). A faixa \"Elturel\" fica: a PF0029 continua \"Cidade dos Sacerdotes\", sem fonte que a dê como Elturel."
+  }
+}

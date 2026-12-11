@@ -236,6 +236,48 @@ A faixa "Elturel" também fica (mantenedor, 2026-12-10): a PF0029 continua "Cida
   - `--candidates NOME` faz uma folha com cinco doadores.
 - **As folhas** ficam fora do repositório, em `~/.infinity-ai/lab-evidence/spec015-retoque/`.
 
+## Os nomes dos reinos (bloco 1, S3o)
+
+**Pedido do mantenedor em 2026-12-10. O bloco 1 foi aprovado e conferido no jogo na S3o.** O fundo do BP-BGT cobre Faerûn inteira. Os reinos têm só uma faixa pequena, em maiúsculas, que se confunde com os nomes das cidades. Calimshan, Sembia e Thay não têm nome nenhum. Agora cada reino ganha um nome grande, pintado direto no mapa, e as fronteiras ficam marcadas.
+
+**As decisões do mantenedor (2026-12-10):**
+- **O estilo:** letras direto no mapa, sem faixa, como o "Anauroch" já pintado. A faixa pequena do reino sai.
+- **A fonte:** IM Fell English SC, sob a SIL Open Font License. O arquivo fica em `~/.infinity-ai/fonts`, fora do repositório, e a lista guarda o hash dele.
+- **A cor e o idioma:** tinta vermelho-escura, com um halo claro leve, e os nomes em inglês.
+- **As fronteiras:** um tracejado fino, escuro e meio transparente. Ele não é desenhado sobre o mar nem sobre os lagos, então termina sozinho na costa.
+- **Os nomes de região já pintados** ("The Sword Coast", "The Dalelands", "The Shaar") ficam como estão.
+- **Cinco blocos:**
+  1. o oeste do jogo;
+  2. o Norte e as Terras Centrais Ocidentais;
+  3. o Mar das Estrelas Cadentes;
+  4. o leste;
+  5. o sul.
+  - Cada bloco passa pela aprovação do mantenedor e pela conferência no jogo.
+
+**O bloco 1:** Amn, Tethyr, Calimshan, Erlkazar e Ruathym, com as fronteiras na situação de 1369:
+
+| Fronteira | Fonte |
+|---|---|
+| Amn, ao norte: as encostas norte dos Picos das Nuvens e as fazendas de Nashkel. A linha passa entre as fileiras de ícones do BG1 | *Lands of Intrigue*, Livro Dois |
+| Amn e Tethyr: a Estrada de Tethir, pela borda norte da Floresta de Tethir. Riatavin fica em Amn até 1370 | *Lands of Intrigue*, Livros Um e Dois |
+| Amn, a leste: Shilmista. *Estimada* como a floresta a sudoeste das Montanhas Flocos de Neve | *Lands of Intrigue*, Livro Dois |
+| Tethyr e Erlkazar: as encostas oeste das Iltkazar. *A linha de Erlkazar é estimada*, em volta das terras altas a oeste do lago Impresk | *Lands of Intrigue*, Livros Um e Três |
+| Tethyr e Calimshan: o Memnon, as encostas norte das Montanhas Marchantes e o meio da Floresta de Mir, contornando Kzelter. Mir é disputada | *Lands of Intrigue*, Livro Um; *Empire of the Sands* |
+| Calimshan, a leste: ao sul de Kzelter, a leste de Almraiven, até o Mar Brilhante. A península de Suldolphor fica fora | *Empire of the Sands* |
+
+**Como é feito:**
+- **O módulo** `src/infinity_ai/geography/map_lettering.py`, em Python puro:
+  - lê a fonte TrueType (`glyf`, `cmap` 4 e 12, `hmtx`, `kern`) e desenha cada letra com amostragem sub-pixel;
+  - pinta a tinta, o halo e o tracejado;
+  - refaz, por corte mediano, a paleta de 256 cores de cada ladrilho em que as letras ou a linha caem, para a tinta ter as próprias cores.
+- **A lista** `knowledge/geography/1369-DR/reinos-mapa.v1.json`, por bloco, guarda:
+  - as faixas pequenas que saem, com o doador de cada uma;
+  - os nomes, com centro, tamanho e espaçamento;
+  - as fronteiras como listas de pontos, com interrupções sobre faixas de nome quando não há espaço para desviar (a foz do Memnon, entre Myratma e Memnon);
+  - as fontes, as estimativas e o `checked_by`.
+- **A ferramenta** `retouch_world_map.py` aplica o retoque e depois os blocos aprovados. Um bloco sem `checked_by` fica de fora.
+- **A conferência automática:** nenhum nome e nenhum trecho de fronteira passa a menos de 22 px de um ícone, nem por cima de uma faixa de nome.
+
 ## O que fica para depois
 
 - **SPEC-017 F5:**

@@ -22,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from infinity_ai.gamedata.formats import WMP_TYPE, parse_wmp  # noqa: E402
 from infinity_ai.gamedata.inventory import _Resources  # noqa: E402
+from infinity_ai.geography.world_map_build import with_added  # noqa: E402
 from infinity_ai.geography.world_state import (  # noqa: E402
     RESREF, map_captions, render_state, state_areas,
 )
@@ -38,7 +39,8 @@ def main() -> int:
     ap.add_argument('--known', type=Path, help='local JSON list of resrefs the party knows')
     ap.add_argument('--install', action='store_true', help='copy to the override (game closed)')
     args = ap.parse_args()
-    classes = json.loads(args.classes.read_text(encoding='utf-8'))
+    classes = with_added(json.loads(args.classes.read_text(encoding='utf-8')),
+                         json.loads(CORRECTIONS.read_text(encoding='utf-8')))
     out_dir = install_dir(classes)
     labels_file = out_dir / 'world-labels.json'
     labels = (json.loads(labels_file.read_text(encoding='utf-8'))['labels']

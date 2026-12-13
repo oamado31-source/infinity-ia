@@ -376,6 +376,21 @@ A faixa "Elturel" também fica (mantenedor, 2026-12-10): a PF0029 continua "Cida
 - **A de Akanal:** o recorte achado pela cor perdia a ponta esquerda do pergaminho, então vale a caixa do levantamento.
 - **A de Sespech:** ficava sobre a ponta norte do Nagawater, e nenhum remendo refaz a margem direito. O nome "Sespech" é pintado em cima do lugar.
 
+## Lugares novos (CR-2026-050)
+
+A seção `add` põe lugares nossos no mapa, cada um com resref `IA####`, nome, posição, `access` e `icon_like`.
+
+- **O registro:** cópia do registro da área do `icon_like`, sem os vínculos dela, com o nosso resref, a legenda pt-BR e a posição.
+- **`OPEN`:** uma localidade, com as estradas da própria entrada, sempre de mão dupla.
+- **`CLOSED`:** só o ícone e a legenda, sem estrada e sem o bit 4. O módulo do estado (ADR-0159) dá a ele só o bit de visível, com "Nome (Desconhecida)" até o grupo conhecer o lugar. Pode usar um resref ainda sem arquivos, porque o motor só carrega a área ao viajar.
+- **A ordem das ferramentas,** com o jogo fechado:
+  1. `tlk_world_labels.py --apply` (as legendas novas);
+  2. `build_world_map.py --install`;
+  3. `build_world_state.py --install`;
+  4. a migração dos saves.
+
+**Primeiro uso:** os lugares da campanha do Vale do Pôr do Sol (o posto aberto; Asbravn, Hluthvar, Corm Orp, o Darkhold e a Floresta Reaching fechados), com o posto ligado à Ponte Boareskyr em 192 h.
+
 ## O que fica para depois
 
 - **SPEC-017 F5:**

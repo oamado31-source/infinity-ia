@@ -30,12 +30,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from infinity_ai.gamedata.formats import WMP_TYPE, parse_wmp  # noqa: E402
 from infinity_ai.gamedata.inventory import _Resources  # noqa: E402
 from infinity_ai.gamedata.tlk import append_strings, replace_string, strings  # noqa: E402
+from infinity_ai.geography.world_map_build import MapBuildError, with_added  # noqa: E402
 from infinity_ai.geography.world_state import label_texts  # noqa: E402
 from lab_ssh import SshByteSource, run_ps, ssh_from_env, write_file_chunked  # noqa: E402
 from migrate_save_worldmap import game_running  # noqa: E402
 from rebind_caches import other_caches  # noqa: E402
 
 CLASSES = ROOT / 'knowledge' / 'geography' / '1369-DR' / 'classificacao-areas.v1.json'
+CORRECTIONS = ROOT / 'knowledge' / 'geography' / '1369-DR' / 'correcoes-mapa.v1.json'
 UNREACHABLE, UNREACHABLE_PT = 'Unreachable', 'Inacessível'
 HOURS, HOURS_PT = 'Hours', 'Horas'          # the map adds the colon (S3c: "Hours:")
 BACKUP = '.infai-wm-before'
@@ -56,6 +58,9 @@ def names_of(classes: dict, world, texts: list[str], given: dict[str, str]) -> t
         key = e['resref'].upper()
         if key in given:                  # the maintainer's name; empty means no label
             names[key] = (given[key] or '').strip()
+            continue
+        if e.get('name'):                 # a new place of ours names itself (CR-2026-050)
+            names[key] = e['name'].strip()
             continue
         name = ''
         a = by_ref.get(key)
@@ -86,6 +91,10 @@ def main() -> int:
     ap.add_argument('--revert', action='store_true')
     args = ap.parse_args()
     classes = json.loads(args.classes.read_text(encoding='utf-8'))
+    try:
+        classes = with_added(classes, json.loads(CORRECTIONS.read_text(encoding='utf-8')))
+    except MapBuildError as exc:
+        sys.exit(f'recusado: {exc}')
     registry = install_dir(classes) / 'world-labels.json'
     ssh = ssh_from_env('INFINITY_LAB_SSH')
     rel = f'lang/{args.language}/dialog.tlk'

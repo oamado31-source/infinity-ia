@@ -188,6 +188,17 @@ class StateFileTests(unittest.TestCase):
         self.assertEqual(areas['AR1600'], {'add': 1, 'known': 904, 'unknown': 905})   # no bit 4
         self.assertEqual(areas['AR2500'], {'label': 950})     # a quest place keeps its caption
 
+    def test_a_closed_new_place_is_visible_with_its_two_labels(self):
+        # CR-2026-050: a place of ours the campaign has not opened yet; no bit 4
+        classes = {'areas': CLASSES['areas'] + [
+            {'resref': 'IA0101', 'class': 'LOCALITY', 'name': 'Asbravn', 'closed': True},
+            {'resref': 'IA0010', 'class': 'LOCALITY', 'name': 'Posto', 'closed': False}]}
+        labels = {**LABELS, 'IA0101': {'known': 906, 'unknown': 907},
+                  'IA0010': {'known': 908, 'unknown': 909}}
+        areas = state_areas(classes, labels)
+        self.assertEqual(areas['IA0101'], {'add': 1, 'known': 906, 'unknown': 907})
+        self.assertEqual(areas['IA0010'], {'add': 7, 'known': 908, 'unknown': 909})
+
     def test_label_texts(self):
         self.assertEqual(label_texts('Beregost'), ('Beregost', 'Beregost (Desconhecida)'))
         self.assertEqual(label_texts(''), (' ', '(Desconhecida)'))      # left without a name

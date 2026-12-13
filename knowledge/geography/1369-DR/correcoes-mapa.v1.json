@@ -570,6 +570,110 @@
       "to": "BG0400"
     }
   ],
+  "add": [
+    {
+      "resref": "IA0010",
+      "name": "Posto do Manto Vermelho",
+      "x": 2690,
+      "y": 2715,
+      "class": "LOCALITY",
+      "access": "OPEN",
+      "icon_like": "BD3000",
+      "links": [
+        {
+          "to": "BD2000",
+          "hours": 192,
+          "entrance_to": "ExitE",
+          "entrance_from": "ExitN",
+          "evidence": {
+            "kind": "estimate",
+            "source_id": "bp-bgt-painting",
+            "note": "742 px na pintura do mapa, na escala da âncora da calibração (PF0064 a PF0020: 384 milhas em 544 px): 524 milhas x 0,365 h por milha = 191.4 h, arredondado para 192 h"
+          }
+        }
+      ],
+      "evidence": {
+        "kind": "campaign",
+        "source_id": "maintainer-campaign",
+        "note": "o posto avançado dos Cavaleiros do Manto Vermelho nas colinas das Montanhas do Pôr do Sol, entre Hluthvar e Asbravn, como diz a carta da campanha; área IA0010, cópia do Acampamento da Coalizão (BD3000)"
+      }
+    },
+    {
+      "resref": "IA0101",
+      "name": "Asbravn",
+      "x": 2785,
+      "y": 2765,
+      "class": "LOCALITY",
+      "access": "CLOSED",
+      "icon_like": "BG3300",
+      "evidence": {
+        "kind": "canon",
+        "source_id": "frcs-1993",
+        "page": 88,
+        "note": "cidade pequena num vale raso ao norte de Iriaebor, no meio de lavouras, onde a Estrada do Crepúsculo encontra a Trilha de Uldoon; sede dos Cavaleiros do Manto Vermelho, que patrulham as encostas a leste"
+      }
+    },
+    {
+      "resref": "IA0102",
+      "name": "Hluthvar",
+      "x": 2525,
+      "y": 2615,
+      "class": "LOCALITY",
+      "access": "CLOSED",
+      "icon_like": "BG4800",
+      "evidence": {
+        "kind": "canon",
+        "source_id": "frcs-1993",
+        "page": 89,
+        "note": "cidade murada ao pé das Colinas Distantes, à vista do Darkhold"
+      }
+    },
+    {
+      "resref": "IA0103",
+      "name": "Corm Orp",
+      "x": 2420,
+      "y": 2570,
+      "class": "LOCALITY",
+      "access": "CLOSED",
+      "icon_like": "PF0033",
+      "evidence": {
+        "kind": "canon",
+        "source_id": "frcs-1993",
+        "page": 90,
+        "note": "aldeia na Estrada do Crepúsculo, entre Hluthvar e Hills Edge, com colinas baixas de tocas halflings a leste"
+      }
+    },
+    {
+      "resref": "IA0104",
+      "name": "Darkhold",
+      "x": 2560,
+      "y": 2545,
+      "class": "LOCALITY",
+      "access": "CLOSED",
+      "icon_like": "BD4000",
+      "evidence": {
+        "kind": "canon",
+        "source_id": "frcs-1993",
+        "page": 89,
+        "note": "fortaleza zhentarim desde 1312 nas Colinas Distantes; patrulhas ao sul até Asbravn"
+      }
+    },
+    {
+      "resref": "IA0105",
+      "name": "Floresta Reaching",
+      "x": 2590,
+      "y": 2790,
+      "class": "LOCALITY",
+      "access": "CLOSED",
+      "icon_like": "BD7200",
+      "evidence": {
+        "kind": "canon",
+        "source_id": "frcs-1993",
+        "page": 97,
+        "note": "floresta jovem e densa às margens do Chionthar, cortada pelo Rio Reaching; o Vale do Pôr do Sol fica entre ela e as Montanhas do Pôr do Sol (mantenedor, 2026-12-11)"
+      }
+    }
+  ],
   "curation": {
     "curated_by": "claude-code",
     "checked_by": "mantenedor",

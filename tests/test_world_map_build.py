@@ -345,6 +345,99 @@ class SeaTests(unittest.TestCase):
         self.assertEqual(summary['components'], [3, 2])
 
 
+def place(resref='IA0010', access='OPEN', **over):
+    p = {'resref': resref, 'name': 'Posto do Manto Vermelho', 'x': 400, 'y': 120,
+         'class': 'LOCALITY', 'access': access, 'icon_like': 'AR0020',
+         'links': [{'to': 'AR0700', 'hours': 168, 'entrance_from': 'ExitN', 'entrance_to': 'EXIT_E',
+                    'evidence': {'kind': 'estimate'}}] if access == 'OPEN' else [],
+         'evidence': {'kind': 'campaign'}}
+    p.update(over)
+    return p
+
+
+class NewPlaceTests(unittest.TestCase):
+    """CR-2026-050: new places of ours on the map, open or closed."""
+
+    def setUp(self):
+        base = bytearray(wmp(AREAS, LINKS))
+        struct.pack_into('<2I', base, 16 + 0x08, 1000, 800)        # the picture's size
+        self.base = bytes(base)
+
+    def build(self, places, captions=None):
+        return build_world_map(self.base, CLASSES, corrections(self.base, add=places),
+                               {'AR0020': 900, **(captions or {})})
+
+    def test_an_open_place_and_a_closed_one(self):
+        out, summary = self.build([place(), place('IA0101', 'CLOSED', name='Asbravn', x=600, y=700)],
+                                  {'IA0010': 980, 'IA0101': 981})
+        m = parse_wmp(out)[0]
+        got = {a.resref.upper(): a for a in m.areas}
+        posto, asbravn, like = got['IA0010'], got['IA0101'], got['AR0020']
+        self.assertEqual((posto.x, posto.y, posto.flags), (400, 120, 0x7))   # reachable
+        self.assertEqual((asbravn.x, asbravn.y, asbravn.flags), (600, 700, 0x1))  # visible only
+        self.assertEqual((posto.caption_strref, asbravn.caption_strref), (980, 981))
+        self.assertIsNone(posto.tooltip_strref)
+        self.assertEqual(posto.icon_index, like.icon_index)
+        self.assertEqual(posto.short_name_resref.upper(), 'IA0010')
+        self.assertEqual(links_of(m, posto), [('west', 'AR0700', 168)])      # its road, not AR0020's
+        self.assertIn(('east', 'IA0010', 168), links_of(m, got['AR0700']))
+        self.assertEqual(links_of(m, asbravn), [])
+        self.assertEqual([a.resref for a in m.areas],                       # bottom to top
+                         ['IA0101', 'AR0700', 'AR2500', 'IA0010', 'AR0020'])
+        self.assertEqual(summary['new_places'], [['IA0010', 'OPEN'], ['IA0101', 'CLOSED']])
+        self.assertIn(['IA0010', 'AR0700', 168], summary['added'])
+        road = [m.links[k] for rg in posto.link_ranges for k in range(rg.first_index,
+                                                                      rg.first_index + rg.count)]
+        back = [m.links[k] for rg in got['AR0700'].link_ranges
+                for k in range(rg.first_index, rg.first_index + rg.count)
+                if m.areas[m.links[k].target_area_index].resref == 'IA0010']
+        self.assertEqual(back[0].target_entrance, 'ExitN')
+        self.assertEqual(road[0].target_entrance, 'EXIT_E')
+
+    def test_refusals(self):
+        bad = [
+            [place(resref='AR9999')],                                   # not ours
+            [place(), place()],                                         # twice
+            [place(resref='AR0020')],                                   # not ours, on the map
+            [place(name=' ')],
+            [place(x=-1)], [place(x=1000)], [place(y=900)],             # off the picture
+            [place(access='MAYBE')],
+            [place(**{'class': 'QUEST_PLACE'})],
+            [place(links=[])],                                          # open without a road
+            [place('IA0101', 'CLOSED', links=[{'to': 'AR0700', 'hours': 8, 'evidence': {}}])],
+            [place(links=[{'to': 'AR0700', 'hours': 10, 'evidence': {}}])],   # not a multiple of 4
+            [place(links=[{'to': 'AR0700', 'hours': 8}])],              # no evidence
+            [place(links=[{'to': 'AR2500', 'hours': 8, 'evidence': {}}])],    # a quest place
+            [place(links=[{'to': 'PF0062', 'hours': 8, 'evidence': {}}])],    # removed
+            [place(icon_like='PF0062')], [place(icon_like='ZZ0000')], [place(icon_like=None)],
+            [place(evidence=None)],
+        ]
+        for places in bad:
+            with self.subTest(places=places), self.assertRaises(MapBuildError):
+                self.build(places, {'IA0010': 980})
+
+    def test_with_added_extends_the_classes_for_the_tools(self):
+        from infinity_ai.geography.world_map_build import with_added
+        c = {'add': [place(), place('IA0101', 'CLOSED', name='Asbravn')]}
+        got = with_added(CLASSES, c)['areas'][-2:]
+        self.assertEqual(got, [
+            {'resref': 'IA0010', 'class': 'LOCALITY', 'name': 'Posto do Manto Vermelho', 'closed': False},
+            {'resref': 'IA0101', 'class': 'LOCALITY', 'name': 'Asbravn', 'closed': True}])
+        self.assertEqual(len(CLASSES['areas']), 4)                      # the curated file untouched
+        with self.assertRaises(MapBuildError):
+            with_added({'areas': [{'resref': 'IA0010', 'class': 'QUEST_PLACE'}]}, c)
+
+    def test_the_real_corrections_place_the_vale(self):
+        import json
+        c = json.loads((ROOT / 'knowledge' / 'geography' / '1369-DR'
+                        / 'correcoes-mapa.v1.json').read_text(encoding='utf-8'))
+        from infinity_ai.geography.world_map_build import added_places
+        got = {p['resref']: p for p in added_places(c)}
+        self.assertEqual(sorted(got), ['IA0010', 'IA0101', 'IA0102', 'IA0103', 'IA0104', 'IA0105'])
+        self.assertEqual([r for r, p in sorted(got.items()) if p['access'] == 'OPEN'], ['IA0010'])
+        self.assertEqual([(l['to'], l['hours']) for l in got['IA0010']['links']], [('BD2000', 192)])
+
+
 class AreEntranceTests(unittest.TestCase):
     def test_entrance_names_in_file_order(self):
         data = bytearray(0x100 + 2 * 0x68)

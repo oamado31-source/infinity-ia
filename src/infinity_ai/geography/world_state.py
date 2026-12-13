@@ -12,7 +12,9 @@ the lab's dialog.tlk, this renders `override/INFAIWMS.lua`, data only:
   (SPEC-017 F5) or a quest opens it, never this module (the sea slice); it has the two labels of a
   locality when the maintainer named it;
 - the areas the party already knows (besides the ones it has visited, bit 8, which the module
-  reads itself).
+  reads itself);
+- a new place of ours that is still closed (CR-2026-050, `closed` in the classes the map tool
+  extends): visible only, with the two labels of a locality, until its campaign opens it.
 
 The labels show only under the cursor (maintainer, 2026-12-08; S3e). The engine places each label
 when the map opens, so the module keeps every label it knows lit while the map is closed, empties
@@ -99,7 +101,7 @@ def state_areas(classes: dict, labels: dict[str, dict],
         lab = labels.get(key) or {}
         named = 'known' in lab and 'unknown' in lab
         if e['class'] == 'LOCALITY':
-            item = {'add': LOCALITY_BITS}
+            item = {'add': SEA_BITS if e.get('closed') else LOCALITY_BITS}
         else:
             item = {'add': SEA_BITS} if e['class'] == 'SEA_CROSSING' else {}
         if named and e['class'] in ('LOCALITY', 'SEA_CROSSING'):

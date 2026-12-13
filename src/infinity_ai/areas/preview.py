@@ -12,6 +12,7 @@ from typing import Callable
 
 from . import AreaError
 from .maps import CELL_H, CELL_W, IMPASSABLE, read_bmp
+from .mos import build_mos
 from .tis import TILE, read_pvrz, read_tis, render_tis
 from .wed import read_wed
 
@@ -64,3 +65,10 @@ def render_area(area: str, fetch: Fetch, *, search: bool = False, walls: bool = 
                         o = (y * width + x) * 3
                         rgb[o:o + 3] = b'\xff\xe0\x20'
     return width, height, bytes(rgb)
+
+
+def render_minimap(area: str, fetch: Fetch) -> bytes:
+    """CR-2026-050: the minimap (MOS) of a room the build has none for, drawn from its own TIS and
+    PVRZ pages at the engine's minimap scale. Game data: only for the lab's override."""
+    width, height, rgb = render_area(area, fetch)
+    return build_mos(rgb, width, height)

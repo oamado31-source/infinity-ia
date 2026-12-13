@@ -30,7 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from infinity_ai.gamedata.formats import AREA_TYPE, parse_are_entrances  # noqa: E402
 from infinity_ai.gamedata.inventory import _Resources  # noqa: E402
 from infinity_ai.geography.world_map_build import (  # noqa: E402
-    MapBuildError, build_world_map, hidden_areas, sha256,
+    MapBuildError, added_places, build_world_map, hidden_areas, sha256,
 )
 from lab_ssh import SshByteSource, now_iso, run_ps, ssh_from_env, write_file_chunked  # noqa: E402
 from migrate_save_worldmap import game_running  # noqa: E402
@@ -45,8 +45,10 @@ def road_entrances(ssh: list[str], game_root: str, corrections: dict) -> dict[st
     """resref -> entrance names of the ARE of every area at the end of a new road."""
     resources = _Resources(SshByteSource(ssh, game_root))
     out = {}
-    for item in corrections.get('links', []):
-        for r in (str(item['from']).upper(), str(item['to']).upper()):
+    ends = [(item['from'], item['to']) for item in corrections.get('links', [])]
+    ends += [(p['resref'], link['to']) for p in added_places(corrections) for link in p.get('links', [])]
+    for pair in ends:
+        for r in (str(pair[0]).upper(), str(pair[1]).upper()):
             if r not in out:
                 data = resources.get(r, AREA_TYPE, 'are')
                 out[r] = list(parse_are_entrances(data)) if data else []
@@ -91,14 +93,16 @@ def keep_original(ssh: list[str], game_root: str, want: str) -> bytes:
     return current
 
 
-def captions_from(labels_file: Path, names_file: Path) -> dict[str, int]:
-    """resref -> the known-label strref of every locality the maintainer named."""
+def captions_from(labels_file: Path, names_file: Path, added: set[str] = frozenset()) -> dict[str, int]:
+    """resref -> the known-label strref of every locality the maintainer named, and of every new
+    place of ours (CR-2026-050), named in the corrections."""
     if not labels_file.exists():
         return {}
     labels = json.loads(labels_file.read_text(encoding='utf-8'))['labels']
     names = json.loads(names_file.read_text(encoding='utf-8')) if names_file.exists() else {}
     return {r.upper(): v['known'] for r, v in labels.items()
-            if 'known' in v and (names.get(r) or names.get(r.upper()) or '').strip()}
+            if 'known' in v and ((names.get(r) or names.get(r.upper()) or '').strip()
+                                 or r.upper() in added)}
 
 
 def main() -> int:
@@ -124,7 +128,14 @@ def main() -> int:
         return 0
 
     base = keep_original(ssh, args.game_root, corrections['base_wmp_sha256'])
-    captions = captions_from(out_dir / 'world-labels.json', out_dir / 'world-label-names.json')
+    try:
+        added = {p['resref'] for p in added_places(corrections)}
+    except MapBuildError as exc:
+        sys.exit(f'recusado: {exc}')
+    captions = captions_from(out_dir / 'world-labels.json', out_dir / 'world-label-names.json', added)
+    missing = sorted(added - set(captions))
+    if missing:
+        sys.exit(f'lugares novos sem legenda no dialog.tlk: {missing}; rode antes tlk_world_labels.py --apply')
     try:
         data, summary = build_world_map(base, classes, corrections, captions,
                                         road_entrances(ssh, args.game_root, corrections))
@@ -141,6 +152,7 @@ def main() -> int:
     print(f"estradas novas: {len(summary['added'])}; voltas de estradas do jogo: "
           f"{len(summary['reversed'])}; horas revistas: {len(summary['retimed'])}; "
           f"ligações passadas das escondidas: {len(summary['transferred'])}")
+    print(f"lugares novos: {', '.join(f'{r} ({a})' for r, a in summary['new_places']) or 'nenhum'}")
     print(f"travessias por mar fechadas (sem o bit 4): {', '.join(summary['closed_sea']) or 'nenhuma'}")
     print(f"grupos de localidades: {len(summary['components'])} {summary['components']}; "
           f"só por terra: {len(summary['land_components'])} {summary['land_components']}")

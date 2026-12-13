@@ -9,6 +9,10 @@ Reads the ARE, WED, MOS and the three BMP of the room from the build, writes the
 override under our name (the ARE without creatures, spawn points, area script, containers or the
 game's passages; the WED still points to the room's TIS, which is not copied). The bytes are game
 data (CR-2026-030): they go only to the lab's override, never to the repository.
+
+CR-2026-050: any room of the EET build (BG2, BG1, SoD). A room with a night of its own also brings
+its night WED and night light map; a room the build has no minimap for gets one drawn from its own
+TIS and PVRZ pages.
 """
 from __future__ import annotations
 
@@ -22,10 +26,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from infinity_ai.actions.areas import copied_files, make_area, our_area_name  # noqa: E402
 from infinity_ai.actions.gateway import ActionError  # noqa: E402
-from infinity_ai.gamedata.inventory import _read_located, _Resources  # noqa: E402
+from infinity_ai.areas import AreaError  # noqa: E402
+from infinity_ai.areas.preview import render_minimap  # noqa: E402
+from infinity_ai.gamedata.inventory import _Resources  # noqa: E402
 from lab_ssh import SshByteSource, put_override_file, run_ps, ssh_from_env  # noqa: E402
 
 TYPES = {'ARE': (0x3F2, 'are'), 'WED': (0x3E9, 'wed'), 'MOS': (0x3EC, 'mos'), 'BMP': (0x001, 'bmp')}
+FETCH_TYPES = {'are': 0x3F2, 'wed': 0x3E9, 'tis': 0x3EB, 'pvrz': 0x404, 'bmp': 0x001, 'mos': 0x3EC}
+OPTIONAL = ('SR', 'LM', 'HT', 'LN')     # suffixes whose BMP may be missing
 
 
 def main() -> int:
@@ -43,17 +51,35 @@ def main() -> int:
     ssh = ssh_from_env('INFINITY_LAB_SSH')
     source = SshByteSource(ssh, args.game_root)
     res = _Resources(source)
+    source_are = res.get(args.source.upper(), *TYPES['ARE'])
+    if source_are is None:
+        print(f'recusado: {args.source.upper()}.ARE nao existe na build')
+        return 2
+    try:
+        plan = copied_files(args.source, name, source_are)
+    except ActionError as exc:
+        print(f'recusado: {exc.code}')
+        return 2
     files: dict[str, bytes] = {}
-    for src_ref, our_ref, kind in copied_files(args.source, name):
+    for src_ref, our_ref, kind in plan:
         type_id, ext = TYPES[kind]
-        loc = res.locate(src_ref, type_id, ext, set())
-        if loc is None:
-            if kind == 'BMP':
+        data = res.get(src_ref, type_id, ext)      # the override first, then the BIF
+        if data is None:
+            if kind == 'BMP' and src_ref.endswith(OPTIONAL):
                 print(f'sem {src_ref}.{kind} na build (opcional)')
+                continue
+            if kind == 'MOS':
+                try:
+                    data = render_minimap(args.source.upper(),
+                                          lambda r, e: res.get(r.upper(), FETCH_TYPES[e], e))
+                except AreaError as exc:
+                    print(f'recusado: sem minimapa na build e sem como desenhar ({exc})')
+                    return 2
+                files[f'{our_ref}.{kind}'] = data
+                print(f'{src_ref}.{kind} nao existe na build: minimapa desenhado ({len(data)} bytes)')
                 continue
             print(f'recusado: {src_ref}.{kind} nao existe na build')
             return 2
-        data = _read_located(source, {src_ref: loc})[src_ref]
         if kind == 'ARE':
             try:
                 data = make_area(data, name)

@@ -23,7 +23,12 @@ writes a new WMP for the lab's override:
 - `retime` changes the hours of existing links the canon shows far off (item 5, by CR);
 - `reverse` adds the way back of a one-way road of the game: a copy of the game's link, with its
   hours and its encounters, arriving by the entrance the game's links into its origin use (the
-  one-way review, 2026-12-08).
+  one-way review, 2026-12-08);
+- `add` puts new places of ours on the map (CR-2026-050): an area record copied from the area
+  whose icon it borrows (`icon_like`), under our own resref, name label and coordinates, without
+  that area's links. An `OPEN` place is a locality with its own roads; a `CLOSED` one shows its
+  icon and label but is not reachable and has no road, and may name an area that has no files
+  yet, because the engine loads an area only to travel there.
 
 It works on the raw area (0xF0) and link (0xD8) records, so fields this code does not read are kept
 byte for byte. Only one map per file is supported, as in the build. The output never enters the
@@ -32,6 +37,7 @@ repository: it is game data.
 from __future__ import annotations
 
 import hashlib
+import re
 import struct
 
 from infinity_ai.gamedata.formats import (
@@ -51,6 +57,11 @@ ENTRY = {'north': 0x1, 'east': 0x2, 'south': 0x4, 'west': 0x8}
 DIRECTION_NAMES = ('north', 'west', 'south', 'east')
 OPPOSITE = {'north': 'south', 'south': 'north', 'east': 'west', 'west': 'east'}
 WALKABLE = ('LOCALITY', 'SEA_CROSSING')
+ACCESS = ('OPEN', 'CLOSED')
+OUR_PLACE = re.compile(r'^IA\d{4}$')
+OPEN_BITS = 0x1 | 0x2 | 0x4          # visible, visible from a linked area, reachable
+CLOSED_BITS = 0x1                    # visible only
+NO_LINKS = b'\0' * (0x70 - 0x50)     # the four (first, count) pairs
 
 
 class MapBuildError(ValueError):
@@ -68,6 +79,55 @@ def _resref(raw: bytes) -> str:
 def hidden_areas(corrections: dict) -> set[str]:
     """The areas kept under the icon of the place they share: never shown, never labelled."""
     return {str(r).upper() for r in corrections.get('same_place', {})}
+
+
+def added_places(corrections: dict) -> list[dict]:
+    """The `add` items, checked for their own shape (the map checks the rest): our resref, a
+    name, integer coordinates, the class, the access, and roads only for an open place."""
+    out, seen = [], set()
+    for item in corrections.get('add', []):
+        if not isinstance(item, dict):
+            raise MapBuildError(f'bad place {item!r}')
+        r = str(item.get('resref', '')).upper()
+        if not OUR_PLACE.match(r) or r in seen:
+            raise MapBuildError(f'a new place needs a resref of ours, once: {item.get("resref")!r}')
+        seen.add(r)
+        name = item.get('name')
+        if not isinstance(name, str) or not name.strip():
+            raise MapBuildError(f'{r} needs a name')
+        x, y = item.get('x'), item.get('y')
+        if not all(isinstance(v, int) and not isinstance(v, bool) and v >= 0 for v in (x, y)):
+            raise MapBuildError(f'bad coordinates for {r}')
+        if item.get('class') != 'LOCALITY':
+            raise MapBuildError(f'{r}: a new place is a LOCALITY')
+        access = item.get('access')
+        if access not in ACCESS:
+            raise MapBuildError(f'{r}: access must be OPEN or CLOSED')
+        links = item.get('links', [])
+        if not isinstance(links, list) or (access == 'CLOSED') != (not links):
+            raise MapBuildError(f'{r}: an open place needs a road, a closed one has none')
+        for link in links:
+            hours = link.get('hours') if isinstance(link, dict) else None
+            if not isinstance(hours, int) or isinstance(hours, bool) or hours < 0 or hours % 4 \
+                    or not isinstance(link.get('evidence'), dict):
+                raise MapBuildError(f'{r}: road hours must be a multiple of 4, with evidence: {link!r}')
+        if not isinstance(item.get('evidence'), dict) or not item.get('icon_like'):
+            raise MapBuildError(f'{r} needs evidence and an icon_like area')
+        out.append({**item, 'resref': r, 'name': name.strip(), 'links': links,
+                    'icon_like': str(item['icon_like']).upper()})
+    return out
+
+
+def with_added(classes: dict, corrections: dict) -> dict:
+    """The curated classes plus the new places, for the label and state tools: a new place is a
+    locality, with its name; `closed` marks the ones that are not reachable."""
+    extra = [{'resref': p['resref'], 'class': 'LOCALITY', 'name': p['name'],
+              'closed': p['access'] == 'CLOSED'} for p in added_places(corrections)]
+    known = {str(e['resref']).upper() for e in classes['areas']}
+    clash = sorted(e['resref'] for e in extra if e['resref'] in known)
+    if clash:
+        raise MapBuildError(f'new places already classified: {clash}')
+    return {**classes, 'areas': list(classes['areas']) + extra}
 
 
 def _direction(src: tuple[int, int], dst: tuple[int, int]) -> str:
@@ -166,6 +226,37 @@ def build_world_map(base: bytes, classes: dict, corrections: dict,
         flags, = struct.unpack_from('<I', areas[index[h]], 0x30)
         struct.pack_into('<I', areas[index[h]], 0x30, flags & ~STATE_BITS)
         struct.pack_into('<I', areas[index[h]], 0x40, NO_LABEL)
+    # New places of ours (CR-2026-050): appended, then ordered with the rest.
+    places = added_places(corrections)
+    width, height = struct.unpack_from('<2I', head, 0x08)
+    added_places_ = []
+    for p in places:
+        r = p['resref']
+        if r in index:
+            raise MapBuildError(f'{r} is already on the map')
+        like = p['icon_like']
+        if like not in index or like in remove:
+            raise MapBuildError(f'{r}: icon_like {like} is not on the map')
+        if p['x'] >= width or p['y'] >= height:
+            raise MapBuildError(f'{r} is outside the map picture ({width}x{height})')
+        rec = bytearray(areas[index[like]])
+        name8 = r.encode('latin-1').ljust(8, b'\0')
+        rec[0:8] = name8
+        rec[0x08:0x10] = name8
+        rec[0x10:0x30] = r.encode('latin-1').ljust(32, b'\0')
+        flags, = struct.unpack_from('<I', rec, 0x30)
+        bits = OPEN_BITS if p['access'] == 'OPEN' else CLOSED_BITS
+        struct.pack_into('<I', rec, 0x30, (flags & ~STATE_BITS) | bits)
+        struct.pack_into('<2I', rec, 0x38, p['x'], p['y'])
+        struct.pack_into('<2I', rec, 0x40, captions.get(r, NO_LABEL), NO_LABEL)
+        rec[0x50:0x70] = NO_LINKS
+        new = len(areas)
+        areas.append(rec)
+        resrefs.append(r)
+        index[r] = new
+        keep.append(new)
+        classes_of[r] = 'LOCALITY' if p['access'] == 'OPEN' else 'CLOSED_PLACE'
+        added_places_.append([r, p['access']])
     if order == 'y_desc':
         keep.sort(key=lambda i: -struct.unpack_from('<I', areas[i], 0x3C)[0])   # stable
     new_index = {old: new for new, old in enumerate(keep)}
@@ -299,6 +390,16 @@ def build_world_map(base: bytes, classes: dict, corrections: dict,
             add(ib, ia, hours, item.get('entrance_from'))
         added.append([a, b, hours])
 
+    for p in places:
+        for item in p.get('links', []):
+            b = str(item['to']).upper()
+            if b not in index or b in remove or b in same or classes_of.get(b) not in WALKABLE:
+                raise MapBuildError(f'{p["resref"]}: no road to {b} (not a locality on the map)')
+            ia, ib = index[p['resref']], index[b]
+            add(ia, ib, item['hours'], item.get('entrance_to'))
+            add(ib, ia, item['hours'], item.get('entrance_from'))
+            added.append([p['resref'], b, item['hours']])
+
     walkable = [resrefs[i] for i in keep
                 if classes_of.get(resrefs[i]) in WALKABLE and resrefs[i] not in same]
     pairs = {(resrefs[a], resrefs[target(rec)]) for a in keep for lst in table[a] for rec in lst}
@@ -306,6 +407,7 @@ def build_world_map(base: bytes, classes: dict, corrections: dict,
     land = [r for r in walkable if classes_of.get(r) == 'LOCALITY']
     land_components = _components(land, pairs)          # without the sea routes
 
+    index_added = {r for r, _ in added_places_}
     closed, closed_sea, labelled = [], [], []
     out_areas, out_links = [], []
     for old in keep:
@@ -322,7 +424,7 @@ def build_world_map(base: bytes, classes: dict, corrections: dict,
             if flags & REACHABLE:
                 closed_sea.append(r)
             struct.pack_into('<I', rec, 0x30, flags & ~REACHABLE)
-        if r in captions and classes_of.get(r) in WALKABLE and r not in same:
+        if r in captions and (classes_of.get(r) in WALKABLE or r in index_added) and r not in same:
             struct.pack_into('<I', rec, 0x40, captions[r])
             labelled.append(r)
         for (first_off, count_off), lst in zip(DIRECTIONS, table[old]):
@@ -346,7 +448,7 @@ def build_world_map(base: bytes, classes: dict, corrections: dict,
         'areas': len(out_areas), 'links': len(out_links), 'removed': sorted(remove),
         'moved': sorted(move), 'hidden': sorted(same), 'closed': sorted(closed), 'closed_sea': sorted(closed_sea),
         'labelled': len(labelled), 'order': order, 'added': added, 'retimed': retimed,
-        'reversed': reversed_,
+        'reversed': reversed_, 'new_places': added_places_,
         'transferred': sorted(transferred), 'components': components,
         'land_components': land_components,
     }

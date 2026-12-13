@@ -12,7 +12,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 sys.path.insert(0, str(ROOT / 'tests'))
 
-from infinity_ai.actions.areas import copied_files, make_area  # noqa: E402
+from infinity_ai.actions.areas import copied_files, has_own_night, make_area  # noqa: E402
+from infinity_ai.areas.build import build_area_files  # noqa: E402
+from infinity_ai.areas.mos import read_mos_size  # noqa: E402
+from infinity_ai.areas.preview import render_minimap  # noqa: E402
+from infinity_ai.areas.recipe import parse_recipe  # noqa: E402
 from infinity_ai.actions.gateway import (  # noqa: E402
     ActionError, PassageEntry, check_passage, parse_receipt, render_passage_plan, where_request,
 )
@@ -29,8 +33,10 @@ DOC = json.loads((ROOT / 'knowledge' / 'quests' / 'sarevok-diary.pt_BR.json').re
 IN = PassageEntry('abcdef0123', 'AR0300', 3000, 3000, 'IA0001', 351, 753, 10)
 
 
-def are(actors=3, regions=1, spawns=2, containers=4):
+def are(actors=3, regions=1, spawns=2, containers=4, kind=0):
     d = bytearray(b'AREAV1.0' + b'AR0310\0\0' + b'\0' * 0x200)
+    struct.pack_into('<H', d, 0x48, kind)
+    struct.pack_into('<II', d, 0xC4, 0x150, 8)                      # the original's map notes
     struct.pack_into('<H', d, 0x58, actors)
     struct.pack_into('<H', d, 0x5A, regions)
     struct.pack_into('<I', d, 0x64, spawns)
@@ -47,6 +53,7 @@ class AreaTests(unittest.TestCase):
         self.assertEqual(struct.unpack_from('<I', d, 0x64)[0], 0)     # no spawn point
         self.assertEqual(struct.unpack_from('<HH', d, 0x74), (0, 0))  # no loot copied
         self.assertEqual(d[0x94:0x9C], b'\0' * 8)                     # no area script
+        self.assertEqual(struct.unpack_from('<I', d, 0xC8)[0], 0)     # no map note (S3t)
         self.assertEqual(len(d), len(are()))
         self.assertEqual([f for _, f, _ in copied_files('ar0310', 'IA0001')],
                          ['IA0001', 'IA0001', 'IA0001', 'IA0001SR', 'IA0001LM', 'IA0001HT'])
@@ -55,6 +62,37 @@ class AreaTests(unittest.TestCase):
                 make_area(are(), bad)
         with self.assertRaises(ActionError):
             make_area(b'WEDV1.3' + b'\0' * 300, 'IA0001')
+
+
+    def test_a_room_with_a_night_of_its_own_brings_its_night_files(self):
+        # CR-2026-050: the SoD camp (BD3000) is drawn again for the night (area type 0x40)
+        night = are(kind=0x147)
+        self.assertTrue(has_own_night(night))
+        self.assertFalse(has_own_night(are(kind=0x107)))             # outdoor, no own night
+        self.assertEqual([(s, f, k) for s, f, k in copied_files('bd3000', 'IA0010', night)][-2:],
+                         [('BD3000N', 'IA0010N', 'WED'), ('BD3000LN', 'IA0010LN', 'BMP')])
+        self.assertEqual(len(copied_files('bg5000', 'IA0011', are(kind=0x107))), 6)
+        self.assertEqual(len(copied_files('bg5000', 'IA0011')), 6)     # without the ARE: as before
+        self.assertEqual(make_area(night, 'IA0010')[0x48:0x4A], night[0x48:0x4A])  # night kept
+        with self.assertRaises(ActionError):
+            has_own_night(b'WEDV1.3' + b'\0' * 300)
+
+    def test_a_room_without_a_minimap_gets_one_drawn_from_its_own_picture(self):
+        # CR-2026-050: the build has no BD3000.MOS; the copy draws it from the TIS and PVRZ pages
+        recipe = parse_recipe(json.loads(
+            (ROOT / 'knowledge' / 'areas' / 'ia0090-sala-de-teste.json').read_text(encoding='utf-8')))
+        files = {k.upper(): v for k, v in build_area_files(recipe).items()}
+        fetch = lambda r, e: files.get(f'{r.upper()}.{e.upper()}')       # noqa: E731
+        drawn = render_minimap('IA0090', fetch)
+        self.assertEqual(drawn[:8], b'MOS V1  ')
+        self.assertEqual(read_mos_size(drawn), read_mos_size(files['IA0090.MOS']))
+        files.pop('I009000.PVRZ')
+        self.assertEqual(read_mos_size(render_minimap('IA0090', fetch)),
+                         read_mos_size(files['IA0090.MOS']))           # a missing page: still drawn
+        files.pop('IA0090.TIS')
+        from infinity_ai.areas import AreaError
+        with self.assertRaises(AreaError):
+            render_minimap('IA0090', fetch)
 
 
 class GatewayTests(unittest.TestCase):

@@ -62,6 +62,8 @@ def local_context(year: int, language: str) -> AuthoringContext:
         curated=frozenset(curations),
         areas=frozenset(a['resref'] for a in areas_doc.get('areas', [])) or None,
         templates=frozenset(t['resref'] for t in templates_doc.get('templates', [])) or None,
+        spells={t['resref']: frozenset(t['spells']) for t in templates_doc.get('templates', [])
+                if isinstance(t.get('spells'), list)} or None,
         names=frozenset(names))
 
 

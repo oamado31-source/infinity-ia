@@ -27,6 +27,8 @@
 --   RUN (ADR-0152): as nossas vivas com o nome correm ate um ponto (MoveToPoint, modelo fixo);
 --     teste 2026-11-30: ficam hostis (Enemy()) ao correr, para poderem ser atacadas;
 --   ATTACK (ADR-0152, ajuste): as nossas com o nome atacam outras nossas (Attack, modelo fixo);
+--   CAST (ADR-0160): as nossas vivas com o nome lancam, em ordem, de 1 a 3 magias no inimigo mais
+--     proximo ou em si mesmas (SpellRES, modelo fixo, na fila delas: so o que tem memorizado);
 --   NOTICE (ADR-0152, teste): uma linha da quest (a falha) no registro de mensagens; so texto;
 --   SET_VAR, VARS, JOURNAL (ADR-0153): o estado da quest em variaveis NOSSAS (INFAI_*) no save, e
 --     o diario do proprio jogo; SetGlobal() e AddJournalEntry() de modelos fixos;
@@ -115,7 +117,7 @@ local function infai_act_op_ok(op)
 	return op == "SPAWN_CREATURE" or op == "DESPAWN" or op == "COUNT" or op == "SET_HOSTILE"
 		or op == "CALL" or op == "ESCAPE" or op == "WHERE" or op == "REWARD" or op == "RUN"
 		or op == "ATTACK" or op == "NOTICE" or op == "SET_VAR" or op == "VARS" or op == "JOURNAL"
-		or op == "WRITE"
+		or op == "WRITE" or op == "CAST"
 end
 
 local function infai_act_int(v, lo, hi)
@@ -181,6 +183,17 @@ local function infai_act_valid(req)
 	elseif req.value ~= nil and req.value ~= 0 then
 		return false
 	end
+	if req.op == "CAST" then
+		-- ADR-0160: de 1 a 3 magias, cada uma "MAGIA:E" (o inimigo mais proximo) ou "MAGIA:S" (em si)
+		if type(req.text) ~= "string" or #req.text > 40 then return false end
+		local n = 0
+		for item in string.gmatch(req.text, "[^,]+") do
+			local spell = string.match(item, "^([A-Z0-9_#]+):[ES]$")
+			if spell == nil or #spell > 8 then return false end
+			n = n + 1
+		end
+		if n < 1 or n > 3 or (req.count ~= nil and req.count ~= 1) then return false end
+	end
 	if req.op == "NOTICE" then
 		-- ADR-0152 (teste): uma linha da quest no registro de mensagens; so texto, nenhum codigo.
 		if req.name ~= "INFAI_PARTY" or type(req.text) ~= "string" or #req.text < 1
@@ -188,7 +201,8 @@ local function infai_act_valid(req)
 			return false
 		end
 		return req.count == nil or req.count == 1
-	elseif req.text ~= nil and req.text ~= "" and req.op ~= "VARS" and req.op ~= "WRITE" then
+	elseif req.text ~= nil and req.text ~= "" and req.op ~= "VARS" and req.op ~= "WRITE"
+			and req.op ~= "CAST" then
 		return false
 	end
 	if req.op == "REWARD" then
@@ -519,6 +533,25 @@ local function infai_act_attack(area, name, target)
 	for i, sprite in ipairs(found) do
 		local action = string.format('Attack("%s")', alive[((i - 1) % #alive) + 1])
 		pcall(EEex_Action_QueueResponseStringOnAIBase, action, sprite)
+	end
+	return #found
+end
+
+-- ADR-0160: as nossas com o nome lancam, em ordem, as magias pedidas (SpellRES, acao do proprio
+-- jogo, modelo fixo, na fila delas), no inimigo mais proximo ou em si mesmas. SpellRES so lanca o
+-- que a criatura tem memorizado: nenhuma magia de graca. O unico lugar com SpellRES. Responde
+-- quantas receberam a ordem.
+local function infai_act_cast(area, name, text)
+	local found = infai_act_find(area, name)
+	for _, sprite in ipairs(found) do
+		for item in string.gmatch(text, "[^,]+") do
+			local spell, t = string.match(item, "^([A-Z0-9_#]+):([ES])$")
+			if spell ~= nil then
+				local target = (t == "S") and "Myself" or "NearestEnemyOf(Myself)"
+				pcall(EEex_Action_QueueResponseStringOnAIBase,
+					string.format('SpellRES("%s",%s)', spell, target), sprite)
+			end
+		end
 	end
 	return #found
 end
@@ -939,6 +972,12 @@ local function infai_act_run(req, now)
 	if req.op == "ATTACK" then
 		local found, seen = infai_act_find(area, req.name)
 		local n = infai_act_attack(area, req.name, req.target)
+		infai_act_emit(req.action_id, "DONE", n, nil, #found, seen)
+		return
+	end
+	if req.op == "CAST" then                    -- ADR-0160
+		local found, seen = infai_act_find(area, req.name)
+		local n = infai_act_cast(area, req.name, req.text)
 		infai_act_emit(req.action_id, "DONE", n, nil, #found, seen)
 		return
 	end

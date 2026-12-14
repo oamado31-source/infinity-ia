@@ -46,6 +46,7 @@ SLOT_TYPES = {'HELMET': {7}, 'ARMOR': {2}, 'SHIELD': {12}, 'GLOVES': {6},
               'CLOAK': {32}, **{f'WEAPON{i}': WEAPON_TYPES for i in range(1, 5)}}
 NEUTRAL_EA = 128
 ENEMY_EA = 255                       # ADR-0142: born hostile
+ALLY_EA = 4                          # ADR-0160 (D2): born an ally, the green circle
 SOUNDSET, SOUNDSET_SLOTS = 0xA4, 100  # CRE V1.0: the lines said on select, attack, death...
 # ADR-0142: the five script slots of a CRE V1.0, by name, and the meminfo spell types.
 SCRIPT_SLOTS = {'override': 0x248, 'class': 0x250, 'race': 0x258, 'general': 0x260,
@@ -59,6 +60,7 @@ EMPTY_SLOT = 0xFFFF
 COLOR_FIELDS = ('metal', 'minor', 'major', 'skin', 'leather', 'armor', 'hair')   # CRE 0x2C..0x32
 EFFECT_SIZE = 0x108                  # embedded EFF V2 (CRE effect version 1)
 OP_GLOW_PULSE, OP_TRANSLUCENCY = 50, 66
+OP_BLINDNESS, OP_IMMUNE_TO_EFFECT = 74, 101   # ADR-0160 (D5): Lutar no Escuro
 TIMING_PERMANENT = 9
 
 
@@ -88,6 +90,7 @@ class Sheet:
     scripts: tuple[tuple[str, str], ...] = ()          # ADR-0142: (slot, BCS name) of the build
     spells: tuple[tuple[str, int], ...] = ()           # ADR-0142: (SPL resref, memorized count)
     silent: bool = False                               # no lines of the body's soundset (lab)
+    blind_fighting: bool = False                       # ADR-0160 (D5): immune to blindness
 
 
 @dataclass(frozen=True)
@@ -190,6 +193,9 @@ def parse_sheet(doc: object) -> Sheet:
     sounds = doc.get('sounds')
     if sounds not in (None, 'silent'):
         raise ActionError('BAD_SHEET_SOUNDS')
+    blind_fighting = doc.get('blind_fighting', False)
+    if not isinstance(blind_fighting, bool):
+        raise ActionError('BAD_SHEET_BLIND_FIGHTING')
     natural_ac = _int(doc, 'natural_ac', -10, 10) if 'natural_ac' in doc else 10
     str_extra = _int(doc, 'str_extra', 0, 100) if 'str_extra' in doc else 0
     return Sheet(
@@ -202,7 +208,7 @@ def parse_sheet(doc: object) -> Sheet:
         tuple(_int(abilities, k, 1, 25) for k in ('str', 'dex', 'con', 'int', 'wis', 'cha')),
         tuple(_int(saves, k, 1, 20) for k in ('death', 'wands', 'poly', 'breath', 'spells')),
         tuple(items), colors, natural_ac, str_extra, tuple(pinned), tuple(scripts), tuple(spells),
-        sounds == 'silent')
+        sounds == 'silent', blind_fighting)
 
 
 def choose_item(slot: str, name: str, candidates: list[tuple[str, int]],
@@ -228,14 +234,18 @@ def build_creature(base: bytes, sheet: Sheet, *, script_name: str, name_strref: 
                    animation: int, items: dict[str, str] | list[tuple[str, str]],
                    effects: tuple[Effect, ...] = (), carry: tuple[str, ...] = (),
                    spell_info: dict[str, tuple[str, int]] | None = None,
-                   hostile: bool = False) -> bytes:
+                   hostile: bool = False, ally: bool = False) -> bytes:
     """Our creature file: the base's body with the sheet's identity, colors and equipment.
     `items`: slot -> ITM resref of the build (only the sheet's items found by name);
     `effects`: embedded on the creature (for instance `vision_effects()`);
     `carry` (ADR-0141): campaign items put in the backpack after the sheet's own, identified and
     droppable (they fall when the creature falls);
     `spell_info` (ADR-0142): SPL resref -> (PRIEST|WIZARD|INNATE, level 1..9), read from the build
-    by the lab tool, for the sheet's spells; `hostile` (ADR-0142): born an enemy (EA 255)."""
+    by the lab tool, for the sheet's spells; `hostile` (ADR-0142): born an enemy (EA 255);
+    `ally` (ADR-0160, D2): born an ally (EA 4), who fights the enemies it sees with its scripts.
+    A sheet with `blind_fighting` (ADR-0160, D5) gets a permanent immunity to blindness."""
+    if hostile and ally:
+        raise ActionError('BAD_SIDE')
     data = bytearray(make_template(base, script_name))   # our name; refuses a dead base
     if len(data) < HEADER_SIZE:
         raise ActionError('BAD_SOURCE_CRE')
@@ -254,6 +264,8 @@ def build_creature(base: bytes, sheet: Sheet, *, script_name: str, name_strref: 
         if (slot not in SLOTS and slot != INVENTORY) or not isinstance(resref, str) \
                 or not 1 <= len(resref) <= 8:
             raise ActionError('BAD_ITEM')
+    if sheet.blind_fighting:
+        effects = tuple(effects) + (Effect(OP_IMMUNE_TO_EFFECT, 0, OP_BLINDNESS),)
     effect_table = b''.join(_effect_bytes(e) for e in effects)
     head = data[:HEADER_SIZE]
     struct.pack_into('<II', head, 0x08, name_strref, name_strref)    # long and short name
@@ -279,7 +291,8 @@ def build_creature(base: bytes, sheet: Sheet, *, script_name: str, name_strref: 
     head[0x248:0x270] = bytes(40)                                    # no AI scripts...
     for slot, name in sheet.scripts:                                 # ...but the game's own (ADR-0142)
         head[SCRIPT_SLOTS[slot]:SCRIPT_SLOTS[slot] + 8] = name.encode('ascii').ljust(8, b'\0')
-    head[0x270], head[0x273] = (ENEMY_EA if hostile else NEUTRAL_EA), sheet.klass
+    head[0x270], head[0x273] = (ENEMY_EA if hostile else ALLY_EA if ally else NEUTRAL_EA), \
+        sheet.klass
     if sheet.race:                         # BASE keeps the body's race and general (ADR-0141)
         head[0x271], head[0x272] = 1, sheet.race
     head[0x275], head[0x27B] = sheet.gender, sheet.alignment

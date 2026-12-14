@@ -57,6 +57,9 @@ BAD = {
                           d.update(fail={'fact': 'x', 'journal': 'x', 'hostages': []})),
     'SPOTS': lambda d: d['presence'][4].update(spots=[{'x': 1, 'y': 1}]),
     'ASSAULT': lambda d: d['presence'][3].update(assault={'targets': ['ninguem']}),
+    # ADR-0160: the spells cast at a point of the quest
+    'CAST': lambda d: d['presence'][3].update(cast={'at': 'START', 'spells': [
+        {'spell': 'SPWI112', 'target': 'NEAREST_ENEMY'}]}),
     'FAIL': lambda d: d['presence'][1].update(lookout={'watch': 'carcereiros',
                                                        'to': {'x': 1, 'y': 1}}),
 }
@@ -113,6 +116,17 @@ class ContextTests(unittest.TestCase):
         self.assertIn('OUR_AREA', codes(report, 'warnings'))
         bad_area = broken(lambda d: d['presence'][0].update(area='AR9999'))
         self.assertIn('AREA', codes(check_quest(bad_area, ctx)))
+
+    def test_a_spell_outside_the_sheet_is_refused(self):                   # ADR-0160
+        kalessia = next(p for p in SAREVOK['presence'] if p['presence_id'] == 'kalessia')
+        cast = {'at': 'ACCEPTED', 'spells': [{'spell': 'SPWI112', 'target': 'NEAREST_ENEMY'}]}
+        ctx = AuthoringContext(spells={kalessia['cre']: frozenset({'SPWI112'})})
+        doc = broken(lambda d: next(p for p in d['presence']
+                                    if p['presence_id'] == 'kalessia').update(cast=cast))
+        self.assertNotIn('CAST', codes(check_quest(doc, ctx)))
+        self.assertIsNotNone(parse_quest(doc))
+        ctx = AuthoringContext(spells={kalessia['cre']: frozenset({'SPWI205'})})
+        self.assertIn('CAST', codes(check_quest(doc, ctx)))
 
     def test_the_checker_reads_the_newest_fingerprint_folder(self):
         import importlib.util

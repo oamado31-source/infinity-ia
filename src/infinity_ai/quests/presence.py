@@ -10,6 +10,8 @@ the director compares what the quest wants with what the branch holds:
 - the party elsewhere: nothing (the creature stays in the save like any other).
 ADR-0142: a presence with `hostile_from` is made hostile (SET_HOSTILE) once that point of the quest is
 reached and all its copies are there; never twice after the same creation.
+ADR-0160: a presence with `cast` casts its spells (CAST) once its point is reached, all its copies
+are there and, if it fights, once it is hostile; once per creation.
 ADR-0140: the director asks the game to count (read only) before trusting the branch, keeps
 several copies, and sees a presence's defeat when its count falls to zero.
 ADR-0144: a presence with `leave: ESCAPE` walks to the nearest exit and vanishes there (the game's
@@ -40,8 +42,8 @@ from dataclasses import dataclass, replace
 from typing import Protocol
 
 from ..actions.gateway import (
-    ATTACK, CALL, CONFIRMED, COUNT, DONE, FAILED, REMOVALS, REQUESTED, REWARD, RUN, SET_HOSTILE,
-    SPAWN, WHERE, ActionError, attack_request, ActionReceipt, ActionRequest, call_request, count_request,
+    ATTACK, CALL, CAST, CONFIRMED, COUNT, DONE, FAILED, REMOVALS, REQUESTED, REWARD, RUN, SET_HOSTILE,
+    SPAWN, WHERE, ActionError, attack_request, cast_request, ActionReceipt, ActionRequest, call_request, count_request,
     creature_counts, despawn_request, PassageEntry, check_passage, escape_request,
     hostile_request, notice_request, owned_creatures, party_where_request,
     record_requested, record_result, vars_request, VARS, write_request,
@@ -66,6 +68,7 @@ VERIFY, DEFEAT_WATCH, DEFEAT = 'VERIFY', 'DEFEAT_WATCH', 'DEFEAT'   # ADR-0140
 HOSTILE = 'HOSTILE'                                                   # ADR-0142
 RUN_RULE, LOOK, ALARM = 'RUN', 'LOOK', 'ALARM'                        # ADR-0152: the lookout
 ASSAULT = 'ASSAULT'                                                   # ADR-0152: on the hostages
+CAST_RULE = 'CAST'                                                    # ADR-0160: its spells, once
 HOSTAGE_WATCH, HOSTAGE_LOST = 'HOSTAGE_WATCH', 'HOSTAGE_LOST'         # ADR-0152: the hostages
 COUNT_RULES = (VERIFY, DEFEAT_WATCH, HOSTAGE_WATCH)
 FAIL_RULES = (ALARM, HOSTAGE_LOST)
@@ -193,6 +196,12 @@ def _assaulted(store: CampaignStore, branch_id: str, presence: Presence) -> bool
     return any(e.seq > last_spawn for e in _told(store, branch_id, presence.name, ATTACK))
 
 
+def _cast_done(store: CampaignStore, branch_id: str, presence: Presence) -> bool:
+    """ADR-0160: a CAST of this name confirmed after its last creation."""
+    last_spawn = max((e.seq for e in _told(store, branch_id, presence.name, SPAWN)), default=-1)
+    return any(e.seq > last_spawn for e in _told(store, branch_id, presence.name, CAST))
+
+
 def _near(x: int, y: int, to_x: int, to_y: int, radius: int) -> bool:
     return (x - to_x) ** 2 + (y - to_y) ** 2 <= radius ** 2
 
@@ -267,6 +276,13 @@ def decide(store: CampaignStore, branch_id: str, quests: dict[str, NarrativeQues
                 if alive:                     # only targets already made and alive
                     found.append(Decision(quest.quest_id, presence, ASSAULT, targets=alive))
                     continue
+            if open_ and presence.casts and status.count > 0 \
+                    and (presence.hostile_from is None or status.made_hostile) \
+                    and (state.accepted if presence.cast_at == START_ACCEPTED
+                         else presence.cast_at in state.steps_done) \
+                    and not _cast_done(store, branch_id, presence):     # ADR-0160, once
+                found.append(Decision(quest.quest_id, presence, CAST_RULE))
+                continue
             if open_ and presence.lookout_watch is not None:      # ADR-0152: the lookout
                 rule = _lookout_rule(store, branch_id, quest, presence, status, game_time)
                 if rule is not None:
@@ -314,7 +330,7 @@ def decide(store: CampaignStore, branch_id: str, quests: dict[str, NarrativeQues
     first = next((d for d in found if d.rule in FAIL_RULES), None) \
         or next((d for d in found if d.rule == RUN_RULE), None) \
         or next((d for d in found if d.rule == HOSTILE), None) \
-        or next((d for d in found if d.rule in (LOOK, ASSAULT)), None) \
+        or next((d for d in found if d.rule in (LOOK, ASSAULT, CAST_RULE)), None) \
         or next((d for d in found if d.rule not in COUNT_RULES), None) \
         or min(found, key=lambda d: -1 if d.last_count_at is None else d.last_count_at,
                default=None)
@@ -401,6 +417,9 @@ def request_for(decision: Decision, store: CampaignStore, branch_id: str, *,
     if decision.rule == ASSAULT:
         return attack_request(p.name, p.area, targets=list(decision.targets),
                               owned=set(owned_creatures(store, branch_id)))
+    if decision.rule == CAST_RULE:                 # ADR-0160
+        return cast_request(p.name, p.area, casts=p.casts,
+                            owned=set(owned_creatures(store, branch_id)))
     if decision.rule == HOSTILE:
         return hostile_request(p.name, p.area, owned=set(owned_creatures(store, branch_id)))
     if decision.rule == ENTER:
@@ -889,7 +908,7 @@ def dispatch_reward(store: CampaignStore, branch_id: str, quest: NarrativeQuest,
                          host_epoch=host_epoch, cause=cause)
 
 
-__all__ = ['URGENT_RULES', 'is_urgent', 'fighting_presences', 'pending_writes', 'ENTER', 'LEAVE', 'VERIFY', 'DEFEAT_WATCH', 'DEFEAT', 'HOSTILE', 'RUN_RULE', 'LOOK', 'ALARM',
+__all__ = ['CAST_RULE', 'URGENT_RULES', 'is_urgent', 'fighting_presences', 'pending_writes', 'ENTER', 'LEAVE', 'VERIFY', 'DEFEAT_WATCH', 'DEFEAT', 'HOSTILE', 'RUN_RULE', 'LOOK', 'ALARM',
            'HOSTAGE_WATCH', 'HOSTAGE_LOST', 'SUSPENDED', 'RESUMED', 'Decision', 'PresenceStatus', 'Transport',
            'reach_due', 'dispatch_reach', 'lookout_state', 'ASSAULT', 'sync_due', 'dispatch_sync',
            'dialogue_vars',

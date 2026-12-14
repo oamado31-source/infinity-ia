@@ -15,6 +15,7 @@ A narrative quest happens only in conversations: nothing is written to the game.
 - ADR-0138: a quest may declare who must be on the map while it runs (`presence`); the presence
   director (`quests/presence.py`) asks the action gateway for it. The quest file only declares.
 - ADR-0142: a presence may turn hostile from a point of the quest (`hostile_from`).
+- ADR-0160: a presence may cast spells of its sheet at a point of the quest (`cast`).
 - ADR-0140: a step may be done when a presence of the quest falls (`defeated`: its count in the game
   drops to zero without the quest removing it), and a presence may have several copies.
 - ADR-0139: a step may be done by arriving somewhere (`arrive`, optionally only at night), steps may
@@ -110,6 +111,8 @@ class Presence:
     assault: tuple[str, ...] = ()     # ADR-0152: once hostile, they attack these presences
     spots: tuple[tuple[int, int], ...] = ()   # ADR-0152 (lab): a point per copy, spread out
     lookout_shout: int = -1           # ADR-0152 (lab): a dialog.tlk line it shouts as it runs
+    cast_at: str | None = None        # ADR-0160: from this point (ACCEPTED or a step), once
+    casts: tuple[tuple[str, str], ...] = ()   # ADR-0160: (SPL resref, NEAREST_ENEMY|SELF)
 
 
 @dataclass(frozen=True)
@@ -214,6 +217,7 @@ def _presence(raw: object, step_ids: set[str]) -> tuple[Presence, ...] | None:
         raw_look = item.get('lookout')
         shout = raw_look.get('shout', -1) if isinstance(raw_look, dict) else -1
         assault = _assault(item.get('assault'))
+        cast = _cast(item.get('cast'), points[0])
         spots = _spots(item.get('spots'), copies)
         if spots and x < 0:                   # the first spot is the presence's point
             x, y = spots[0]
@@ -231,13 +235,14 @@ def _presence(raw: object, step_ids: set[str]) -> tuple[Presence, ...] | None:
                 and walk is not None and (walk == (-1, -1) or x >= 0)
                 and look is not None and (look[0] is None or hostile_from is None)
                 and assault is not None and (not assault or hostile_from is not None)
-                and spots is not None):
+                and spots is not None and cast is not None):
             return None
         if pid in {o.presence_id for o in out} or name in {o.name for o in out}:
             return None
         out.append(Presence(pid, cre, name, area, start, end, x, y, facing, when, copies,
                             hostile_from, leave, walk[0], walk[1], *look, assault, spots,
-                            shout if isinstance(shout, int) and not isinstance(shout, bool) else -1))
+                            shout if isinstance(shout, int) and not isinstance(shout, bool) else -1,
+                            cast[0], cast[1]))
     by_id = {o.presence_id: o for o in out}
     for o in out:                          # ADR-0152: it watches another presence of its area
         if o.lookout_watch is not None and (
@@ -261,6 +266,30 @@ def _spots(raw: object, copies: object) -> tuple[tuple[int, int], ...] | None:
     if any(p is None or p == (-1, -1) for p in out):
         return None
     return tuple(out)
+
+
+CAST_TARGETS = ('NEAREST_ENEMY', 'SELF')
+MAX_CASTS = 3
+_SPELL = re.compile(r'[A-Z0-9_#]{1,8}')
+
+
+def _cast(raw: object, points: set[str]) -> tuple[str | None, tuple[tuple[str, str], ...]] | None:
+    """ADR-0160: `cast` {at: ACCEPTED or a step, spells: [{spell, target}]}, 1 to 3, cast once
+    in that order by every copy alive, at the nearest enemy or at itself."""
+    if raw is None:
+        return None, ()
+    if not isinstance(raw, dict) or set(raw) != {'at', 'spells'} \
+            or raw['at'] not in points or raw['at'] == START_BEGIN \
+            or not isinstance(raw['spells'], list) or not 1 <= len(raw['spells']) <= MAX_CASTS:
+        return None
+    casts = []
+    for s in raw['spells']:
+        if not isinstance(s, dict) or set(s) != {'spell', 'target'} \
+                or not isinstance(s['spell'], str) or not _SPELL.fullmatch(s['spell'].upper()) \
+                or s['target'] not in CAST_TARGETS:
+            return None
+        casts.append((s['spell'].upper(), s['target']))
+    return raw['at'], tuple(casts)
 
 
 def _assault(raw: object) -> tuple[str, ...] | None:

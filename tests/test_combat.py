@@ -13,13 +13,15 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 sys.path.insert(0, str(ROOT / 'tests'))
 
-from infinity_ai.actions.creatures import ENEMY_EA, NEUTRAL_EA, build_creature, parse_sheet  # noqa: E402
+from infinity_ai.actions.creatures import (  # noqa: E402
+    ALLY_EA, ENEMY_EA, NEUTRAL_EA, build_creature, parse_sheet,
+)
 from infinity_ai.actions.gateway import (  # noqa: E402
     COUNT, SET_HOSTILE, SPAWN, ActionError, ActionReceipt,
 )
 from infinity_ai.quests.narrative import advance, parse_quest  # noqa: E402
 from infinity_ai.quests.presence import (  # noqa: E402
-    COUNT_RULES, DEFEAT_WATCH, ENTER, HOSTILE, VERIFY, WATCH_EVERY, decide, dispatch,
+    CAST_RULE, COUNT_RULES, DEFEAT_WATCH, ENTER, HOSTILE, VERIFY, WATCH_EVERY, decide, dispatch,
 )
 from infinity_ai.state.store import ROOT_BRANCH, CampaignStore  # noqa: E402
 from test_creatures import SHEET, base_cre  # noqa: E402
@@ -41,7 +43,21 @@ def body_with_spell_levels():
     return bytes(d)
 
 
+def effects_of(d):
+    """(opcode, param1, param2) of the creature's embedded effects."""
+    at, n = struct.unpack_from('<II', d, 0x2C4)
+    return [struct.unpack_from('<III', d, at + 0x108 * i + 0x08)[0:1]
+            + struct.unpack_from('<II', d, at + 0x108 * i + 0x14) for i in range(n)]
+
+
 class BuildTests(unittest.TestCase):
+    def test_blind_fighting_is_an_immunity_to_blindness(self):          # ADR-0160, D5
+        self.assertEqual(effects_of(self.build()), [])
+        d = self.build(dict(MAGE, blind_fighting=True))
+        self.assertEqual(effects_of(d), [(101, 0, 74)])
+        with self.assertRaises(ActionError):
+            parse_sheet(dict(MAGE, blind_fighting='sim'))
+
     def build(self, sheet=MAGE, **kw):
         return build_creature(body_with_spell_levels(), parse_sheet(sheet),
                               script_name='INFAI_TESTE', name_strref=20381, animation=0x6210,
@@ -53,6 +69,9 @@ class BuildTests(unittest.TestCase):
                          ['', 'MAGE5', 'GPSHOUT', '', 'WTASIGHT'])
         self.assertEqual(d[0x270], NEUTRAL_EA)
         self.assertEqual(self.build(hostile=True)[0x270], ENEMY_EA)
+        self.assertEqual(self.build(ally=True)[0x270], ALLY_EA)                 # ADR-0160, D2
+        with self.assertRaises(ActionError):
+            self.build(hostile=True, ally=True)
         known_at, known_n, mem_at, mem_n, memd_at, memd_n = struct.unpack_from('<IIIIII', d, 0x2A0)
         known = [(d[known_at + 12 * i:known_at + 12 * i + 8].rstrip(b'\0').decode(),
                   *struct.unpack_from('<HH', d, known_at + 12 * i + 8)) for i in range(known_n)]
@@ -122,6 +141,9 @@ class Game:
         if req.op == COUNT:
             return ActionReceipt(req.action_id, 'DONE', self.here, None, self.here)
         self.writes.append(req.op)
+        if req.op == 'CAST':                     # ADR-0160: how many got the order
+            self.casts = getattr(self, 'casts', []) + [req.text]
+            return ActionReceipt(req.action_id, 'DONE', self.here, None, self.here)
         if req.op == SET_HOSTILE:
             self.hostile = self.here
             return ActionReceipt(req.action_id, 'DONE', self.hostile, None, self.here)
@@ -174,6 +196,43 @@ class HostileFromTests(unittest.TestCase):
         self.assertEqual(self.rules(), [])                              # never twice
         self.assertNotIn(HOSTILE, COUNT_RULES)
         self.assertEqual(self.game.writes, [SPAWN, SET_HOSTILE])
+
+    def test_the_cell_casts_once_its_step_is_done_and_it_is_hostile(self):     # ADR-0160
+        cast = {'at': 'ask-unger', 'spells': [{'spell': 'sppr305', 'target': 'SELF'},
+                                              {'spell': 'SPPR208', 'target': 'NEAREST_ENEMY'}]}
+        doc = copy.deepcopy(DOC)
+        doc['presence'] = [dict(CELL, cast=cast)]
+        self.quest = parse_quest(doc)
+        self.quests = {self.quest.quest_id: self.quest}
+        p = self.quest.presence[0]
+        self.assertEqual((p.cast_at, p.casts),
+                         ('ask-unger', (('SPPR305', 'SELF'), ('SPPR208', 'NEAREST_ENEMY'))))
+        for bad in (dict(cast, at='START'), dict(cast, at='passo-inventado'), dict(cast, spells=[]),
+                    dict(cast, spells=[{'spell': 'X', 'target': 'LEADER'}]),
+                    dict(cast, spells=[{'spell': 'X', 'target': 'SELF'}] * 4), {'spells': []}):
+            with self.subTest(bad=bad):
+                self.assertIsNone(parse_quest(dict(copy.deepcopy(DOC),
+                                                   presence=[dict(CELL, cast=bad)])))
+        self.say('npc:cre-bernard', 'Tem trabalho?')
+        self.say('npc:cre-bernard', 'Aceito.')
+        self.assertEqual(self.rules(), [VERIFY, ENTER])                 # no spell before its point
+        self.say('npc:scdur', 'Quem furtou o broche de Bernard?')
+        self.assertEqual(self.rules(), [HOSTILE, CAST_RULE])            # hostile first, then cast
+        self.assertEqual(self.rules(), [])                              # once per creation
+        self.assertEqual(self.game.casts, ['SPPR305:S,SPPR208:E'])
+        self.assertNotIn(CAST_RULE, COUNT_RULES)
+
+    def test_one_that_does_not_fight_casts_from_its_point_without_turning(self):
+        doc = copy.deepcopy(DOC)
+        doc['presence'] = [{k: v for k, v in CELL.items() if k != 'hostile_from'}
+                           | {'cast': {'at': 'ACCEPTED',
+                                       'spells': [{'spell': 'SPPR101', 'target': 'SELF'}]}}]
+        self.quest = parse_quest(doc)
+        self.quests = {self.quest.quest_id: self.quest}
+        self.say('npc:cre-bernard', 'Tem trabalho?')
+        self.say('npc:cre-bernard', 'Aceito.')
+        self.assertEqual(self.rules(), [VERIFY, ENTER, CAST_RULE])      # Garret: an ally's spell
+        self.assertEqual(self.game.writes, [SPAWN, 'CAST'])
 
 
 

@@ -20,7 +20,7 @@ from infinity_ai.actions.gateway import (  # noqa: E402
     parse_receipt,
     record_requested, record_result, render_request, run_request, spawn_request, templates_path,
     where_request, attack_request, party_where_request, notice_request, set_var_request,
-    vars_request, journal_request, render_fight_plan, write_request,
+    vars_request, journal_request, render_fight_plan, write_request, cast_request,
 )
 from infinity_ai.bridge.manifest import modpack_hash  # noqa: E402
 from infinity_ai.state.store import ROOT_BRANCH, CampaignStore  # noqa: E402
@@ -270,6 +270,20 @@ class GatewayTests(unittest.TestCase):
         for bad in (['BERNARD'], ['INFAI_PIRATA'], ['INFAI_OUTRO'], [], ['INFAI_REFEM'] * 1 + ['A'] * 4):
             with self.subTest(targets=bad), self.assertRaises(ActionError):
                 attack_request('INFAI_PIRATA', 'IA0004', targets=bad, owned=owned)
+        cast = cast_request('INFAI_PIRATA', 'IA0004', owned=owned,                 # ADR-0160
+                            casts=[('bsdark01', 'NEAREST_ENEMY'), ('SPPR103', 'SELF')])
+        self.assertEqual((cast.op, cast.text), ('CAST', 'BSDARK01:E,SPPR103:S'))
+        self.assertIn('text = "BSDARK01:E,SPPR103:S"', render_request(cast))
+        for bad in (dict(casts=[]), dict(casts=[('BSDARK01', 'LEADER')]),
+                    dict(casts=[('BS DARK', 'SELF')]), dict(casts=[('X', 'SELF')] * 4),
+                    dict(name='BERNARD'), dict(name='INFAI_OUTRO')):
+            args = dict(name='INFAI_PIRATA', casts=[('BSDARK01', 'SELF')]) | bad
+            with self.subTest(bad=bad), self.assertRaises(ActionError):
+                cast_request(args['name'], 'IA0004', casts=args['casts'], owned=owned)
+        for text in ('BSDARK01:X', 'BSDARK01', 'A:E,B:E,C:E,D:E', 'BSDARK01:E;Kill()'):
+            with self.subTest(text=text), self.assertRaises(ActionError):
+                render_request(dataclasses.replace(cast, text=text))
+        self.assertTrue(confirmed(cast, ActionReceipt(cast.action_id, 'DONE', 2, None, 2, 3)))
         with self.assertRaises(ActionError):                      # target only on ATTACK
             render_request(dataclasses.replace(run_request('INFAI_PIRATA', 'IA0004', to_x=1, to_y=1,
                                                            owned=owned), target='INFAI_REFEM'))
@@ -702,6 +716,30 @@ class ModuleTests(unittest.TestCase):
         self.tick(3500)
         self.assertEqual(self.acts()[-1].reason, 'BAD_REQUEST')
 
+    def test_cast_queues_the_spells_on_ours_alive_in_order(self):
+        """ADR-0160: ours with the name cast at the nearest enemy or at themselves (SpellRES)."""
+        self.serve(spawn_request('IAP3TEST', 'AR0406', templates=TEMPLATES,
+                                 action_id='abcdef0123', count=2))
+        self.tick()
+        self.tick(3500)
+        self.g.files['INFAIACT'] = render_request(cast_request(
+            'INFAI_P3TEST', 'AR0406', casts=[('SPPR103', 'SELF'), ('BSDARK01', 'NEAREST_ENEMY')],
+            owned={'INFAI_P3TEST'}, action_id='9191919191'))
+        self.tick(3500)
+        self.assertEqual(self.acts()[-1], ActionReceipt('9191919191', 'DONE', 2, None, 2, 3))
+        self.assertEqual(self.queued()[-4:], ['SpellRES("SPPR103",Myself)',
+                                              'SpellRES("BSDARK01",NearestEnemyOf(Myself))'] * 2)
+        self.g.files['INFAIACT'] = render_request(cast_request(
+            'INFAI_P3TEST', 'AR0406', casts=[('BSDARK01', 'SELF')], owned={'INFAI_P3TEST'},
+            action_id='9292929292')).replace('BSDARK01:S', 'BSDARK01:X')
+        self.tick(3500)
+        self.assertEqual(self.acts()[-1].reason, 'BAD_REQUEST')
+        self.g.files['INFAIACT'] = render_request(cast_request(
+            'INFAI_NINGUEM', 'AR0406', casts=[('BSDARK01', 'SELF')], owned={'INFAI_NINGUEM'},
+            action_id='9393939393'))
+        self.tick(3500)
+        self.assertEqual(self.acts()[-1].observed, 0)                   # none alive: nothing
+
     def test_attack_shares_the_attackers_among_living_targets(self):
         """ADR-0152 (adjustment): the pirates of the hold attack the hostages, ours on both sides."""
         self.serve(spawn_request('IAP3TEST', 'AR0406', templates=TEMPLATES,
@@ -997,7 +1035,7 @@ class StaticTests(unittest.TestCase):
 
     def test_actions_come_from_fixed_templates(self):
         self.assertEqual(re.findall(r"string\.format\('(\w+)\(", self.raw),
-                         ['CreateCreature', 'MoveToPoint', 'Attack', 'LeaveAreaLUA',
+                         ['CreateCreature', 'MoveToPoint', 'Attack', 'SpellRES', 'LeaveAreaLUA',
                           'SetGlobal', 'AddJournalEntry', 'GiveGoldForce', 'AddexperienceParty',
                           # ADR-0157: travel between regions, each from one fixed template
                           'AddWorldmapAreaFlag', 'SetWorldmap'])
@@ -1006,6 +1044,12 @@ class StaticTests(unittest.TestCase):
         self.assertEqual(self.raw.count('AddJournalEntry(%d,%s)'), 1)
         # ADR-0152 (adjustment): ours attack ours by script name, from one fixed template
         self.assertEqual(self.raw.count('Attack("%s")'), 1)
+        # ADR-0160: our spells from one fixed template (SpellRES casts only what is memorized),
+        # at the nearest enemy or at itself, and never a forced spell
+        self.assertEqual(self.raw.count('SpellRES("%s",%s)'), 1)
+        self.assertEqual(re.findall(r'"(Myself|NearestEnemyOf\(Myself\))"', self.raw),
+                         ['Myself', 'NearestEnemyOf(Myself)'])
+        self.assertNotRegex(self.raw, r'["\'](?:Really)?ForceSpell|["\']Spell\(')
         # ADR-0148: the walk and the reward, each from one fixed template, numbers only
         self.assertEqual(self.raw.count("'MoveToPoint([%d.%d])'"), 1)
         self.assertEqual(self.raw.count("'GiveGoldForce(%d)'"), 1)
@@ -1034,9 +1078,9 @@ class StaticTests(unittest.TestCase):
         self.assertEqual(self.raw.count('"DestroySelf()"'), 1)
         self.assertEqual(self.raw.count('"Enemy()"'), 1)                   # ADR-0142
         # INSTANT.IDS actions run at once: a queue on the leader is lost in a fight (lab, ADR-0142);
-        # only EscapeArea() (ADR-0144) and MoveToPoint() (ADR-0148), which walk, are queued, on
-        # our own creatures
-        self.assertEqual(self.raw.count('QueueResponseString'), 3)
+        # only EscapeArea() (ADR-0144) and MoveToPoint() (ADR-0148), which walk, and SpellRES()
+        # (ADR-0160), which takes the casting time, are queued, on our own creatures
+        self.assertEqual(self.raw.count('QueueResponseString'), 4)
         self.assertEqual(self.raw.count('EEex_Action_QueueResponseStringOnAIBase, action, sprite'), 2)
         self.assertIn('EEex_Action_QueueResponseStringOnAIBase, "EscapeArea()", sprite', self.raw)
         self.assertEqual(self.raw.count('"EscapeArea()"'), 1)

@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 
 from .dialogue import DialogueError, parse_dialogue
 from .narrative import (
+    CAST_TARGETS, MAX_CASTS,
     END_RESOLVED, LEAVE_DESPAWN, LEAVE_DOOR, LEAVE_ESCAPE, MAX_FACT, MAX_GOLD, MAX_JOURNAL, MAX_RADIUS,
     MAX_REACH, MAX_XP, MIN_RADIUS,
     QUEST_SCHEMA, START_ACCEPTED, START_BEGIN, WHEN_ANY, WHEN_NIGHT, _AREA, _CRE, _GAME_NAME, _ID,
@@ -63,6 +64,7 @@ class AuthoringContext:
     areas: frozenset[str] | None = None          # area resrefs of the build
     templates: frozenset[str] | None = None      # our creature files installed (IA…)
     names: frozenset[str] | None = None          # proper names the world knows (pack, people)
+    spells: dict[str, frozenset[str]] | None = None   # ADR-0160: a sheet creature's spells (IA…)
 
 
 def _plain(text: str) -> str:
@@ -325,6 +327,23 @@ def _presences(r: Report, raw: object, step_ids: list[str], steps: list[dict],
                 r.error('ASSAULT', where, '`assault` é {"targets": [presenças]}, de 1 a 4')
             if hostile is None:
                 r.error('ASSAULT', where, 'só quem fica hostil ataca: falta o `hostile_from`')
+        cast = p.get('cast')
+        if cast is not None:                         # ADR-0160: magias num ponto da quest
+            spells = cast.get('spells') if isinstance(cast, dict) else None
+            if not isinstance(cast, dict) or set(cast) != {'at', 'spells'} \
+                    or not isinstance(spells, list) or not 1 <= len(spells) <= MAX_CASTS \
+                    or not all(isinstance(s, dict) and set(s) == {'spell', 'target'}
+                               and isinstance(s.get('spell'), str)
+                               and s.get('target') in CAST_TARGETS for s in spells):
+                r.error('CAST', where, '`cast` é {"at", "spells": [{"spell", "target": '
+                                      f'NEAREST_ENEMY ou SELF}}]}}, de 1 a {MAX_CASTS}')
+            elif cast.get('at') not in starts or cast.get('at') == START_BEGIN:
+                r.error('CAST', where, f'`at` precisa ser ACCEPTED ou um passo: {cast.get("at")!r}')
+            elif ctx is not None and ctx.spells is not None and cre in ctx.spells:
+                for s in spells:
+                    if s['spell'].upper() not in ctx.spells[cre]:
+                        r.error('CAST', where, f'{s["spell"].upper()} não está na ficha de {cre}: '
+                                               'a criatura não a tem memorizada')
     for pid, p in found.items():
         assault = p.get('assault')
         if isinstance(assault, dict) and isinstance(assault.get('targets'), list):

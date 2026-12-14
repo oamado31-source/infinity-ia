@@ -55,6 +55,10 @@ REWARD = 'REWARD'                                   # ADR-0148: a resolved quest
 RUN = 'RUN'                                         # ADR-0152: ours with the name run to a point
 ATTACK = 'ATTACK'                                   # ADR-0152: ours with the name attack ours
 NOTICE = 'NOTICE'                                   # ADR-0152 (lab): a quest line in the message log
+CAST = 'CAST'                                       # ADR-0160: ours with the name cast their spells
+MAX_CASTS = 3
+CAST_TARGETS = {'NEAREST_ENEMY': 'E', 'SELF': 'S'}   # ADR-0160: the only two targets
+_CAST_ITEM = re.compile(r'[A-Z0-9_#]{1,8}:[ES]')
 MAX_NOTICE = 400
 SET_VAR, VARS, JOURNAL = 'SET_VAR', 'VARS', 'JOURNAL'   # ADR-0153: the quest's state in the save
 WRITE = 'WRITE'                                     # teste 2026-11-30: SET_VAR and JOURNAL at once
@@ -68,7 +72,7 @@ PARTY_NEAR, PARTY_FAR = 'INFAI_PARTY_NEAR', 'INFAI_PARTY_FAR'   # ADR-0152: WHER
 READ_NAMES = frozenset({'INFAI_LEADER', PARTY_NEAR, PARTY_FAR})   # read only, nobody of ours
 MAX_GOLD, MAX_XP = 10000, 50000
 OPERATIONS = (SPAWN, DESPAWN, COUNT, SET_HOSTILE, CALL, ESCAPE, WHERE, REWARD, RUN, ATTACK, NOTICE,
-              SET_VAR, VARS, JOURNAL, WRITE)   # COUNT (ADR-0140): read only;
+              SET_VAR, VARS, JOURNAL, WRITE, CAST)   # COUNT (ADR-0140): read only;
 #   SET_HOSTILE (ADR-0142): Enemy() on ours; CALL (ADR-0144): a line over a giver's head, display
 #   only; ESCAPE (ADR-0144): EscapeArea() on ours
 REMOVALS = (DESPAWN, ESCAPE)                        # none of ours left after them
@@ -517,6 +521,26 @@ def attack_request(name: str, area: str, *, targets: list[str] | tuple[str, ...]
     return ActionRequest(req.action_id, ATTACK, req.area, req.name, target=','.join(names))
 
 
+def cast_request(name: str, area: str, *, casts: list[tuple[str, str]] | tuple[tuple[str, str], ...],
+                 owned: set[str] | frozenset[str], action_id: str | None = None) -> ActionRequest:
+    """ADR-0160: our creatures with this name cast, in order, spells at the nearest enemy or at
+    themselves (the game's own SpellRES(), which casts only what the creature has memorized);
+    only ours, only those this branch knows. In `text`: "SPELL:E,SPELL:S"."""
+    req = despawn_request(name, area, owned=owned, action_id=action_id)
+    items = []
+    for cast in casts:
+        if not isinstance(cast, (tuple, list)) or len(cast) != 2 \
+                or cast[1] not in CAST_TARGETS or not isinstance(cast[0], str):
+            raise ActionError('BAD_TARGET')
+        item = f'{cast[0].upper()}:{CAST_TARGETS[cast[1]]}'
+        if not _CAST_ITEM.fullmatch(item):
+            raise ActionError('BAD_SPELL')
+        items.append(item)
+    if not 1 <= len(items) <= MAX_CASTS:
+        raise ActionError('BAD_SPELL')
+    return ActionRequest(req.action_id, CAST, req.area, req.name, text=','.join(items))
+
+
 def run_request(name: str, area: str, *, to_x: int, to_y: int, owned: set[str] | frozenset[str],
                 action_id: str | None = None) -> ActionRequest:
     """ADR-0152: our creatures with this name run to a point (the game's own MoveToPoint()); only
@@ -584,6 +608,10 @@ def render_request(req: ActionRequest) -> str:
         names = req.text.split(',')
         if req.name != VARS_NAME or not 1 <= len(names) <= MAX_VARS \
                 or any(not _NAME.fullmatch(n) for n in names):
+            raise ActionError('BAD_REQUEST')
+    elif req.op == CAST:                      # ADR-0160: spells and the two targets only
+        items = req.text.split(',')
+        if not 1 <= len(items) <= MAX_CASTS or any(not _CAST_ITEM.fullmatch(i) for i in items):
             raise ActionError('BAD_REQUEST')
     elif req.op == WRITE:                     # teste 2026-11-30: our variables and lines only
         items = req.text.split(',')
@@ -706,7 +734,7 @@ def confirmed(req: ActionRequest, receipt: ActionReceipt) -> bool:
             and receipt.seen == receipt.seen_before + req.count
     if req.op in (COUNT, WHERE):              # the count (or the point) is the host's word
         return receipt.status == DONE
-    if req.op in (RUN, ATTACK):               # ADR-0152: how many got the order (0: none)
+    if req.op in (RUN, ATTACK, CAST):         # ADR-0152, ADR-0160: how many got the order
         return receipt.status == DONE
     if req.op == NOTICE:                      # ADR-0152 (lab): the line was shown
         return receipt.status == DONE and receipt.observed == 1
@@ -792,6 +820,8 @@ def record_result(store: CampaignStore, branch_id: str, req: ActionRequest,
         payload['to_x'], payload['to_y'] = req.to_x, req.to_y
     if req.op == ATTACK:
         payload['target'] = req.target
+    if req.op == CAST:                        # ADR-0160: what they were told to cast
+        payload['text'] = req.text
     if receipt.hostile is not None:
         payload['hostile'] = receipt.hostile      # ADR-0152 (lab): provoked from the boat
     if req.op == VARS and receipt.values is not None:   # ADR-0153: the save's quest variables

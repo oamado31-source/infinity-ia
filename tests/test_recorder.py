@@ -135,13 +135,42 @@ class RecorderTests(unittest.TestCase):
         self.assertNotEqual(result.branch_id, ROOT_BRANCH)
 
 
-    def test_time_going_back_inside_one_session_never_forks(self):
-        """Only a new epoch (save loaded, back to the menu) decides a branch."""
+    def test_a_pause_step_back_inside_one_session_never_forks(self):
+        """m_gameTime steps back a tick on pause: that is not a load."""
         rec = ObservationRecorder(self.store)
         rec.observe(*obs('AR0602', 500))
-        result = rec.observe(*obs('AR0406', 300))
+        rec.observe(*obs('AR0406', 600))
+        result = rec.observe(*obs('AR0406', 599))
+        self.assertEqual(result.branch_id, ROOT_BRANCH)
+        self.assertEqual(self.types(ROOT_BRANCH), ['SessionStarted', 'AreaEntered', 'AreaEntered'])
+
+    def test_a_load_that_keeps_the_epoch_still_forks(self):
+        """S3u lab run, 2026-12-14 (CR-2026-052): session_seq stayed 0 across a game restart and
+        two loads; only the clock showed them. A step back past the jitter is a load."""
+        rec = ObservationRecorder(self.store)
+        rec.observe(*obs('BD1000', 360284))
+        rec.observe(*obs('IA0010', 1314334))         # travel: the clock jumps forward
+        result = rec.observe(*obs('BD1000', 360378))   # the save again, same epoch 0
+        child = result.branch_id
+        self.assertNotEqual(child, ROOT_BRANCH)
+        self.assertIn('BranchForked', self.types(ROOT_BRANCH))
+        self.assertEqual([e.payload['area'] for e in self.store.visible_events(child, 'AreaEntered')],
+                         ['BD1000'])
+        session = self.store.visible_events(child, 'SessionStarted')[-1]
+        self.assertEqual((session.payload['decision'], session.game_time), ('FORK', 360378))
+        again = rec.observe(*obs('IA0010', 1314376))  # forward again: the same new timeline
+        self.assertEqual(again.branch_id, child)
+        later = rec.observe(*obs('BD1000', 360374))   # and a second load forks from that one
+        self.assertNotEqual(later.branch_id, child)
+
+    def test_a_reload_with_nothing_after_the_save_continues(self):
+        rec = ObservationRecorder(self.store)
+        rec.observe(*obs('AR0602', 100))
+        rec.observe(*obs('AR0602', 500))              # same area: nothing recorded at 500
+        result = rec.observe(*obs('AR0602', 300))     # nothing was recorded after t=300
         self.assertEqual(result.branch_id, ROOT_BRANCH)
         self.assertNotIn('BranchForked', self.types(ROOT_BRANCH))
+        self.assertEqual(self.types(ROOT_BRANCH)[-1], 'SessionStarted')
 
     def test_s1d_replay_forks_on_the_save_load(self):
         """lab-s1, 2026-11-09: the 'false times' were real; the fork came from a new epoch."""

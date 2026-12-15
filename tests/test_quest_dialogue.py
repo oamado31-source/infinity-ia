@@ -77,6 +77,22 @@ class CompileTests(unittest.TestCase):
                                         'GiveGoldForce(2000)\r\nAddexperienceParty(7500)\r\n')
         self.assertTrue(pay['flags'] & HAS_ACTION and pay['flags'] & QUEST_DONE)
 
+    def test_the_reply_at_the_speakers_hostile_point_turns_it_at_once(self):  # CR-2026-051
+        raw = {**RAW, 'npc:infai_doran': RAW['npc:infai_doran'][:3] + [
+            {'id': 'entrega', 'when': {'state': 'ACCEPTED', 'done': ['ilvara']},
+             'say': 'Vocês os trouxeram!', 'replies': [{'text': 'Traidor!', 'effect': 'step:noite'}]}]}
+        d = parse_dialogue(raw, STEPS)
+        strref = {t: 1000 + i for i, t in enumerate(texts(d, JOURNALS))}
+        for at, expected in ((None, 'SetGlobal("INFAI_S_REFENS_1","GLOBAL",1)\r\n'),
+                             ('ilvara', 'SetGlobal("INFAI_S_REFENS_1","GLOBAL",1)\r\n'),
+                             ('noite', 'SetGlobal("INFAI_S_REFENS_1","GLOBAL",1)\r\nEnemy()\r\n')):
+            states = compile_tree(d, 'npc:infai_doran', STEPS, strref, JOURNALS, (0, 0),
+                                  hostile_at=at)
+            back = read_dlg(build_dlg(states, 'IADORAN'))
+            self.assertEqual(back[3]['replies'][0]['action'], expected, at)
+        with self.assertRaises(DlgError):                         # never on anyone else
+            build_dlg([State(1, (Reply(2, action=('Enemy(Player1)',)),))], 'IADORAN')
+
     def test_roots_that_could_both_start_are_refused(self):
         bad = {**RAW, 'npc:infai_doran': RAW['npc:infai_doran'] + [
             {'id': 'outra', 'when': {'state': 'NEW'}, 'say': 'x', 'replies': [{'text': 'y'}]}]}

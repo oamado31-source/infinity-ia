@@ -4,6 +4,7 @@ import dataclasses
 import json
 import re
 import sys
+from dataclasses import replace
 import tempfile
 import unittest
 from pathlib import Path
@@ -406,6 +407,31 @@ class ModuleTests(unittest.TestCase):
         self.tick()
         self.assertEqual(self.acts()[-1].reason, 'NO_PARTY')
 
+    def test_our_allies_go_against_a_group_of_ours_that_turned_once(self):
+        """CR-2026-053 (lab 2026-12-14): Helmuth turned by his own reply, but Garret, an ally of
+        ours 440 px away, stood still until the assassins came; now our allies in the area go."""
+        self.g.files['INFAIFGT'] = render_fight_plan(
+            [('AR0406', 'INFAI_P3TEST', None, -1, -1, False, -1, -1, 0, False, -1)])
+        self.serve(spawn_request('IAP3TEST', 'AR0406', templates=TEMPLATES, action_id='abcdef0123'))
+        self.tick()
+        self.tick(3500)
+        self.lua.execute("""
+          local function who(name, ea)
+            local s = { m_scriptName = { get = function() return name end }, m_pos = { x = 50, y = 50 },
+                        m_baseStats = { m_generalState = 0 }, m_typeAI = { m_EnemyAlly = ea } }
+            table.insert(area.sprites, s); return s
+          end
+          garret = who('INFAI_GARRET', 4); guarda = who('GUARDA', 4); neutro = who('INFAI_NEUTRO', 128)""")
+        self.tick(5100)                                   # the plans are read again
+        self.assertNotIn('Attack("INFAI_P3TEST")', self.queued())     # nobody turned yet
+        self.lua.execute("for _, sp in ipairs(area.sprites) do if sp.m_scriptName.get() == 'INFAI_P3TEST' "
+                         "then sp.m_typeAI.m_EnemyAlly = 255 end end")    # its own Enemy()
+        self.tick(300)
+        self.assertEqual(self.queued().count('Attack("INFAI_P3TEST")'), 1)   # Garret only
+        self.assertIn('INFAI-DIAG aliados contra: INFAI_P3TEST (1)', list(self.g.printed.values()))
+        self.tick(300)
+        self.assertEqual(self.queued().count('Attack("INFAI_P3TEST")'), 1)   # once
+
     def test_a_provoked_fighter_turns_its_whole_group_at_once(self):
         """Test 2026-11-30 (maintainer): Entangle from the boat was seen two minutes later, at the
         service's count; now the module turns the provoked group itself, as the game does."""
@@ -739,6 +765,37 @@ class ModuleTests(unittest.TestCase):
             action_id='9393939393'))
         self.tick(3500)
         self.assertEqual(self.acts()[-1].observed, 0)                   # none alive: nothing
+
+    def test_a_spawn_may_turn_them_and_queue_their_spells_once_made(self):
+        """CR-2026-051: one request makes them, turns them (Enemy()) and queues the spells."""
+        self.serve(spawn_request('IAP3TEST', 'AR0406', templates=TEMPLATES, action_id='5151515151',
+                                 count=2, hostile=True, casts=[('BSDARK01', 'NEAREST_ENEMY')]))
+        self.tick()
+        self.assertNotIn('SpellRES', ' '.join(self.queued()))           # none at creation
+        self.tick(3500)
+        r = self.acts()[-1]
+        self.assertEqual((r.action_id, r.status, r.observed, r.before), ('5151515151', 'DONE', 2, 0))
+        sprites = self.g.area.sprites
+        mine = [sprites[k] for k in sprites if sprites[k].m_typeAI.m_EnemyAlly == 255]
+        self.assertEqual(len(mine), 2)                                  # both hostile
+        self.assertEqual(self.queued()[-2:], ['SpellRES("BSDARK01",NearestEnemyOf(Myself))'] * 2)
+        for bad in ('value = 1', 'text = "BSDARK01:E"'):                # never on other ops
+            self.g.files['INFAIACT'] = render_request(count_request(
+                'INFAI_P3TEST', 'AR0406', action_id='5252525252')).replace(
+                    '}\n', f', {bad}}}\n')
+            self.tick(3500)
+            self.assertEqual(self.acts()[-1].reason, 'BAD_REQUEST', bad)
+        with self.assertRaises(ActionError):
+            spawn_request('IAP3TEST', 'AR0406', templates=TEMPLATES, hostile='sim')
+        with self.assertRaises(ActionError):
+            spawn_request('IAP3TEST', 'AR0406', templates=TEMPLATES, casts=[('X', 'LEADER')])
+        req = spawn_request('IAP3TEST', 'AR0406', templates=TEMPLATES, hostile=True)
+        with self.assertRaises(ActionError):
+            render_request(replace(req, value=2))
+        with self.assertRaises(ActionError):
+            render_request(replace(req, text='Kill(Player1)'))
+        self.assertNotIn('value', render_request(spawn_request('IAP3TEST', 'AR0406',
+                                                               templates=TEMPLATES)))
 
     def test_attack_shares_the_attackers_among_living_targets(self):
         """ADR-0152 (adjustment): the pirates of the hold attack the hostages, ours on both sides."""

@@ -90,11 +90,15 @@ def main() -> int:
     steps = [s.step_id for s in quest.steps]
     lines = lines_of(quest)
     trees = {npc: creature_of(quest, npc) for npc in quest.dialogue.trees}
+    # CR-2026-051: a speaker whose own presence (one copy, the same file) turns hostile at a step
+    hostile = {cre: next((p.hostile_from for p in quest.presence
+                          if p.cre.upper() == cre.upper() and p.copies == 1), None)
+               for cre in trees.values()}
     if not args.apply:                        # compile with stand-in numbers: the shape is checked
         fake = {t: i for i, t in enumerate(lines)}
         for npc, cre in trees.items():
             states = compile_tree(quest.dialogue, npc, steps, fake, journals_of(quest),
-                                  (quest.reward_gold, quest.reward_xp))
+                                  (quest.reward_gold, quest.reward_xp), hostile_at=hostile[cre])
             build_dlg(states, cre)
             print(f'{npc}: {cre}.DLG, {len(states)} estados')
         print(f'{len(lines)} frases para o dialog.tlk; use --apply com o jogo fechado')
@@ -111,7 +115,7 @@ def main() -> int:
     source = SshByteSource(ssh, args.game_root)
     for npc, cre in trees.items():
         states = compile_tree(quest.dialogue, npc, steps, refs, journals_of(quest),
-                              (quest.reward_gold, quest.reward_xp))
+                              (quest.reward_gold, quest.reward_xp), hostile_at=hostile[cre])
         put_override_file(ssh, args.game_root, f'{cre}.DLG', build_dlg(states, cre))
         path = f'override/{cre}.CRE'
         data = bytearray(source.read(path, 0, source.size(path)))

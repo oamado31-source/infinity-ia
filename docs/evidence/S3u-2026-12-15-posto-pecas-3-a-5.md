@@ -82,5 +82,5 @@ O serviço não pediu `SET_HOSTILE` ao Helmuth: a própria resposta dele já o t
 
 ## 6. O que fica pendente
 
-- **A D4 diz Oração, mas a quest usa `SPPR203`, a Louvação.** Falta o mantenedor confirmar a troca.
-- **As curadorias locais `knowledge/npcs/vale-garret` e `vale-helmuth`:** só saem com a permissão do mantenedor. Enquanto existirem, mantêm as 2 falhas locais da suíte.
+- ~~**A D4 diz Oração, mas a quest usa `SPPR203`, a Louvação.**~~ Resolvida pela [CR-2026-054](../change-requests/CR-2026-054-louvacao-no-lugar-da-oracao.md), aprovada em 2026-12-15: o BG2 não tem a Oração.
+- ~~**As curadorias locais `knowledge/npcs/vale-garret` e `vale-helmuth`.**~~ Movidas em 2026-12-15, com a permissão do mantenedor, para a pasta local da campanha, fora do repositório; a suíte local volta a passar inteira.

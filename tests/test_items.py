@@ -62,6 +62,21 @@ class ItemTests(unittest.TestCase):
                          (refs['Símbolo'], refs['Símbolo Sagrado de Helm']))
         self.assertEqual(struct.unpack_from('<H', d, 0x42)[0], 5)
 
+    def test_an_armour_shield_or_helmet_of_ours_may_set_its_own_colours_and_nothing_else(self):
+        shield, = parse_items([dict(LETTER, resref='IAESCUDO', colors={'major': 28, 'metal': 30})])
+        m = bytearray(mould())
+        struct.pack_into('<H', m, 0x1C, 12)                                    # a shield
+        d = build_item(bytes(m), shield, {t: 1 for t in item_texts((shield,))})
+        self.assertEqual(struct.unpack_from('<IHIHH', d, 0x64), (0x72, 0, 0x72, 0, 2))
+        effs = [struct.unpack_from('<HBBIIB', d, 0x72 + 0x30 * k) for k in range(2)]
+        self.assertEqual(effs, [(7, 1, 0, 30, 0x20, 2), (7, 1, 0, 28, 0x22, 2)])
+        self.assertEqual(len(d), 0x72 + 0x60)
+        with self.assertRaises(ActionError):                                    # a ring: no look
+            build_item(mould(), shield, {t: 1 for t in item_texts((shield,))})
+        for bad in ({'cape': 3}, {'major': 256}, {'major': True}, ['major']):
+            with self.assertRaises(ActionError, msg=bad):
+                parse_items([dict(LETTER, colors=bad)])
+
     def test_refusals(self):
         for bad in ([dict(LETTER, resref='CARTA')], [dict(LETTER, like='IACARTA')],
                     [dict(LETTER, name='')], [dict(LETTER, lore=101)], [LETTER, LETTER],

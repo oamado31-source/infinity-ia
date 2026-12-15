@@ -24,6 +24,7 @@ Só transições são gravadas; polls sem mudança não geram linhas. Envelope `
 ## Ramos e restauração de save (REQ-STATE-002)
 
 - A bridge não sabe qual save foi carregado; sabe o tempo de jogo da primeira observação da nova época.
+- Um load que não muda a época também abre sessão: o relógio do jogo (`m_gameTime`) só volta para trás num load, então um tempo menor que o último observado, além da tolerância de pausa, conta como sessão nova naquele tempo e passa pela mesma decisão abaixo. No laboratório S3u (2026-12-14), a época ficou 0 depois de um reinício do jogo e de dois loads ([CR-2026-052](../../docs/change-requests/CR-2026-052-load-sem-nova-epoca.md)).
 - `decide_branch`: se esse tempo é anterior ao último evento gravado no ramo ativo (tolerância de 2 ticks para o recuo de pausa do motor), cria-se um **ramo filho** (`lineage = INFERRED_FROM_ACTIVE`) com `fork_seq` e `fork_game_time`. Caso contrário, a sessão continua no mesmo ramo.
 - Um ramo enxerga o próprio histórico e, de cada ancestral, só eventos com `seq ≤ fork_seq` **e** `game_time ≤ fork_game_time` (o limite mais apertado da cadeia). Linhas antigas nunca mudam: deixam de fazer parte da nova linha do tempo.
 - Se nada foi gravado depois do ponto do save, um reload **não** cria ramo (nenhum histórico ficou "no futuro").

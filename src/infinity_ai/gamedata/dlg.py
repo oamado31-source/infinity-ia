@@ -30,6 +30,10 @@ _ALLOWED = (
     re.compile(rf'SetGlobal\({_VAR},"GLOBAL",\d\)'),
     re.compile(r'GiveGoldForce\(\d{1,5}\)'),
     re.compile(r'AddexperienceParty\(\d{1,5}\)'),
+    # CR-2026-051: the speaker turns hostile on the reply that reaches its quest's hostile point.
+    # Our DLG files belong only to our creatures (IA*), so Enemy() acts on one of ours, never on
+    # anyone the game placed; the service's SET_HOSTILE still follows and confirms it.
+    re.compile(r'Enemy\(\)'),
 )
 
 

@@ -163,10 +163,15 @@ def make_template(source: bytes, script_name: str) -> bytes:
 def spawn_request(cre: str, area: str, *, x: int = -1, y: int = -1, facing: int = 0,
                   templates: dict[str, str], action_id: str | None = None,
                   count: int = 1, to_x: int = -1, to_y: int = -1,
-                  spots: tuple[tuple[int, int], ...] = ()) -> ActionRequest:
+                  spots: tuple[tuple[int, int], ...] = (), hostile: bool = False,
+                  casts: list[tuple[str, str]] | tuple[tuple[str, str], ...] = ()
+                  ) -> ActionRequest:
     """A valid SPAWN_CREATURE, or ActionError. `templates`: our creature files deployed in this
     build (resref -> the script name inside the file). ADR-0152 (lab): `spots`, a point per copy
-    of the presence (the missing copies are made at the last ones), instead of side by side."""
+    of the presence (the missing copies are made at the last ones), instead of side by side.
+    CR-2026-051: in the same request, `hostile` (Enemy() on them once made, `value` 1) and
+    `casts` (queued once made, after Enemy(); in `text` as for CAST), so a presence entering at
+    its hostile point fights from the first instant instead of three requests later."""
     cre, area = (cre or '').upper(), (area or '').upper()
     action_id = action_id or new_action_id()
     if not _ID.fullmatch(action_id):
@@ -194,8 +199,11 @@ def spawn_request(cre: str, area: str, *, x: int = -1, y: int = -1, facing: int 
                 isinstance(n, int) and not isinstance(n, bool) and 0 <= n <= MAX_COORD for n in p)
             for p in spots)):
         raise ActionError('BAD_POINT')
+    if not isinstance(hostile, bool):
+        raise ActionError('BAD_REQUEST')
     return ActionRequest(action_id, SPAWN, area, templates[cre], cre, x, y, facing, count,
-                         to_x=to_x, to_y=to_y, spots=','.join(f'{a}.{b}' for a, b in spots))
+                         to_x=to_x, to_y=to_y, spots=','.join(f'{a}.{b}' for a, b in spots),
+                         text=_cast_text(casts) if casts else '', value=int(hostile))
 
 
 def _check_walk(x: int, to_x: int, to_y: int) -> None:
@@ -527,6 +535,11 @@ def cast_request(name: str, area: str, *, casts: list[tuple[str, str]] | tuple[t
     themselves (the game's own SpellRES(), which casts only what the creature has memorized);
     only ours, only those this branch knows. In `text`: "SPELL:E,SPELL:S"."""
     req = despawn_request(name, area, owned=owned, action_id=action_id)
+    return ActionRequest(req.action_id, CAST, req.area, req.name, text=_cast_text(casts))
+
+
+def _cast_text(casts) -> str:
+    """ADR-0160: "SPELL:E,SPELL:S" from (resref, NEAREST_ENEMY|SELF) pairs, or ActionError."""
     items = []
     for cast in casts:
         if not isinstance(cast, (tuple, list)) or len(cast) != 2 \
@@ -538,7 +551,7 @@ def cast_request(name: str, area: str, *, casts: list[tuple[str, str]] | tuple[t
         items.append(item)
     if not 1 <= len(items) <= MAX_CASTS:
         raise ActionError('BAD_SPELL')
-    return ActionRequest(req.action_id, CAST, req.area, req.name, text=','.join(items))
+    return ','.join(items)
 
 
 def run_request(name: str, area: str, *, to_x: int, to_y: int, owned: set[str] | frozenset[str],
@@ -609,7 +622,7 @@ def render_request(req: ActionRequest) -> str:
         if req.name != VARS_NAME or not 1 <= len(names) <= MAX_VARS \
                 or any(not _NAME.fullmatch(n) for n in names):
             raise ActionError('BAD_REQUEST')
-    elif req.op == CAST:                      # ADR-0160: spells and the two targets only
+    elif req.op == CAST or (req.op == SPAWN and req.text):   # ADR-0160; CR-2026-051 (SPAWN)
         items = req.text.split(',')
         if not 1 <= len(items) <= MAX_CASTS or any(not _CAST_ITEM.fullmatch(i) for i in items):
             raise ActionError('BAD_REQUEST')
@@ -625,7 +638,7 @@ def render_request(req: ActionRequest) -> str:
     if req.op == SET_VAR:
         if req.name in (PARTY_NAME, VARS_NAME) or not 0 <= req.value <= MAX_VALUE:
             raise ActionError('BAD_REQUEST')
-    elif req.op == JOURNAL:
+    elif req.op in (JOURNAL, SPAWN):          # SPAWN (CR-2026-051): 1 made hostile at once
         if req.value not in (0, 1):
             raise ActionError('BAD_REQUEST')
     elif req.value != 0:
@@ -651,7 +664,8 @@ def render_request(req: ActionRequest) -> str:
             f'gold = {int(req.gold)}, xp = {int(req.xp)}, target = {lua_string(req.target)}'
             + (f', spots = {lua_string(req.spots)}' if req.spots else '')
             + (f', text = {lua_string(req.text)}' if req.text else '')
-            + (f', value = {int(req.value)}' if req.op in (SET_VAR, JOURNAL) else '') + '}\n')
+            + (f', value = {int(req.value)}' if req.op in (SET_VAR, JOURNAL)
+               or (req.op == SPAWN and req.value) else '') + '}\n')
 
 
 @dataclass(frozen=True)
@@ -822,6 +836,10 @@ def record_result(store: CampaignStore, branch_id: str, req: ActionRequest,
         payload['target'] = req.target
     if req.op == CAST:                        # ADR-0160: what they were told to cast
         payload['text'] = req.text
+    if req.op == SPAWN and req.value:         # CR-2026-051: made hostile as they were made
+        payload['made_hostile'] = True
+    if req.op == SPAWN and req.text:          # and told to cast, after Enemy()
+        payload['cast'] = req.text
     if receipt.hostile is not None:
         payload['hostile'] = receipt.hostile      # ADR-0152 (lab): provoked from the boat
     if req.op == VARS and receipt.values is not None:   # ADR-0153: the save's quest variables

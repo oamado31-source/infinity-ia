@@ -8,7 +8,8 @@
 --     (count, ADR-0143), todas no mesmo instante,
 --     CreateCreature("<CRE nosso>",[x.y],<direcao>), montada de um modelo fixo. No BG2:EE essa
 --     acao nao recebe nome de script (ACTION.IDS): o nome nosso (INFAI_*) vem dentro do arquivo da
---     criatura, um dos nossos (IA*.CRE), instalado com o jogo fechado;
+--     criatura, um dos nossos (IA*.CRE), instalado com o jogo fechado; CR-2026-051: com value 1
+--     ficam hostis (Enemy()) e, com text, lancam as magias (como no CAST), na conta, ja criadas;
 --   DESPAWN: acha na area a criatura com o nosso nome de script e executa nela, na hora, DestroySelf();
 --   SET_HOSTILE (ADR-0142): executa Enemy() (acao do proprio jogo) nas criaturas vivas com o nosso
 --     nome; depois de 3 s conta as vivas (before) e as hostis (observed, alianca >= 200).
@@ -66,6 +67,7 @@ INFAI_ACT_CHECK_MS = 3000        -- espera antes de contar o resultado
 INFAI_ACT_RANGE = 30000          -- a area inteira; o motor usa raio de 16 bits com sinal (65535 vira -1)
 INFAI_ACT_STATE_DEAD = 0x800     -- STATE.IDS: o seletor do jogo devolve tambem os corpos (lab, ADR-0140)
 INFAI_ACT_EVILCUTOFF = 200       -- EA.IDS: de 200 para cima e inimigo do grupo (ADR-0142)
+INFAI_ACT_ALLY = 4               -- EA.IDS ALLY: o aliado nosso, o circulo verde (ADR-0160)
 INFAI_ACT_MAX_COUNT = 8          -- ADR-0143: copias criadas juntas num pedido
 INFAI_ACT_COPY_STEP = 40         -- ADR-0143: pixels entre uma copia e a seguinte
 INFAI_ACT_ESCAPE_MS = 30000      -- ADR-0144: quanto a saida pela porta pode levar
@@ -180,10 +182,13 @@ local function infai_act_valid(req)
 			n = n + 1
 		end
 		return n >= 1 and n <= 32
-	elseif req.value ~= nil and req.value ~= 0 then
+	elseif req.value ~= nil and req.value ~= 0
+			and not (req.op == "SPAWN_CREATURE" and req.value == 1) then
+		-- CR-2026-051: um SPAWN pode pedir value 1 (ficam hostis assim que nascem)
 		return false
 	end
-	if req.op == "CAST" then
+	if req.op == "CAST" or (req.op == "SPAWN_CREATURE" and req.text ~= nil and req.text ~= "") then
+		-- CR-2026-051: o SPAWN pode levar as magias, no mesmo formato, lancadas assim que nascem
 		-- ADR-0160: de 1 a 3 magias, cada uma "MAGIA:E" (o inimigo mais proximo) ou "MAGIA:S" (em si)
 		if type(req.text) ~= "string" or #req.text > 40 then return false end
 		local n = 0
@@ -192,7 +197,9 @@ local function infai_act_valid(req)
 			if spell == nil or #spell > 8 then return false end
 			n = n + 1
 		end
-		if n < 1 or n > 3 or (req.count ~= nil and req.count ~= 1) then return false end
+		if n < 1 or n > 3 or (req.op == "CAST" and req.count ~= nil and req.count ~= 1) then
+			return false
+		end
 	end
 	if req.op == "NOTICE" then
 		-- ADR-0152 (teste): uma linha da quest no registro de mensagens; so texto, nenhum codigo.
@@ -202,7 +209,7 @@ local function infai_act_valid(req)
 		end
 		return req.count == nil or req.count == 1
 	elseif req.text ~= nil and req.text ~= "" and req.op ~= "VARS" and req.op ~= "WRITE"
-			and req.op ~= "CAST" then
+			and req.op ~= "CAST" and req.op ~= "SPAWN_CREATURE" then
 		return false
 	end
 	if req.op == "REWARD" then
@@ -523,6 +530,12 @@ end
 
 -- ADR-0152 (ajuste): as nossas com o nome atacam outras nossas (Attack, modelo fixo, na fila
 -- delas); os atacantes se dividem entre os alvos ainda vivos. Responde quantos receberam a ordem.
+-- O unico modelo de Attack: as nossas atacam as nossas pelo nome de script (ADR-0152).
+local function infai_act_order_attack(sprite, target)
+	local action = string.format('Attack("%s")', target)
+	pcall(EEex_Action_QueueResponseStringOnAIBase, action, sprite)
+end
+
 local function infai_act_attack(area, name, target)
 	local alive = {}
 	for t in string.gmatch(target, "[^,]+") do
@@ -531,10 +544,30 @@ local function infai_act_attack(area, name, target)
 	if #alive == 0 then return 0 end
 	local found = infai_act_find(area, name)
 	for i, sprite in ipairs(found) do
-		local action = string.format('Attack("%s")', alive[((i - 1) % #alive) + 1])
-		pcall(EEex_Action_QueueResponseStringOnAIBase, action, sprite)
+		infai_act_order_attack(sprite, alive[((i - 1) % #alive) + 1])
 	end
 	return #found
+end
+
+-- CR-2026-053 (laboratorio 2026-12-14): os aliados nossos da area (INFAI_*, EA ALLY, vivos) vao
+-- contra as nossas com o nome, que viraram inimigas. O WTASIGHT deles so ataca quem estiver vendo:
+-- o Garret, a uns 440 px do Helmuth, ficou parado ate os assassinos chegarem. Uma ordem do proprio
+-- jogo (Attack), depois o script deles segue. Responde quantos receberam a ordem.
+local function infai_act_allies_attack(area, target)
+	local n = 0
+	pcall(function()
+		local all = EEex_Area_GetAllOfTypeStringInRange(area, 0, 0, "[ANYONE]", INFAI_ACT_RANGE, 0, 0)
+		for _, sprite in ipairs(all) do
+			local okn, script = pcall(function() return sprite.m_scriptName:get() end)
+			local oke, ea = pcall(function() return sprite.m_typeAI.m_EnemyAlly end)
+			if okn and type(script) == "string" and string.upper(string.sub(script, 1, 6)) == "INFAI_"
+					and oke and ea == INFAI_ACT_ALLY and not infai_act_dead(sprite) then
+				infai_act_order_attack(sprite, target)
+				n = n + 1
+			end
+		end
+	end)
+	return n
 end
 
 -- ADR-0160: as nossas com o nome lancam, em ordem, as magias pedidas (SpellRES, acao do proprio
@@ -790,6 +823,20 @@ local function infai_fight_watch(here)
 				if n > 0 then
 					st.fight_ran[f.name] = true
 					print(string.format("INFAI-DIAG ataque aos refens: %s (%d)", f.name, n))
+				end
+			end
+			-- CR-2026-053: virou (provocado, pelo dialogo ou pelo servico): os aliados vao, uma vez
+			local key = "aliados:" .. f.name
+			if not st.fight_ran[key] then
+				for _, sprite in ipairs(infai_act_find(at.area, f.name)) do
+					if infai_act_hostile(sprite) then
+						local n = infai_act_allies_attack(at.area, f.name)
+						if n > 0 then
+							st.fight_ran[key] = true
+							print(string.format("INFAI-DIAG aliados contra: %s (%d)", f.name, n))
+						end
+						break
+					end
 				end
 			end
 			if provoked and #watcher > 0 and not st.fight_ran[f.lookout] then
@@ -1116,6 +1163,9 @@ local function infai_act_run(req, now)
 		at = now + INFAI_ACT_CHECK_MS }
 	if req.op == "SPAWN_CREATURE" then          -- teste 2026-11-30: a ordem dada no instante da
 		st.check.to_x, st.check.to_y = req.to_x, req.to_y   -- criacao se perdia; repete na conta
+		-- CR-2026-051: hostis e com as magias na mesma conta, quando ja existem (antes da resposta)
+		st.check.hostile = req.value == 1
+		if req.text ~= nil and req.text ~= "" then st.check.casts = req.text end
 	end
 end
 
@@ -1244,6 +1294,12 @@ function INFAI_ACT_Tick()
 					return false
 				end
 			end
+		end
+		if area ~= nil and st.check.hostile then       -- CR-2026-051: Enemy() antes das magias
+			for _, sprite in ipairs(infai_act_find(area, st.check.name)) do infai_act_enemy(sprite) end
+		end
+		if area ~= nil and st.check.casts ~= nil then
+			infai_act_cast(area, st.check.name, st.check.casts)
 		end
 		if area ~= nil and st.check.to_x ~= nil then
 			infai_act_walk(area, st.check.name, st.check.to_x, st.check.to_y)

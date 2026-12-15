@@ -5,6 +5,11 @@ Only transitions are recorded (a new game session, a new area), not every poll. 
 not OBSERVED, not PARTY-visible, synthetic (unless explicitly allowed) or from another campaign are
 skipped and never become facts (REQ-BRIDGE-005, ADR-0059). A new session whose first game time is
 earlier than what the active branch already recorded forks a child branch (REQ-STATE-002).
+
+A load inside the same epoch counts as a new session too: the probe's session_seq does not move on
+every load (it stayed 0 across a game restart and two loads in the S3u lab run, 2026-12-14), but the
+game's own clock does. m_gameTime only steps back on a load, so a time earlier than the last one
+observed, beyond the pause jitter, opens a session there (CR-2026-052).
 """
 from __future__ import annotations
 
@@ -16,7 +21,7 @@ from ..bridge.domain import Evidence, ObservationEnvelope, Status, Visibility
 from ..bridge.eeex_log import AREA_FIELD, GAME_TIME_FIELD, PARTY_FIELD, companion_ids
 from ..memory.model import AcquisitionMode
 from ..memory.store import MemoryStore
-from .branches import BranchAction, decide_branch
+from .branches import PAUSE_JITTER_TICKS, BranchAction, decide_branch
 from .store import CampaignStore, Event
 
 PRESENCE_CHANNEL = 'presence:party'
@@ -50,6 +55,7 @@ class ObservationRecorder:
         self._allow_synthetic = allow_synthetic
         self.run_id = run_id or uuid.uuid4().hex[:12]
         self._epoch: int | None = None
+        self._last_time: int | None = None
         self._branch = store.active_branch()
         self._last_area = self._latest_area(self._branch)
         self._last_party = self._latest_party(self._branch)
@@ -108,8 +114,9 @@ class ObservationRecorder:
         experiences = 0
 
         with self._store.transaction():
-            if self._epoch != epoch:
+            if self._epoch != epoch or self._went_back(game_time):
                 created += self._start_session(epoch, game_time, evidence)
+            self._last_time = game_time
             if area != self._last_area:
                 event, new = self._store.append_event(
                     branch_id=self._branch, host_epoch=epoch, event_type='AreaEntered',
@@ -146,6 +153,10 @@ class ObservationRecorder:
 
         action = RecordAction.RECORDED if created else RecordAction.NO_CHANGE
         return RecordResult(action, 'ok', self._branch, tuple(created), experiences)
+
+    def _went_back(self, game_time: int) -> bool:
+        """The clock stepped back past the pause jitter: a save was loaded in this epoch."""
+        return self._last_time is not None and game_time < self._last_time - PAUSE_JITTER_TICKS
 
     def _start_session(self, epoch: int, game_time: int, evidence: str) -> list[Event]:
         decision = decide_branch(self._store.latest_game_time(self._branch), game_time)

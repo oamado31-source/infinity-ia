@@ -19,9 +19,13 @@ from infinity_ai.actions.creatures import (  # noqa: E402
 from infinity_ai.actions.gateway import (  # noqa: E402
     COUNT, SET_HOSTILE, SPAWN, ActionError, ActionReceipt,
 )
+from dataclasses import replace  # noqa: E402
+
+from infinity_ai.quests.dialogue import parse_dialogue  # noqa: E402
 from infinity_ai.quests.narrative import advance, parse_quest  # noqa: E402
 from infinity_ai.quests.presence import (  # noqa: E402
     CAST_RULE, COUNT_RULES, DEFEAT_WATCH, ENTER, HOSTILE, VERIFY, WATCH_EVERY, decide, dispatch,
+    turned_by_its_dialogue,
 )
 from infinity_ai.state.store import ROOT_BRANCH, CampaignStore  # noqa: E402
 from test_creatures import SHEET, base_cre  # noqa: E402
@@ -148,6 +152,8 @@ class Game:
             self.hostile = self.here
             return ActionReceipt(req.action_id, 'DONE', self.hostile, None, self.here)
         before = self.here
+        if req.op == SPAWN:                      # CR-2026-051: hostile and spells with it
+            self.spawns = getattr(self, 'spawns', []) + [(req.value, req.text)]
         self.here = before + req.count if req.op == SPAWN else 0
         return ActionReceipt(req.action_id, 'DONE', self.here, None, before,
                              40 + self.here, 40 + before)
@@ -167,8 +173,8 @@ class HostileFromTests(unittest.TestCase):
 
     def say(self, who, text):
         self.t += 10
-        advance(self.store, ROOT_BRANCH, self.quests, speaker=who, text=text, area='AR0406',
-                game_time=self.t)
+        advance(self.store, ROOT_BRANCH, getattr(self, 'plain', self.quests), speaker=who,
+                text=text, area='AR0406', game_time=self.t)
 
     def rules(self):
         out = []
@@ -222,6 +228,93 @@ class HostileFromTests(unittest.TestCase):
         self.assertEqual(self.game.casts, ['SPPR305:S,SPPR208:E'])
         self.assertNotIn(CAST_RULE, COUNT_RULES)
 
+    def test_entering_at_its_point_it_is_made_hostile_and_casts_in_the_same_request(self):
+        # CR-2026-051 (lab 2026-12-14): the assassins came 30 s after the betrayal, three
+        # requests after their creation; now one request makes them, turns them and casts
+        doc = copy.deepcopy(DOC)
+        doc['presence'] = [dict(CELL, **{'from': 'ask-unger'},
+                                cast={'at': 'ask-unger',
+                                      'spells': [{'spell': 'BSDARK01',
+                                                  'target': 'NEAREST_ENEMY'}]})]
+        self.quest = parse_quest(doc)
+        self.quests = {self.quest.quest_id: self.quest}
+        self.say('npc:cre-bernard', 'Tem trabalho?')
+        self.say('npc:cre-bernard', 'Aceito.')
+        self.assertEqual(self.rules(), [])                              # not before its point
+        self.say('npc:scdur', 'Quem furtou o broche de Bernard?')
+        self.assertEqual(self.rules(), [VERIFY, ENTER])                 # no HOSTILE, no CAST
+        self.assertEqual(self.game.spawns, [(1, 'BSDARK01:E')])
+        self.assertEqual(self.game.writes, [SPAWN])
+        self.assertEqual(self.rules(), [])                              # once per creation
+
+    def test_entering_before_its_point_it_waits_neutral_as_before(self):  # CR-2026-051
+        doc = copy.deepcopy(DOC)
+        doc['presence'] = [dict(CELL, cast={'at': 'ask-unger', 'spells': [
+            {'spell': 'SPPR208', 'target': 'NEAREST_ENEMY'}]})]
+        self.quest = parse_quest(doc)
+        self.quests = {self.quest.quest_id: self.quest}
+        self.say('npc:cre-bernard', 'Tem trabalho?')
+        self.say('npc:cre-bernard', 'Aceito.')
+        self.assertEqual(self.rules(), [VERIFY, ENTER])
+        self.assertEqual(self.game.spawns, [(0, '')])
+        self.say('npc:scdur', 'Quem furtou o broche de Bernard?')
+        self.assertEqual(self.rules(), [HOSTILE, CAST_RULE])
+
+    def with_dialogue(self, presence, *trees):
+        """CR-2026-053: the quest with a dialogue whose trees (npc ids) do the step ask-unger."""
+        doc = copy.deepcopy(DOC)
+        doc['presence'] = presence
+        q = parse_quest(doc)
+        d = parse_dialogue({'var': 'TESTE', **{npc: [{'id': 'a', 'when': {'state': 'ACCEPTED'}, 'say': 'Às armas?', 'replies': [
+            {'text': 'Às armas!', 'effect': 'step:ask-unger'}]}] for npc in trees}},
+            [st.step_id for st in q.steps])
+        self.quest = replace(q, dialogue=d)
+        self.quests = {self.quest.quest_id: self.quest}
+        self.plain = {q.quest_id: q}             # the box moves the plain one; same quest id
+
+    def test_turned_by_its_own_dialogue_it_is_never_asked_hostile_again(self):
+        # CR-2026-053 (lab 2026-12-14): Helmuth's own reply ran Enemy(); the SET_HOSTILE that
+        # followed was a wasted trip that held the assassins back
+        one = dict(CELL, copies=1, cast={'at': 'ask-unger', 'spells': [
+            {'spell': 'SPPR208', 'target': 'NEAREST_ENEMY'}]})
+        self.with_dialogue([one], 'npc:infai_teste')
+        self.assertTrue(turned_by_its_dialogue(self.quest, self.quest.presence[0]))
+        self.say('npc:cre-bernard', 'Tem trabalho?')
+        self.say('npc:cre-bernard', 'Aceito.')
+        self.assertEqual(self.rules(), [VERIFY, ENTER])
+        self.say('npc:scdur', 'Quem furtou o broche de Bernard?')
+        self.assertEqual(self.rules(), [CAST_RULE])                     # no HOSTILE before it
+        self.assertEqual(self.game.writes, [SPAWN, 'CAST'])
+
+    def test_a_step_another_tree_also_does_still_asks_hostile(self):     # CR-2026-053
+        one = dict(CELL, copies=1)
+        self.with_dialogue([one], 'npc:infai_teste', 'npc:infai_outro')
+        self.assertFalse(turned_by_its_dialogue(self.quest, self.quest.presence[0]))
+        self.with_dialogue([dict(CELL)], 'npc:infai_teste')                 # two copies: not it
+        self.assertFalse(turned_by_its_dialogue(self.quest, self.quest.presence[0]))
+        self.with_dialogue([one], 'npc:infai_teste')
+        self.say('npc:cre-bernard', 'Tem trabalho?')
+        self.say('npc:cre-bernard', 'Aceito.')
+        self.rules()
+        self.with_dialogue([one], 'npc:infai_teste', 'npc:infai_outro')
+        self.say('npc:scdur', 'Quem furtou o broche de Bernard?')
+        self.assertEqual(self.rules(), [HOSTILE])
+
+    def test_one_coming_in_fighting_goes_before_the_spells_of_one_there(self):  # CR-2026-053
+        there = dict(CELL, copies=1, cast={'at': 'ask-unger', 'spells': [
+            {'spell': 'SPPR203', 'target': 'SELF'}]})
+        coming = {'presence_id': 'assassinos', 'cre': 'IAASSAS', 'name': 'INFAI_ASSAS',
+                  'area': 'AR0406', 'copies': 2, 'from': 'ask-unger', 'hostile_from': 'ask-unger'}
+        self.with_dialogue([there, coming], 'npc:infai_teste')
+        self.say('npc:cre-bernard', 'Tem trabalho?')
+        self.say('npc:cre-bernard', 'Aceito.')
+        self.assertEqual(self.rules(), [VERIFY, ENTER])                 # the one there, neutral
+        self.say('npc:scdur', 'Quem furtou o broche de Bernard?')
+        self.t += 1
+        decision, _ = decide(self.store, ROOT_BRANCH, self.quests, area='AR0406',
+                             game_time=self.t)
+        self.assertEqual((decision.presence.presence_id, decision.rule), ('assassinos', VERIFY))
+
     def test_one_that_does_not_fight_casts_from_its_point_without_turning(self):
         doc = copy.deepcopy(DOC)
         doc['presence'] = [{k: v for k, v in CELL.items() if k != 'hostile_from'}
@@ -231,8 +324,10 @@ class HostileFromTests(unittest.TestCase):
         self.quests = {self.quest.quest_id: self.quest}
         self.say('npc:cre-bernard', 'Tem trabalho?')
         self.say('npc:cre-bernard', 'Aceito.')
-        self.assertEqual(self.rules(), [VERIFY, ENTER, CAST_RULE])      # Garret: an ally's spell
-        self.assertEqual(self.game.writes, [SPAWN, 'CAST'])
+        self.assertEqual(self.rules(), [VERIFY, ENTER])     # Garret: an ally's spell, cast as
+        self.assertEqual(self.game.writes, [SPAWN])         # he is made (CR-2026-051), not turned
+        self.assertEqual(self.game.spawns, [(0, 'SPPR101:S')])
+        self.assertEqual(self.rules(), [])
 
 
 

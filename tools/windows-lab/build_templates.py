@@ -38,6 +38,7 @@ from infinity_ai.actions.creatures import (  # noqa: E402
 from infinity_ai.actions.gateway import (  # noqa: E402
     TEMPLATES_SCHEMA, ActionError, make_template, templates_path,
 )
+from infinity_ai.actions.items import OUR_ITEM  # noqa: E402
 from infinity_ai.bridge.manifest import build_fingerprint  # noqa: E402
 from infinity_ai.gamedata.formats import CRE_TYPE, ITM_TYPE  # noqa: E402
 from infinity_ai.gamedata.inventory import _read_located, _Resources  # noqa: E402
@@ -68,6 +69,10 @@ def item_candidates(source, res: _Resources,
     wanted = {ref: name for name, refs in strrefs.items() for ref in refs}
     located = {r.resref.upper(): loc for r in res.key.of_type(ITM_TYPE)
                if (loc := res.locate(r.resref.upper(), ITM_TYPE, 'itm', set())) is not None}
+    # ADR-0160: our items in the override (IA...) can be equipped too, e.g. an armour copied
+    # from the game's with no effects, so its colours do not cover the creature's (lab 2026-12-14)
+    ours = {n.rsplit('.', 1)[0].upper() for n in source.list_dir('override', '.itm')}
+    located.update({r: (f'override/{r}.ITM', 0, 0x1E) for r in ours if OUR_ITEM.match(r)})
     found: dict[str, list[tuple[str, int]]] = {name: [] for name in strrefs}
     for ref, head in sorted(_read_located(source, located, limit=0x1E).items()):
         if len(head) >= 0x1E:
@@ -113,7 +118,8 @@ def animation_drawn(source, res: _Resources, animation: int) -> bool:
     ships: the creature exists, is counted, and is invisible. Animations without an INI are the
     engine's own and are drawn."""
     code = f'{animation:04X}'
-    loc = res.locate(code, INI_TYPE, 'ini', set())
+    ini_over = {n.rsplit('.', 1)[0].upper() for n in source.list_dir('override', '.ini')}
+    loc = res.locate(code, INI_TYPE, 'ini', ini_over & {code})
     if loc is None:
         return True
     text = _read_located(source, {code: loc})[code].decode('latin-1')
@@ -127,7 +133,10 @@ def animation_drawn(source, res: _Resources, animation: int) -> bool:
 
 
 def animation_id(source, res: _Resources, symbol: str) -> int | None:
-    loc = res.locate('ANIMATE', IDS_TYPE, 'ids', set())
+    """The ANIMATE.IDS value of a symbol. A mod that adds animations (the Planescape townies)
+    writes the extended ANIMATE.IDS to the override, so that copy wins (lab, 2026-12-14)."""
+    over = {n.rsplit('.', 1)[0].upper() for n in source.list_dir('override', '.ids')}
+    loc = res.locate('ANIMATE', IDS_TYPE, 'ids', over & {'ANIMATE'})
     text = _read_located(source, {'ANIMATE': loc})['ANIMATE'].decode('latin-1') if loc else ''
     for line in text.splitlines():
         m = re.match(r'\s*(0x[0-9A-Fa-f]+|\d+)\s+(\S+)', line)

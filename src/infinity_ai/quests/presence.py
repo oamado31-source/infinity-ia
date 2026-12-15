@@ -156,7 +156,8 @@ def status_of(store: CampaignStore, branch_id: str, quest_id: str,
     area, count = creature_counts(store, branch_id).get(presence.name, (presence.area, 0))
     counts = [e.game_time for e in told if e.payload.get('op') == COUNT]
     last_spawn = max((e.seq for e in told if e.payload.get('op') == SPAWN), default=-1)
-    hostile = any(e.payload.get('op') == SET_HOSTILE and e.seq > last_spawn for e in told)
+    hostile = any(e.payload.get('op') == SET_HOSTILE and e.seq > last_spawn for e in told) \
+        or any(e.seq == last_spawn and e.payload.get('made_hostile') is True for e in told)
     here = count if area == presence.area else 0
     # ADR-0152 (lab): attacked from the boat, the game turns one hostile (the count says so), or
     # one falls: the presence was provoked before its point of the quest
@@ -197,9 +198,29 @@ def _assaulted(store: CampaignStore, branch_id: str, presence: Presence) -> bool
 
 
 def _cast_done(store: CampaignStore, branch_id: str, presence: Presence) -> bool:
-    """ADR-0160: a CAST of this name confirmed after its last creation."""
-    last_spawn = max((e.seq for e in _told(store, branch_id, presence.name, SPAWN)), default=-1)
-    return any(e.seq > last_spawn for e in _told(store, branch_id, presence.name, CAST))
+    """ADR-0160: a CAST of this name confirmed after its last creation, or (CR-2026-051) that
+    creation itself carried the spells."""
+    spawns = _told(store, branch_id, presence.name, SPAWN)
+    last_spawn = max((e.seq for e in spawns), default=-1)
+    return any(e.seq > last_spawn for e in _told(store, branch_id, presence.name, CAST)) \
+        or any(e.seq == last_spawn and e.payload.get('cast') for e in spawns)
+
+
+def turned_by_its_dialogue(quest: NarrativeQuest, presence: Presence) -> bool:
+    """CR-2026-053: the game's own dialogue already turned it (CR-2026-051 compiles Enemy() into
+    its reply): one copy, a hostile point that is a step, and every reply doing that step is in
+    its own tree. Then no SET_HOSTILE is asked for it; anyone else doing the step still is."""
+    d, step = quest.dialogue, presence.hostile_from
+    if d is None or presence.copies != 1 or step is None or step == START_ACCEPTED:
+        return False
+    own = elsewhere = False
+    for npc, nodes in d.trees.items():
+        if any(a.effect == f'step:{step}' for n in nodes for a in n.replies):
+            if 'INFAI_' + npc.split('infai_', 1)[-1].upper() == presence.name.upper():
+                own = True
+            else:
+                elsewhere = True
+    return own and not elsewhere
 
 
 def _near(x: int, y: int, to_x: int, to_y: int, radius: int) -> bool:
@@ -217,6 +238,8 @@ class Decision:
     last_count_at: int | None = None   # ADR-0152: counts take turns, the oldest first
     targets: tuple[str, ...] = ()      # ADR-0152, ASSAULT: the script names to attack
     notice: str = ''                   # ADR-0152 (lab), a failure: the line shown in the game
+    hostile: bool = False              # CR-2026-051, ENTER: made hostile in the same request
+    cast: bool = False                 # CR-2026-051, ENTER: and told to cast its spells
 
     def cause(self) -> dict:
         return {'policy': POLICY, 'quest_id': self.quest_id,
@@ -248,6 +271,10 @@ def decide(store: CampaignStore, branch_id: str, quests: dict[str, NarrativeQues
             window = wanted(state, presence, game_time, hostage=hostage)
             want = window and not fallen
             status = status_of(store, branch_id, quest.quest_id, presence)
+            if not status.made_hostile and status.placed_by_quest \
+                    and presence.hostile_from in state.steps_done \
+                    and turned_by_its_dialogue(quest, presence):      # CR-2026-053
+                status = replace(status, made_hostile=True)
             # the quest closing the presence's window is a removal (LEAVE), never a defeat
             awaiting = window and fall is not None and not fallen and state.accepted \
                 and not state.resolved and not state.failed \
@@ -319,17 +346,29 @@ def decide(store: CampaignStore, branch_id: str, quests: dict[str, NarrativeQues
                 fights = fall is not None or presence.lookout_watch is not None \
                     or presence.hostile_from is not None
                 if status.count < presence.copies and not (fights and status.filled):
+                    # CR-2026-051: entering at (or after) its hostile point, it is made hostile
+                    # and casts in the same request, never three requests later
+                    turn_now = presence.hostile_from is not None and (
+                        state.accepted if presence.hostile_from == START_ACCEPTED
+                        else presence.hostile_from in state.steps_done)
+                    cast_now = bool(presence.casts) and state.accepted and not state.resolved \
+                        and not state.failed and (presence.hostile_from is None or turn_now) \
+                        and (state.accepted if presence.cast_at == START_ACCEPTED
+                             else presence.cast_at in state.steps_done)
                     found.append(Decision(quest.quest_id, presence, ENTER,
-                                          count=presence.copies - status.count))
+                                          count=presence.copies - status.count,
+                                          hostile=turn_now, cast=cast_now))
                 continue
             if status.placed_by_quest and status.count > 0:   # never what the maintainer placed
                 found.append(Decision(quest.quest_id, presence, LEAVE))
     # ADR-0152: a failure goes first; then (ADR-0143, D3) a presence turning hostile goes before
     # any other's count, so every presence a step turns fights from the cycles right after it;
-    # then a lookout's run, before its watched presence is counted again
+    # then a lookout's run, before its watched presence is counted again; CR-2026-053: one that
+    # comes in fighting (its count, then its entry) before the spells and watches of those there
     first = next((d for d in found if d.rule in FAIL_RULES), None) \
         or next((d for d in found if d.rule == RUN_RULE), None) \
         or next((d for d in found if d.rule == HOSTILE), None) \
+        or next((d for d in found if d.rule in (VERIFY, ENTER) and is_urgent(d)), None) \
         or next((d for d in found if d.rule in (LOOK, ASSAULT, CAST_RULE)), None) \
         or next((d for d in found if d.rule not in COUNT_RULES), None) \
         or min(found, key=lambda d: -1 if d.last_count_at is None else d.last_count_at,
@@ -424,7 +463,9 @@ def request_for(decision: Decision, store: CampaignStore, branch_id: str, *,
         return hostile_request(p.name, p.area, owned=set(owned_creatures(store, branch_id)))
     if decision.rule == ENTER:
         req = spawn_request(p.cre, p.area, x=p.x, y=p.y, facing=p.facing, templates=templates,
-                            count=decision.count, to_x=p.walk_x, to_y=p.walk_y, spots=p.spots)
+                            count=decision.count, to_x=p.walk_x, to_y=p.walk_y, spots=p.spots,
+                            hostile=decision.hostile,
+                            casts=p.casts if decision.cast else ())
         if req.name != p.name:                     # the file holds another name of ours
             raise ActionError('TEMPLATE_NAME_MISMATCH')
         return req
@@ -908,7 +949,7 @@ def dispatch_reward(store: CampaignStore, branch_id: str, quest: NarrativeQuest,
                          host_epoch=host_epoch, cause=cause)
 
 
-__all__ = ['CAST_RULE', 'URGENT_RULES', 'is_urgent', 'fighting_presences', 'pending_writes', 'ENTER', 'LEAVE', 'VERIFY', 'DEFEAT_WATCH', 'DEFEAT', 'HOSTILE', 'RUN_RULE', 'LOOK', 'ALARM',
+__all__ = ['CAST_RULE', 'turned_by_its_dialogue', 'URGENT_RULES', 'is_urgent', 'fighting_presences', 'pending_writes', 'ENTER', 'LEAVE', 'VERIFY', 'DEFEAT_WATCH', 'DEFEAT', 'HOSTILE', 'RUN_RULE', 'LOOK', 'ALARM',
            'HOSTAGE_WATCH', 'HOSTAGE_LOST', 'SUSPENDED', 'RESUMED', 'Decision', 'PresenceStatus', 'Transport',
            'reach_due', 'dispatch_reach', 'lookout_state', 'ASSAULT', 'sync_due', 'dispatch_sync',
            'dialogue_vars',

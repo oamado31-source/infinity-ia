@@ -172,9 +172,13 @@ def journal_table(quests: list[tuple[int, list[int]]]) -> str:
 
 
 def compile_tree(d: Dialogue, npc_id: str, steps: list[str], strref: dict[str, int],
-                 journals: dict[str, str], reward: tuple[int, int]) -> list[State]:
+                 journals: dict[str, str], reward: tuple[int, int], *,
+                 hostile_at: str | None = None) -> list[State]:
     """The person's states for build_dlg. `steps`: the quest's step ids in order (their index
-    names the variable); `journals`: effect -> journal line; `reward`: (gold, xp) on resolve."""
+    names the variable); `journals`: effect -> journal line; `reward`: (gold, xp) on resolve.
+    CR-2026-051: `hostile_at`, the step from which the speaker's own presence fights
+    (`hostile_from`): the reply reaching it also turns the speaker hostile (Enemy()) at once,
+    instead of waiting for the service's next cycle."""
     nodes = d.trees[npc_id]
     index = {n.node_id: i for i, n in enumerate(nodes)}
     q = quest_var(d.var)
@@ -204,6 +208,8 @@ def compile_tree(d: Dialogue, npc_id: str, steps: list[str], strref: dict[str, i
                 done = True
             elif a.effect and a.effect.startswith('step:'):
                 action = (f'SetGlobal("{var_of(a.effect[5:])}","GLOBAL",1)',)
+                if hostile_at is not None and a.effect[5:] == hostile_at:
+                    action += ('Enemy()',)
             if a.effect in journals:
                 journal = strref[journals[a.effect]]
             replies.append(Reply(strref[a.text] if a.text else -1, journal, done, (), action,

@@ -72,6 +72,8 @@ class Game:
             return ActionReceipt(req.action_id, 'DONE', n, None, n, None, None,
                                  x if n else None, y if n else None)
         self.writes.append((req.op, req.name))
+        if req.op == SPAWN and req.value:               # CR-2026-051: made hostile as made
+            self.hostile_at_birth = getattr(self, 'hostile_at_birth', set()) | {req.name}
         if req.op in (RUN, SET_HOSTILE, ATTACK) and n == 0:        # the module: none alive
             return ActionReceipt(req.action_id, 'REFUSED', 0, 'NOT_FOUND')
         if req.op in (RUN, SET_HOSTILE, ATTACK):
@@ -241,7 +243,9 @@ class LookoutTests(unittest.TestCase):
         self.use({**PIRATES, 'hostile_from': 'ACCEPTED'}, LOOKOUT, HOSTAGES)
         self.accept()
         rules = self.settle()
-        self.assertIn('HOSTILE', rules)
+        # CR-2026-051: entering after their point, they are made hostile in the same request
+        self.assertIn('INFAI_PIRATA', self.game.hostile_at_birth)
+        self.assertNotIn((SET_HOSTILE, 'INFAI_PIRATA'), self.game.writes)
         self.assertIn(RUN_RULE, rules)                                 # no casualty needed
 
     def test_the_pirates_of_the_hold_attack_the_hostages_once(self):
@@ -250,7 +254,8 @@ class LookoutTests(unittest.TestCase):
         self.use(hold, HOSTAGES)
         self.accept()
         rules = self.settle()
-        self.assertLess(rules.index('HOSTILE'), rules.index(ASSAULT))
+        self.assertIn('INFAI_PIRATA', self.game.hostile_at_birth)       # CR-2026-051
+        self.assertLess(rules.index('ENTER'), rules.index(ASSAULT))
         self.assertEqual(self.game.writes.count((ATTACK, 'INFAI_PIRATA')), 1)
         self.settle()
         self.assertEqual(self.game.writes.count((ATTACK, 'INFAI_PIRATA')), 1)   # never twice

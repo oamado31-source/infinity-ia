@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'src'))
 
 from infinity_ai.canon.pack import load_partition  # noqa: E402
-from infinity_ai.personality.identity import load_curations  # noqa: E402
+from infinity_ai.personality.identity import load_with_campaigns  # noqa: E402
 from infinity_ai.quests.authoring import AuthoringContext, check_quest  # noqa: E402
 
 LOCAL = Path.home() / '.infinity-ai'
@@ -47,7 +47,7 @@ def _read(path: Path | None) -> dict:
 
 def local_context(year: int, language: str) -> AuthoringContext:
     pack = load_partition(year)
-    curations = load_curations(pack)
+    curations = load_with_campaigns(pack)        # CR-2026-055
     areas_doc = _read(_single(f'knowledge/install-*/areas.{language}.json'))
     residents_doc = _read(_single(f'knowledge/install-*/residents.{language}.json'))
     templates_doc = _read(_single('templates/install-*/templates.json'))

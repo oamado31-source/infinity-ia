@@ -28,6 +28,7 @@ MAX_LINE = 400
 _VAR = re.compile(r'[A-Z0-9]{1,12}')
 _ID = re.compile(r'[a-z0-9][a-z0-9-]{0,31}')
 _NPC = re.compile(r'npc:[a-z0-9_#*-]{1,40}')
+_NAME = re.compile(r'INFAI_[A-Z0-9_]{1,26}')
 
 
 class DialogueError(ValueError):
@@ -39,6 +40,10 @@ class When:
     state: str
     done: tuple[str, ...] = ()
     open: tuple[str, ...] = ()
+    # CR-2026-055 (laboratorio 2026-12-15): one of the quest's presences in the area or not, by
+    # its script name (the game's own Exists()): the sentinel says the captain is out only when he is
+    here: tuple[str, ...] = ()
+    away: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -76,8 +81,10 @@ def _text(raw: object) -> str:
     return raw.strip()
 
 
-def parse_dialogue(raw: object, step_ids: list[str]) -> Dialogue | None:
-    """The quest's `dialogue` block, strictly; None when absent. DialogueError names the problem."""
+def parse_dialogue(raw: object, step_ids: list[str],
+                   names: frozenset[str] | set[str] | None = None) -> Dialogue | None:
+    """The quest's `dialogue` block, strictly; None when absent. DialogueError names the problem.
+    `names`: the script names of the quest's presences, the only ones `here`/`away` may name."""
     if raw is None:
         return None
     if not isinstance(raw, dict) or not isinstance(raw.get('var'), str) \
@@ -98,12 +105,19 @@ def parse_dialogue(raw: object, step_ids: list[str]) -> Dialogue | None:
             if 'when' in n:
                 w = n['when']
                 if not isinstance(w, dict) or w.get('state') not in STATE_VALUE \
-                        or not set(w) <= {'state', 'done', 'open'}:
+                        or not set(w) <= {'state', 'done', 'open', 'here', 'away'}:
                     raise DialogueError(f'{npc}/{n["id"]}: `when` needs a state')
                 done, opened = tuple(w.get('done', ())), tuple(w.get('open', ()))
                 if any(s not in step_ids for s in done + opened):
                     raise DialogueError(f'{npc}/{n["id"]}: `when` names a step that does not exist')
-                when = When(w['state'], done, opened)
+                here, away = w.get('here', []), w.get('away', [])
+                if not isinstance(here, list) or not isinstance(away, list) or any(
+                        not isinstance(x, str) or not _NAME.fullmatch(x)
+                        or (names is not None and x not in names) for x in here + away) \
+                        or set(here) & set(away):
+                    raise DialogueError(f'{npc}/{n["id"]}: `here`/`away` name presences of the '
+                                        'quest (INFAI_...), never the same in both')
+                when = When(w['state'], done, opened, tuple(here), tuple(away))
             replies = n.get('replies')
             if not isinstance(replies, list) or not replies:
                 raise DialogueError(f'{npc}/{n["id"]}: a node needs replies')
@@ -141,7 +155,9 @@ def parse_dialogue(raw: object, step_ids: list[str]) -> Dialogue | None:
 
 
 def _exclusive(a: When, b: When) -> bool:
-    return a.state != b.state or bool(set(a.done) & set(b.open)) or bool(set(a.open) & set(b.done))
+    return a.state != b.state or bool(set(a.done) & set(b.open)) \
+        or bool(set(a.open) & set(b.done)) or bool(set(a.here) & set(b.away)) \
+        or bool(set(a.away) & set(b.here))
 
 
 def texts(d: Dialogue, journals: dict[str, str]) -> list[str]:
@@ -192,7 +208,9 @@ def compile_tree(d: Dialogue, npc_id: str, steps: list[str], strref: dict[str, i
         if n.when is not None:
             trigger = (f'Global("{q}","GLOBAL",{STATE_VALUE[n.when.state]})',) \
                 + tuple(f'Global("{var_of(s)}","GLOBAL",1)' for s in n.when.done) \
-                + tuple(f'Global("{var_of(s)}","GLOBAL",0)' for s in n.when.open)
+                + tuple(f'Global("{var_of(s)}","GLOBAL",0)' for s in n.when.open) \
+                + tuple(f'Exists("{x}")' for x in n.when.here) \
+                + tuple(f'!Exists("{x}")' for x in n.when.away)
         replies = []
         for a in n.replies:
             action: tuple[str, ...] = ()

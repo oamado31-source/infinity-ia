@@ -17,8 +17,8 @@ from .dialogue import DialogueError, parse_dialogue
 from .narrative import (
     CAST_TARGETS, MAX_CASTS,
     END_RESOLVED, LEAVE_DESPAWN, LEAVE_DOOR, LEAVE_ESCAPE, MAX_FACT, MAX_GOLD, MAX_JOURNAL, MAX_RADIUS,
-    MAX_REACH, MAX_XP, MIN_RADIUS,
-    QUEST_SCHEMA, START_ACCEPTED, START_BEGIN, WHEN_ANY, WHEN_NIGHT, _AREA, _CRE, _GAME_NAME, _ID,
+    MAX_ASSAULT, MAX_ASSAULT_RANDOM, MAX_REACH, MAX_ROUNDS, MAX_XP, MIN_RADIUS,
+    QUEST_SCHEMA, START_ACCEPTED, START_BEGIN, WHEN_ANY, WHEN_NIGHT, WHENS, _AREA, _CRE, _GAME_NAME, _ID,
     _NPC, _OUR_AREA, _OWN_NAME, parse_quest,
 )
 
@@ -160,11 +160,19 @@ def _steps(r: Report, raw: object, ctx: AuthoringContext | None) -> list[dict]:
         before[sid] = set(a for a in after if a in before).union(
             *(before[a] for a in after if a in before))
         _text(r, f'{where}.journal', s.get('journal'), MAX_JOURNAL)
-        kinds = [k for k in ('defeated', 'arrive', 'reach') if k in s] \
+        kinds = [k for k in ('defeated', 'arrive', 'reach', 'wait') if k in s] \
             + (['talk'] if 'npc_id' in s else [])
         if len(kinds) != 1:
             r.error('STEP_KIND', where, 'um passo é uma só coisa: conversa (npc_id, cues, fact), '
-                                        'chegada (arrive), ponto (reach) ou derrota (defeated)')
+                                        'chegada (arrive), ponto (reach), derrota (defeated) '
+                                        'ou rodadas (wait)')
+        elif kinds == ['wait']:                     # CR-2026-055: rodadas depois do `after`
+            wait = s['wait']
+            if not isinstance(wait, dict) or set(wait) != {'rounds'} \
+                    or not _is_int(wait.get('rounds')) or not 1 <= wait['rounds'] <= MAX_ROUNDS:
+                r.error('WAIT', where, f'`wait` é {{"rounds": 1 a {MAX_ROUNDS}}}')
+            if not after:
+                r.error('WAIT', where, 'as rodadas contam a partir de um passo: falta o `after`')
         elif kinds == ['reach']:                    # ADR-0152: o líder perto de um ponto
             at = s['reach']
             if isinstance(at, dict) and 'seen' in at:      # visto ao chegar, salvo escondido
@@ -275,9 +283,9 @@ def _presences(r: Report, raw: object, step_ids: list[str], steps: list[dict],
             if not 1 <= copies <= 8:
                 r.error('COPIES', where, '`copies` vai de 1 a 8')
         when = p.get('when', WHEN_ANY)
-        if when not in (WHEN_ANY, WHEN_NIGHT):
-            r.error('WHEN', where, f'`when` é {WHEN_ANY} ou {WHEN_NIGHT}')
-        elif when == WHEN_NIGHT and p.get('area') not in night_arrivals and not told_night:
+        if when not in WHENS:
+            r.error('WHEN', where, f'`when` é um de {", ".join(WHENS)}')
+        elif when != WHEN_ANY and p.get('area') not in night_arrivals and not told_night:
             r.warn('WHEN', where, 'presença só de noite, mas a quest nunca diz ao jogador que é '
                                   'de noite: ele pode chegar de dia e não achar ninguém')
         hostile = p.get('hostile_from')
@@ -321,12 +329,16 @@ def _presences(r: Report, raw: object, step_ids: list[str], steps: list[dict],
         assault = p.get('assault')
         if assault is not None:                      # ADR-0152 (ajuste): atacam os reféns
             targets = assault.get('targets') if isinstance(assault, dict) else None
-            if not isinstance(assault, dict) or set(assault) != {'targets'} \
-                    or not isinstance(targets, list) or not 1 <= len(targets) <= 4 \
+            drawn = isinstance(assault, dict) and assault.get('pick') == 'RANDOM'
+            most = MAX_ASSAULT_RANDOM if drawn else MAX_ASSAULT
+            if not isinstance(assault, dict) or not {'targets'} <= set(assault) \
+                    <= {'targets', 'pick'} or assault.get('pick', 'ORDER') not in (
+                        'ORDER', 'RANDOM') \
+                    or not isinstance(targets, list) or not 1 <= len(targets) <= most \
                     or len(set(map(str, targets))) != len(targets):
-                r.error('ASSAULT', where, '`assault` é {"targets": [presenças]}, de 1 a 4')
-            if hostile is None:
-                r.error('ASSAULT', where, 'só quem fica hostil ataca: falta o `hostile_from`')
+                r.error('ASSAULT', where, '`assault` é {"targets": [presenças], "pick": ORDER ou '
+                                          f'RANDOM}}: de 1 a {MAX_ASSAULT}, ou a '
+                                          f'{MAX_ASSAULT_RANDOM} com o sorteio (CR-2026-055)')
         cast = p.get('cast')
         if cast is not None:                         # ADR-0160: magias num ponto da quest
             spells = cast.get('spells') if isinstance(cast, dict) else None
@@ -352,6 +364,10 @@ def _presences(r: Report, raw: object, step_ids: list[str], steps: list[dict],
                     r.error('ASSAULT', f'presença {pid}', f'alvo {t!r} não é outra presença da quest')
                 elif found[t].get('area') != p.get('area'):
                     r.error('ASSAULT', f'presença {pid}', f'alvo {t!r} está em outra área')
+                elif p.get('hostile_from') is None and found[t].get('hostile_from') is None:
+                    r.error('ASSAULT', f'presença {pid}', f'um aliado só ataca quem luta: '
+                                                         f'{t!r} não tem `hostile_from` '
+                                                         '(CR-2026-055)')
         look = p.get('lookout')
         if not isinstance(look, dict):
             continue
@@ -366,12 +382,13 @@ def _presences(r: Report, raw: object, step_ids: list[str], steps: list[dict],
     return found
 
 
-def _dialogue(r: Report, raw: object, step_ids: list[str], giver: object) -> None:
+def _dialogue(r: Report, raw: object, step_ids: list[str], giver: object,
+              names: set[str] | None = None) -> None:
     """ADR-0153: the quest's conversations in the game's own dialogue."""
     if raw is None:
         return
     try:
-        d = parse_dialogue(raw, step_ids)
+        d = parse_dialogue(raw, step_ids, names)
     except DialogueError as exc:
         r.error('DIALOGUE', 'dialogue', str(exc))
         return
@@ -578,7 +595,8 @@ def check_quest(doc: object, context: AuthoringContext | None = None) -> Report:
           {str(p.get('name', '')).upper() for p in found.values()})
     _passages(r, doc.get('passages'), step_ids, context)
     _fail(r, doc.get('fail'), found)
-    _dialogue(r, doc.get('dialogue'), step_ids, giver.get('npc_id') if isinstance(giver, dict) else None)
+    _dialogue(r, doc.get('dialogue'), step_ids, giver.get('npc_id') if isinstance(giver, dict) else None,
+              {str(p.get('name', '')).upper() for p in found.values()})
     if r.ok and parse_quest(doc) is None:
         r.error('FORMAT', 'arquivo', 'o carregador recusou a quest por um motivo que o '
                                      'verificador não nomeou; avise para incluí-lo')

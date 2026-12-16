@@ -34,6 +34,8 @@ _ALLOWED = (
     # Our DLG files belong only to our creatures (IA*), so Enemy() acts on one of ours, never on
     # anyone the game placed; the service's SET_HOSTILE still follows and confirms it.
     re.compile(r'Enemy\(\)'),
+    # CR-2026-055: a root node may ask whether one of ours is in the area (a trigger, read only)
+    re.compile(rf'!?Exists\({_VAR}\)'),
 )
 
 

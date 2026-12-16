@@ -58,8 +58,15 @@ START_BEGIN = 'START'                 # ADR-0148: from the campaign's start
 MAX_GOLD, MAX_XP = 10000, 50000       # ADR-0148: the turn-in's reward, at most
 TALK, ARRIVE, DEFEATED = 'TALK', 'ARRIVE', 'DEFEATED'
 REACH = 'REACH'                       # ADR-0152: a visible party member near (or away from) a point
+WAIT = 'WAIT'                         # CR-2026-055: some rounds after its `after` steps, not failed
+MAX_ROUNDS, ROUND_TICKS = 20, 90      # CR-2026-055: a round of the game is 6 s, 90 ticks
+MAX_ASSAULT, MAX_ASSAULT_RANDOM = 4, 8   # ADR-0152; CR-2026-055: the draw sends at most 4
 MAX_REACH = 200                       # how near the point counts, at most (px)
 WHEN_ANY, WHEN_NIGHT = 'ANY', 'NIGHT'
+# CR-2026-055 (laboratorio 2026-12-15): only at night until the quest is accepted; then it stays
+# (the commander who is out on patrol by day, and must not leave at dawn in the middle of a fight)
+WHEN_NIGHT_UNTIL_ACCEPTED = 'NIGHT_UNTIL_ACCEPTED'
+WHENS = (WHEN_ANY, WHEN_NIGHT, WHEN_NIGHT_UNTIL_ACCEPTED)
 LEAVE_DESPAWN, LEAVE_ESCAPE = 'DESPAWN', 'ESCAPE'     # ADR-0144: how a presence goes
 LEAVE_DOOR = 'DOOR'                   # teste 2026-12-01: back to where it appeared, then gone
 MIN_RADIUS, MAX_RADIUS = 30, 120                      # ADR-0152: how near the lookout's point counts
@@ -83,6 +90,7 @@ class Step:
     radius: int = 0
     away: bool = False                 # REACH: done when one is farther than `radius` (off the boat)
     seen: bool = False                 # REACH `seen`: a visible member anywhere in the area
+    rounds: int = 0                    # WAIT (CR-2026-055): rounds of game time after `after`
 
 
 @dataclass(frozen=True)
@@ -113,6 +121,7 @@ class Presence:
     lookout_shout: int = -1           # ADR-0152 (lab): a dialog.tlk line it shouts as it runs
     cast_at: str | None = None        # ADR-0160: from this point (ACCEPTED or a step), once
     casts: tuple[tuple[str, str], ...] = ()   # ADR-0160: (SPL resref, NEAREST_ENEMY|SELF)
+    assault_random: bool = False      # CR-2026-055: the targets drawn per branch, up to 4 sent
 
 
 @dataclass(frozen=True)
@@ -228,21 +237,21 @@ def _presence(raw: object, step_ids: set[str]) -> tuple[Presence, ...] | None:
                 and start in points[0] and end in points[1] and start != end
                 and all(isinstance(n, int) and not isinstance(n, bool) for n in numbers)
                 and -1 <= x <= 32767 and -1 <= y <= 32767 and (x < 0) == (y < 0)
-                and 0 <= facing <= 15 and when in (WHEN_ANY, WHEN_NIGHT) and 1 <= copies <= 8
+                and 0 <= facing <= 15 and when in WHENS and 1 <= copies <= 8
                 and (hostile_from is None or (hostile_from in points[0]
                                               and hostile_from != START_BEGIN))
                 and leave in (LEAVE_DESPAWN, LEAVE_ESCAPE, LEAVE_DOOR)
                 and walk is not None and (walk == (-1, -1) or x >= 0)
                 and look is not None and (look[0] is None or hostile_from is None)
-                and assault is not None and (not assault or hostile_from is not None)
+                and assault is not None
                 and spots is not None and cast is not None):
             return None
         if pid in {o.presence_id for o in out} or name in {o.name for o in out}:
             return None
         out.append(Presence(pid, cre, name, area, start, end, x, y, facing, when, copies,
-                            hostile_from, leave, walk[0], walk[1], *look, assault, spots,
+                            hostile_from, leave, walk[0], walk[1], *look, assault[0], spots,
                             shout if isinstance(shout, int) and not isinstance(shout, bool) else -1,
-                            cast[0], cast[1]))
+                            cast[0], cast[1], assault[1]))
     by_id = {o.presence_id: o for o in out}
     for o in out:                          # ADR-0152: it watches another presence of its area
         if o.lookout_watch is not None and (
@@ -253,6 +262,8 @@ def _presence(raw: object, step_ids: set[str]) -> tuple[Presence, ...] | None:
         if any(t == o.presence_id or t not in by_id or by_id[t].area != o.area
                for t in o.assault):
             return None
+        if o.hostile_from is None and any(by_id[t].hostile_from is None for t in o.assault):
+            return None                    # CR-2026-055: an ally goes only at those that fight
     return tuple(out)
 
 
@@ -292,17 +303,22 @@ def _cast(raw: object, points: set[str]) -> tuple[str | None, tuple[tuple[str, s
     return raw['at'], tuple(casts)
 
 
-def _assault(raw: object) -> tuple[str, ...] | None:
-    """ADR-0152 (the maintainer's adjustment): `assault` {targets: [presence ids]}, 1 to 4."""
+def _assault(raw: object) -> tuple[tuple[str, ...], bool] | None:
+    """ADR-0152 (the maintainer's adjustment): `assault` {targets: [presence ids]}, 1 to 4.
+    CR-2026-055: with `pick: RANDOM`, 1 to 8 targets, drawn per branch (the service sends the
+    game at most 4 of them, alive). ((targets), random), or None when invalid."""
     if raw is None:
-        return ()
-    if not isinstance(raw, dict) or set(raw) != {'targets'} or not isinstance(raw['targets'], list):
+        return (), False
+    if not isinstance(raw, dict) or not {'targets'} <= set(raw) <= {'targets', 'pick'} \
+            or not isinstance(raw['targets'], list) or raw.get('pick', 'ORDER') not in (
+                'ORDER', 'RANDOM'):
         return None
-    targets = raw['targets']
-    if not 1 <= len(targets) <= 4 or len(set(targets)) != len(targets) \
+    targets, drawn = raw['targets'], raw.get('pick') == 'RANDOM'
+    if not 1 <= len(targets) <= (MAX_ASSAULT_RANDOM if drawn else MAX_ASSAULT) \
+            or len(set(targets)) != len(targets) \
             or not all(isinstance(t, str) and _ID.fullmatch(t) for t in targets):
         return None
-    return tuple(targets)
+    return tuple(targets), drawn
 
 
 def _lookout(raw: object) -> tuple[str | None, int, int, int] | None:
@@ -439,7 +455,7 @@ def _step(s: object, earlier: set[str]) -> Step | None:
         fell = s['defeated']
         if not isinstance(fell, dict) or set(fell) != {'presence'} \
                 or not isinstance(fell['presence'], str) or not _ID.fullmatch(fell['presence']) \
-                or any(k in s for k in ('npc_id', 'cues', 'fact', 'arrive')):
+                or any(k in s for k in ('npc_id', 'cues', 'fact', 'arrive', 'wait')):
             return None
         return Step(sid, None, (), None, journal, DEFEATED, None, False, after, fell['presence'])
     if 'reach' in s:                           # ADR-0152: the leader at a point (on the deck)
@@ -457,10 +473,18 @@ def _step(s: object, earlier: set[str]) -> Step | None:
                            for k in ('x', 'y', 'radius')) \
                 or not (0 <= where['x'] <= 32767 and 0 <= where['y'] <= 32767) \
                 or not MIN_RADIUS <= where['radius'] <= MAX_REACH \
-                or any(k in s for k in ('npc_id', 'cues', 'fact', 'arrive', 'defeated')):
+                or any(k in s for k in ('npc_id', 'cues', 'fact', 'arrive', 'defeated', 'wait')):
             return None
         return Step(sid, None, (), None, journal, REACH, where['area'], False, after, None,
                     where['x'], where['y'], where['radius'], where.get('away', False), seen)
+    if 'wait' in s:                            # CR-2026-055: rounds after the earlier steps
+        wait = s['wait']
+        if not isinstance(wait, dict) or set(wait) != {'rounds'} or not after \
+                or not isinstance(wait['rounds'], int) or isinstance(wait['rounds'], bool) \
+                or not 1 <= wait['rounds'] <= MAX_ROUNDS \
+                or any(k in s for k in ('npc_id', 'cues', 'fact', 'arrive', 'defeated', 'reach')):
+            return None
+        return Step(sid, None, (), None, journal, WAIT, None, False, after, rounds=wait['rounds'])
     if 'arrive' in s:
         where = s['arrive']
         if not isinstance(where, dict) or set(where) - {'area', 'night'} \
@@ -523,7 +547,8 @@ def parse_quest(doc: object) -> NarrativeQuest | None:
     if fail is None or (fail[0] is None and any(p.lookout_watch for p in presence)):
         return None
     try:
-        dialogue = parse_dialogue(doc.get('dialogue'), [s.step_id for s in steps])
+        dialogue = parse_dialogue(doc.get('dialogue'), [s.step_id for s in steps],
+                                  {p.name for p in presence})
     except DialogueError:
         return None
     if dialogue is not None and giver_id not in dialogue.trees:
@@ -752,6 +777,37 @@ def arrive(store: CampaignStore, branch_id: str, quests: dict[str, NarrativeQues
     return tuple(done)
 
 
+def waited(store: CampaignStore, branch_id: str, quests: dict[str, NarrativeQuest], *,
+           game_time: int | None, host_epoch: int = 0,
+           evidence: str = 'LAB_OBSERVED') -> tuple[str, ...]:
+    """CR-2026-055: `wait` steps done now: the quest accepted, not resolved and not failed, and
+    `rounds` rounds of game time gone since the last of its `after` steps was done (a hostage
+    death fails the quest first, so the help only comes while they live). No game write."""
+    if game_time is None:
+        return ()
+    done: list[str] = []
+    for quest in quests.values():
+        waits = [s for s in quest.steps if s.kind == WAIT]
+        if not waits:
+            continue
+        st = state_of(store, branch_id, quest.quest_id)
+        if not st.accepted or st.resolved or st.failed:
+            continue
+        when: dict[str, int] = {}
+        for e in store.visible_events(branch_id, STEP_DONE):
+            if e.payload.get('quest_id') == quest.quest_id and e.game_time is not None:
+                when.setdefault(e.payload.get('step_id'), e.game_time)
+        for step in waits:
+            if step.step_id in st.steps_done or not set(step.after) <= st.steps_done \
+                    or not all(a in when for a in step.after):
+                continue
+            if game_time - max(when[a] for a in step.after) >= step.rounds * ROUND_TICKS:
+                _record(store, branch_id, STEP_DONE, quest, game_time=game_time,
+                        host_epoch=host_epoch, evidence=evidence, step_id=step.step_id)
+                done.append(f'{quest.quest_id}:{step.step_id}')
+    return tuple(done)
+
+
 def fail_quest(store: CampaignStore, branch_id: str, quest: NarrativeQuest, *, reason: str,
                game_time: int | None, host_epoch: int = 0, evidence: str = 'LAB_OBSERVED') -> bool:
     """ADR-0152: the quest fails on this branch, by code (the lookout reached its point, or a
@@ -800,7 +856,7 @@ def pending_journal(store: CampaignStore, branch_id: str,
             continue                          # ADR-0153: the game's own journal has it
         step = next((s for s in quest.steps if s.step_id == e.payload.get('step_id')), None) \
             if quest else None
-        if step is not None and step.kind in (ARRIVE, DEFEATED, REACH) \
+        if step is not None and step.kind in (ARRIVE, DEFEATED, REACH, WAIT) \
                 and (quest.quest_id, step.step_id) not in shown:
             out.append((quest.quest_id, step.step_id, step.journal))
     for e in store.visible_events(branch_id, FAILED):        # ADR-0152: the failure's line

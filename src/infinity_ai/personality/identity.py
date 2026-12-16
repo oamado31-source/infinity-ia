@@ -27,6 +27,7 @@ CURATION_SCHEMA = 'infinity-ai.npc-identity-curation.v1'
 POLICY = 'spec-006-identity-v1'
 ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_CURATION_DIR = ROOT / 'knowledge' / 'npcs'
+LOCAL_CAMPAIGNS_DIR = Path.home() / '.infinity-ai' / 'campaigns'   # CR-2026-055: outside the repo
 MAX_FACT = 200
 MAX_SPEECH = 200                         # CR-2026-033
 MAX_CHARACTER = 240                      # CR-2026-035
@@ -244,6 +245,18 @@ class Curation:
     character: str | None = None         # CR-2026-035: who it is (temper, wants), never a fact
     # ADR-0152 (lab): the name a person of ours goes by (the game shows a generic one, "Pescador").
     display_name: str | None = None
+
+
+def load_with_campaigns(pack: CanonPack, base: Path = DEFAULT_CURATION_DIR,
+                        campaigns: Path = LOCAL_CAMPAIGNS_DIR) -> dict[str, Curation]:
+    """CR-2026-055: the repo's curations, then each local campaign's (`<campaigns>/*/npcs`, the
+    maintainer's own material, never in the repo), checked the same way. The repo's win on the
+    same person. Only the lab tools read this; the repo's loader stays as it was."""
+    out: dict[str, Curation] = {}
+    for folder in sorted(Path(campaigns).glob('*/npcs')) if Path(campaigns).is_dir() else ():
+        out.update(load_curations(pack, folder))
+    out.update(load_curations(pack, base))
+    return out
 
 
 def load_curations(pack: CanonPack, base: Path = DEFAULT_CURATION_DIR) -> dict[str, Curation]:

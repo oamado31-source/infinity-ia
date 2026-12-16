@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from infinity_ai.canon.pack import load_partition  # noqa: E402
 from infinity_ai.gamedata.tlk import append_strings, strings  # noqa: E402
-from infinity_ai.personality.identity import load_curations  # noqa: E402
+from infinity_ai.personality.identity import load_with_campaigns  # noqa: E402
 from lab_ssh import SshByteSource, run_ps, ssh_from_env  # noqa: E402
 
 REGISTRY = Path.home() / '.infinity-ai' / 'templates' / 'tlk-names.json'
@@ -62,7 +62,7 @@ Move-Item -LiteralPath $tmp -Destination $p -Force
 
 def our_names() -> list[str]:
     """D1: only our people with a curated display name."""
-    cur = load_curations(load_partition(1369))
+    cur = load_with_campaigns(load_partition(1369))        # CR-2026-055
     return sorted(c.display_name for k, c in cur.items()
                   if k.startswith('npc:infai_') and c.display_name)
 

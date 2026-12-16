@@ -85,7 +85,7 @@ from infinity_ai.personality import (  # noqa: E402
     FirstContactError, FirstContactService, NpcEncounterDialogue,
 )
 from infinity_ai.personality.identity import (  # noqa: E402
-    HABITANTE, build_identity, generate_identity, knowledge_tier, layered_text, load_curations,
+    HABITANTE, build_identity, generate_identity, knowledge_tier, layered_text, load_with_campaigns,
     place_in_district, popular_only, role_from_name,
 )
 from infinity_ai.personality.morale import (  # noqa: E402
@@ -98,7 +98,7 @@ from infinity_ai.quests.milestones import (  # noqa: E402
 )
 from infinity_ai.quests.clock import hour_of, is_night  # noqa: E402
 from infinity_ai.quests.narrative import (  # noqa: E402
-    advance, arrive, load_quests, mark_journal_shown, pending_journal, with_journal,
+    advance, arrive, load_quests, mark_journal_shown, pending_journal, waited, with_journal,
 )
 from infinity_ai.quests.presence import (  # noqa: E402
     arrival_plan, call_due, decide, dispatch, dispatch_call, dispatch_reward, open_passages,
@@ -229,7 +229,7 @@ class Observer(threading.Thread):
         self.residents = load_local_residents(live_build, args.language)
         self.offers = load_local_offers(live_build, args.language)   # ADR-0132: who sells what
         self.stays = residents_as_stays(self.pack, self.residents, live_build)
-        self.curations = load_curations(self.pack)
+        self.curations = load_with_campaigns(self.pack)        # CR-2026-055
         # ADR-0134: the local quest catalog (allowlist and curated meaning), outside the repo.
         self.live_build = live_build
         self.quest_catalog = load_catalog(args.quest_catalog)
@@ -285,6 +285,10 @@ class Observer(threading.Thread):
                                        game_time=now_t, night=is_night(now_t)):
                         print(f'{now_iso()} chegada: {done} em {envs[0].value} '
                               f'(t={now_t}, hora {hour_of(now_t)})')
+                if observed:                       # CR-2026-055: rounds gone (no game write)
+                    now_t = int(envs[1].value)
+                    for done in waited(store, recorder.branch_id, self.quests, game_time=now_t):
+                        print(f'{now_iso()} rodadas: {done} (t={now_t})')
                 view = GameView(
                     observed=observed, branch_id=recorder.branch_id,
                     game_time=int(envs[1].value) if observed else None,

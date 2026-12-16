@@ -520,18 +520,39 @@ local function infai_act_say(sprite, strref)
 	return pcall(EEex_Sprite_DisplayTextRef, sprite, strref, { overHead = true })
 end
 
+local function infai_act_walk_one(sprite, tx, ty)
+	local action = string.format('MoveToPoint([%d.%d])', tx, ty)
+	pcall(EEex_Action_QueueResponseStringOnAIBase, action, sprite)
+end
+
 local function infai_act_walk(area, name, tx, ty)
 	if type(tx) ~= "number" or tx < 0 then return end
-	local action = string.format('MoveToPoint([%d.%d])', tx, ty)
 	for _, sprite in ipairs(infai_act_find(area, name)) do
-		pcall(EEex_Action_QueueResponseStringOnAIBase, action, sprite)
+		infai_act_walk_one(sprite, tx, ty)
 	end
 end
 
 -- ADR-0152 (ajuste): as nossas com o nome atacam outras nossas (Attack, modelo fixo, na fila
 -- delas); os atacantes se dividem entre os alvos ainda vivos. Responde quantos receberam a ordem.
 -- O unico modelo de Attack: as nossas atacam as nossas pelo nome de script (ADR-0152).
-local function infai_act_order_attack(sprite, target)
+-- CR-2026-055 (laboratorio 2026-12-15): a ordem vem primeiro. Na fila, o Attack esperava a luta
+-- que o roteiro dela ja tinha comecado: os ogros paravam nas sentinelas do portao em vez de descer
+-- aos refugiados. ClearActions (INSTANT.IDS, do proprio jogo) limpa a fila dela antes.
+-- Segundo teste da mesma CR: o Attack so acha o alvo no alcance da visao de quem ataca. Os ogros
+-- dos cantos, a mais de 1000 px dos refugiados, ficaram parados. Longe, ela anda antes ate o
+-- ponto onde o alvo esta (o MoveToPoint de modelo fixo) e ataca de la.
+local INFAI_ACT_SIGHT = 300
+
+local function infai_act_order_attack(area, sprite, target)
+	pcall(EEex_Action_ExecuteResponseStringOnAIBaseInstantly, "ClearActions(Myself)", sprite)
+	local t = infai_act_find(area, target)[1]
+	if t ~= nil then
+		local ok, far, tx, ty = pcall(function()
+			local dx, dy = t.m_pos.x - sprite.m_pos.x, t.m_pos.y - sprite.m_pos.y
+			return dx * dx + dy * dy > INFAI_ACT_SIGHT * INFAI_ACT_SIGHT, t.m_pos.x, t.m_pos.y
+		end)
+		if ok and far then infai_act_walk_one(sprite, tx, ty) end
+	end
 	local action = string.format('Attack("%s")', target)
 	pcall(EEex_Action_QueueResponseStringOnAIBase, action, sprite)
 end
@@ -544,7 +565,7 @@ local function infai_act_attack(area, name, target)
 	if #alive == 0 then return 0 end
 	local found = infai_act_find(area, name)
 	for i, sprite in ipairs(found) do
-		infai_act_order_attack(sprite, alive[((i - 1) % #alive) + 1])
+		infai_act_order_attack(area, sprite, alive[((i - 1) % #alive) + 1])
 	end
 	return #found
 end
@@ -562,7 +583,7 @@ local function infai_act_allies_attack(area, target)
 			local oke, ea = pcall(function() return sprite.m_typeAI.m_EnemyAlly end)
 			if okn and type(script) == "string" and string.upper(string.sub(script, 1, 6)) == "INFAI_"
 					and oke and ea == INFAI_ACT_ALLY and not infai_act_dead(sprite) then
-				infai_act_order_attack(sprite, target)
+				infai_act_order_attack(area, sprite, target)
 				n = n + 1
 			end
 		end

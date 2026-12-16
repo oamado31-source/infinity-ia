@@ -817,12 +817,23 @@ class ModuleTests(unittest.TestCase):
             owned={'INFAI_P3TEST', 'INFAI_REFEM', 'INFAI_ILVARA'}, action_id='7878787878'))
         self.tick(3500)
         self.assertEqual(self.acts()[-1].observed, 2)                   # both got the order,
-        self.assertEqual(self.queued()[-2:], ['Attack("INFAI_REFEM")'] * 2)   # on the living one
+        # CR-2026-055: each one's queue cleared first, then the order on the living one
+        self.assertEqual(self.queued()[-4:], ['ClearActions(Myself)', 'Attack("INFAI_REFEM")'] * 2)
         self.g.files['INFAIACT'] = render_request(attack_request(
             'INFAI_P3TEST', 'AR0406', targets=['INFAI_X'], owned={'INFAI_P3TEST', 'INFAI_X'},
             action_id='5656565656')).replace('INFAI_X', 'INFAI_P3TEST')   # never itself
         self.tick(3500)
         self.assertEqual(self.acts()[-1].reason, 'BAD_REQUEST')
+        # CR-2026-055 (second test): Attack finds the target only within the attacker's sight;
+        # a far one is walked to first (the ogres of the corners stood still)
+        self.lua.execute("for _, sp in ipairs(area.sprites) do if sp.m_scriptName:get() == "
+                         "'INFAI_REFEM' then sp.m_pos = { x = 2000, y = 1500 } end end")
+        self.g.files['INFAIACT'] = render_request(attack_request(
+            'INFAI_P3TEST', 'AR0406', targets=['INFAI_REFEM'],
+            owned={'INFAI_P3TEST', 'INFAI_REFEM'}, action_id='9191919191'))
+        self.tick(3500)
+        self.assertEqual(self.queued()[-3:], ['ClearActions(Myself)', 'MoveToPoint([2000.1500])',
+                                              'Attack("INFAI_REFEM")'])
 
     def test_where_of_the_party_sees_only_visible_members(self):
         """ADR-0152 (lab): the party member farthest from the boat, hidden ones left out."""
@@ -1134,6 +1145,7 @@ class StaticTests(unittest.TestCase):
         self.assertLessEqual(int(re.search(r'INFAI_ACT_RANGE = (\d+)', self.raw).group(1)), 32767)
         self.assertEqual(self.raw.count('"DestroySelf()"'), 1)
         self.assertEqual(self.raw.count('"Enemy()"'), 1)                   # ADR-0142
+        self.assertEqual(self.raw.count('"ClearActions(Myself)"'), 1)     # CR-2026-055
         # INSTANT.IDS actions run at once: a queue on the leader is lost in a fight (lab, ADR-0142);
         # only EscapeArea() (ADR-0144) and MoveToPoint() (ADR-0148), which walk, and SpellRES()
         # (ADR-0160), which takes the casting time, are queued, on our own creatures

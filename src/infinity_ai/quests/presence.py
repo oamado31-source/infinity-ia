@@ -38,6 +38,7 @@ which only move the quest by its existing rules (D1). Events carry the cause, ne
 from __future__ import annotations
 
 import hashlib
+import random
 from dataclasses import dataclass, replace
 from typing import Protocol
 
@@ -52,7 +53,7 @@ from ..actions.gateway import (
 from ..state.store import CampaignStore
 from .clock import is_night
 from .narrative import (
-    ARRIVE, DEFEATED, END_RESOLVED, LEAVE_DOOR, LEAVE_ESCAPE, REACH, START_ACCEPTED, START_BEGIN, WHEN_NIGHT,
+    ARRIVE, DEFEATED, END_RESOLVED, MAX_ASSAULT, LEAVE_DOOR, LEAVE_ESCAPE, REACH, START_ACCEPTED, START_BEGIN, WHEN_NIGHT, WHEN_NIGHT_UNTIL_ACCEPTED,
     NarrativeQuest, Presence, QuestState, fail_quest, mark_step, state_of,
     ACCEPTED as Q_ACCEPTED, OFFERED as Q_OFFERED,
     RESOLVED as Q_RESOLVED, TALK as TALK_KIND, JOURNAL_SHOWN, _record,
@@ -82,8 +83,12 @@ def is_urgent(decision) -> bool:
     its point (the efreeti, when the hold sees the party: it came after the whole fight), with the
     count before it (VERIFY, which as a count went last and held the efreeti back two minutes)."""
     p = decision.presence if decision is not None else None
+    # CR-2026-055 (laboratorio 2026-12-15): an ally of ours that comes to a fight (`assault`, after
+    # a point: the patrol) too; it waited 70 s behind the counts of the hostages
+    fights = p is not None and (p.hostile_from is not None or (
+        p.assault and p.start not in (START_ACCEPTED, START_BEGIN)))
     return decision is not None and (decision.rule in URGENT_RULES or (
-        p.hostile_from is not None and (decision.rule == ENTER or (
+        fights and (decision.rule == ENTER or (
             decision.rule == VERIFY and p.start not in (START_ACCEPTED, START_BEGIN)))))
 ENTRY_EVENTS = ('AreaEntered', 'SessionStarted', 'BranchForked')
 WATCH_EVERY = 90          # game-time ticks between counts while a defeat is awaited (~6 s)
@@ -96,6 +101,9 @@ def wanted(state: QuestState, presence: Presence, game_time: int | None = None, 
     """Between its two points of the quest; a NIGHT presence only at night (ADR-0139). ADR-0152:
     a failed quest wants neither its lookouts nor its hostages any more."""
     if presence.when == WHEN_NIGHT and not is_night(game_time):
+        return False
+    if presence.when == WHEN_NIGHT_UNTIL_ACCEPTED and not state.accepted \
+            and not is_night(game_time):              # CR-2026-055
         return False
     if state.failed and (hostage or presence.lookout_watch is not None):
         return False
@@ -295,11 +303,14 @@ def decide(store: CampaignStore, branch_id: str, quests: dict[str, NarrativeQues
                 continue
             open_ = window and state.accepted and not state.resolved and not state.failed \
                 and status.placed_by_quest and status.filled
-            if open_ and presence.assault and status.made_hostile and status.count > 0 \
+            # CR-2026-055: an ally of ours (no `hostile_from`) goes at them once it is in place
+            if open_ and presence.assault and status.count > 0 \
+                    and (presence.hostile_from is None or status.made_hostile) \
                     and not _assaulted(store, branch_id, presence):     # ADR-0152, once
                 by_id = {q.presence_id: q for q in quest.presence}
-                alive = tuple(by_id[t].name for t in presence.assault
-                              if status_of(store, branch_id, quest.quest_id, by_id[t]).count > 0)
+                alive = tuple(by_id[t].name for t in assault_order(branch_id, quest, presence)
+                              if status_of(store, branch_id, quest.quest_id, by_id[t]).count > 0
+                              )[:MAX_ASSAULT]
                 if alive:                     # only targets already made and alive
                     found.append(Decision(quest.quest_id, presence, ASSAULT, targets=alive))
                     continue
@@ -371,9 +382,22 @@ def decide(store: CampaignStore, branch_id: str, quests: dict[str, NarrativeQues
         or next((d for d in found if d.rule in (VERIFY, ENTER) and is_urgent(d)), None) \
         or next((d for d in found if d.rule in (LOOK, ASSAULT, CAST_RULE)), None) \
         or next((d for d in found if d.rule not in COUNT_RULES), None) \
-        or min(found, key=lambda d: -1 if d.last_count_at is None else d.last_count_at,
-               default=None)
+        or min(found, key=lambda d: _count_order(d, game_time), default=None)
     return first, tuple(held)
+
+
+def _count_order(decision, game_time: int | None) -> int:
+    """The oldest count first; CR-2026-055 (laboratorio 2026-12-15): the fall of a presence that
+    fights counts as two rounds older than it is, and a hostage never counted yet as just due, so
+    six hostages are no longer all counted before the fall of the assassins (the ogres came two
+    minutes late), and still get their turns while a fight goes on."""
+    last = decision.last_count_at
+    if decision.rule == DEFEAT_WATCH:
+        return (-1 if last is None else last) - 2 * WATCH_EVERY
+    if last is None:
+        return game_time - WATCH_EVERY if decision.rule == HOSTAGE_WATCH \
+            and game_time is not None else -1
+    return last
 
 
 def _notice(quest: NarrativeQuest) -> str:
@@ -573,6 +597,16 @@ def open_passages(store: CampaignStore, branch_id: str, quests: dict[str, Narrat
                                                       p.to_y, p.facing)))
     return tuple(out)
 
+def assault_order(branch_id: str, quest: NarrativeQuest, presence: Presence) -> tuple[str, ...]:
+    """ADR-0152: the targets in the quest's order. CR-2026-055 (`pick: RANDOM`): drawn once per
+    branch, the same draw every cycle (a load that forks draws again); the game deals the first
+    4 alive among the copies, one each in turn."""
+    order = list(presence.assault)
+    if presence.assault_random:
+        random.Random(f'{branch_id}|{quest.quest_id}|{presence.presence_id}').shuffle(order)
+    return tuple(order)
+
+
 def fighting_presences(store: CampaignStore, branch_id: str, quests: dict[str, NarrativeQuest]
                        ) -> tuple[tuple, ...]:
     """Teste 2026-11-30: (area, name, lookout, to_x, to_y, seen, x, y, radius, away, shout, assault) of the presences that fight
@@ -600,7 +634,8 @@ def fighting_presences(store: CampaignStore, branch_id: str, quests: dict[str, N
             where = (-1, -1, 0, False) if not seen or turned or turn.seen \
                 else (turn.x, turn.y, turn.radius, turn.away)
             by_id = {q.presence_id: q for q in quest.presence}
-            assault = ','.join(by_id[a].name for a in p.assault if a in by_id)
+            assault = ','.join([by_id[a].name for a in assault_order(branch_id, quest, p)
+                                if a in by_id][:MAX_ASSAULT])
             out.append((p.area, p.name) + ((w.name, w.lookout_x, w.lookout_y) if w is not None
                                             else (None, -1, -1)) + (seen,) + where
                        + (w.lookout_shout if w is not None else -1, assault))

@@ -13,6 +13,8 @@ pin a new manifest after it.
 
   python tools/windows-lab/build_quest_dialogs.py --quest ~/.infinity-ai/quests/local/x.pt_BR.json
   python tools/windows-lab/build_quest_dialogs.py --quest ... --apply
+  # CR-2026-057: the quests of one chain together; a creature's conversations become one DLG
+  python tools/windows-lab/build_quest_dialogs.py --quest q1.json --quest q2.json --apply
 """
 from __future__ import annotations
 
@@ -27,7 +29,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from infinity_ai.gamedata.dlg import build_dlg  # noqa: E402
 from infinity_ai.gamedata.formats import CRE_DIALOG_OFFSET  # noqa: E402
-from infinity_ai.quests.dialogue import JOURNAL_RESREF, compile_tree, journal_table, texts  # noqa: E402
+from infinity_ai.quests.dialogue import (  # noqa: E402
+    JOURNAL_RESREF, compile_tree, journal_table, merge_trees, texts)
 from infinity_ai.quests.narrative import TALK, parse_quest  # noqa: E402
 from infinity_ai.bridge.manifest import build_fingerprint  # noqa: E402
 from lab_ssh import SshByteSource, live_manifest, put_override_file, ssh_from_env  # noqa: E402
@@ -68,39 +71,83 @@ def quest_tab(folder: Path) -> str:
     return journal_table(rows)
 
 
-def creature_of(quest, npc_id: str) -> str:
-    """The person's creature file of ours (the presence named after it)."""
+def creature_of(quest, npc_id: str, others: dict | None = None) -> str:
+    """The person's creature file of ours: the presence named after it, in the quest or, CR-2026-057,
+    in a quest it requires (the same person, who stayed)."""
     want = 'INFAI_' + npc_id.split('infai_', 1)[-1].upper()
-    for p in quest.presence:
-        if p.name == want:
-            return p.cre
+    for q in [quest] + [(others or {}).get(r) for r in quest.requires]:
+        for p in (q.presence if q is not None else ()):
+            if p.name == want:
+                return p.cre
     raise SystemExit(f'recusado: {npc_id} nao e presenca da quest (nenhuma criatura {want})')
+
+
+def compiled(quests: list, refs: dict[str, int]) -> dict[str, list]:
+    """CR-2026-057: creature -> its states from every quest given, merged into one DLG."""
+    by_id = {q.quest_id: q for q in quests}
+    parts: dict[str, list] = {}
+    for quest in quests:
+        steps = [s.step_id for s in quest.steps]
+        reqs = tuple(by_id[r].dialogue.var for r in quest.requires
+                     if r in by_id and by_id[r].dialogue is not None)
+        for npc in quest.dialogue.trees:
+            cre = creature_of(quest, npc, by_id)
+            # CR-2026-051: a speaker whose own presence (one copy, the same file) turns hostile
+            hostile = next((p.hostile_from for p in quest.presence
+                            if p.cre.upper() == cre.upper() and p.copies == 1), None)
+            states = compile_tree(quest.dialogue, npc, steps, refs, journals_of(quest),
+                                  (quest.reward_gold, quest.reward_xp), hostile_at=hostile,
+                                  requires=reqs)
+            parts.setdefault(cre, []).append(
+                (quest.quest_id, quest.dialogue.var, quest.requires, states))
+    return {cre: merge_trees(p) for cre, p in parts.items()}
+
+
+def others_on(creatures: set[str], given: set[str]) -> dict[str, str]:
+    """Creatures of these quests whose DLG another installed quest (in the registry, not given now)
+    also writes: installing without it would wipe that quest's conversations (CR-2026-057)."""
+    out: dict[str, str] = {}
+    for f in sorted(OUT.glob('*.json')) if OUT.exists() else ():
+        reg = json.loads(f.read_text(encoding='utf-8'))
+        if reg.get('quest_id') in given:
+            continue
+        for cre in (reg.get('dialogues') or {}).values():
+            if cre in creatures:
+                out[cre] = reg.get('quest_id')
+    return out
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument('--quest', required=True, type=Path)
+    ap.add_argument('--quest', required=True, type=Path, action='append',
+                    help='a quest file; repeat it for the quests of one chain (CR-2026-057)')
     ap.add_argument('--game-root', default=r'C:\InfinityLab\BG2EE-P1')
     ap.add_argument('--apply', action='store_true', help='install in the lab (game closed)')
     args = ap.parse_args()
-    quest = parse_quest(json.loads(args.quest.read_text(encoding='utf-8')))
-    if quest is None or quest.dialogue is None:
-        print('recusado: a quest nao carrega ou nao tem `dialogue` (rode check_quest.py)')
+    quests = []
+    for path in args.quest:
+        quest = parse_quest(json.loads(path.read_text(encoding='utf-8')))
+        if quest is None or quest.dialogue is None:
+            print(f'recusado: {path} nao carrega ou nao tem `dialogue` (rode check_quest.py)')
+            return 2
+        quests.append(quest)
+    given = {q.quest_id for q in quests}
+    if len(given) != len(quests) or len({q.dialogue.var for q in quests}) != len(quests):
+        print('recusado: a mesma quest, ou a mesma `var` de dialogo, aparece duas vezes')
         return 2
-    steps = [s.step_id for s in quest.steps]
-    lines = lines_of(quest)
-    trees = {npc: creature_of(quest, npc) for npc in quest.dialogue.trees}
-    # CR-2026-051: a speaker whose own presence (one copy, the same file) turns hostile at a step
-    hostile = {cre: next((p.hostile_from for p in quest.presence
-                          if p.cre.upper() == cre.upper() and p.copies == 1), None)
-               for cre in trees.values()}
+    lines = list(dict.fromkeys(t for q in quests for t in lines_of(q)))
+    trees = {q.quest_id: {npc: creature_of(q, npc, {x.quest_id: x for x in quests})
+                          for npc in q.dialogue.trees} for q in quests}
+    clash = others_on({c for t in trees.values() for c in t.values()}, given)
+    if clash:
+        print('recusado: ' + '; '.join(f'{c}.DLG tambem e da quest {q}' for c, q in clash.items())
+              + ': passe as quests da mesma cadeia juntas (--quest repetido)')
+        return 2
     if not args.apply:                        # compile with stand-in numbers: the shape is checked
         fake = {t: i for i, t in enumerate(lines)}
-        for npc, cre in trees.items():
-            states = compile_tree(quest.dialogue, npc, steps, fake, journals_of(quest),
-                                  (quest.reward_gold, quest.reward_xp), hostile_at=hostile[cre])
+        for cre, states in compiled(quests, fake).items():
             build_dlg(states, cre)
-            print(f'{npc}: {cre}.DLG, {len(states)} estados')
+            print(f'{cre}.DLG, {len(states)} estados')
         print(f'{len(lines)} frases para o dialog.tlk; use --apply com o jogo fechado')
         return 0
     ssh = ssh_from_env('INFINITY_LAB_SSH')
@@ -113,9 +160,7 @@ def main() -> int:
     REGISTRY.parent.mkdir(parents=True, exist_ok=True)
     REGISTRY.write_text(json.dumps(reg, ensure_ascii=False, indent=2) + '\n')
     source = SshByteSource(ssh, args.game_root)
-    for npc, cre in trees.items():
-        states = compile_tree(quest.dialogue, npc, steps, refs, journals_of(quest),
-                              (quest.reward_gold, quest.reward_xp), hostile_at=hostile[cre])
+    for cre, states in compiled(quests, refs).items():
         put_override_file(ssh, args.game_root, f'{cre}.DLG', build_dlg(states, cre))
         path = f'override/{cre}.CRE'
         data = bytearray(source.read(path, 0, source.size(path)))
@@ -127,17 +172,20 @@ def main() -> int:
             return 1
         print(f'instalado: {cre}.DLG ({len(states)} estados) e {cre}.CRE aponta para ele')
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / f'{quest.quest_id}.json').write_text(json.dumps(
-        {'quest_id': quest.quest_id, 'strrefs': {t: refs[t] for t in lines},
-         'title': refs[quest.title], 'journal': [refs[t] for t in journal_lines(quest)],
-         'dialogues': trees, 'policy': 'adr-0153'}, ensure_ascii=False, indent=2) + '\n')
+    for quest in quests:
+        mine = lines_of(quest)
+        (OUT / f'{quest.quest_id}.json').write_text(json.dumps(
+            {'quest_id': quest.quest_id, 'strrefs': {t: refs[t] for t in mine},
+             'title': refs[quest.title], 'journal': [refs[t] for t in journal_lines(quest)],
+             'dialogues': trees[quest.quest_id], 'policy': 'adr-0153'},
+            ensure_ascii=False, indent=2) + '\n')
     put_override_file(ssh, args.game_root, f'{JOURNAL_RESREF}.lua', quest_tab(OUT).encode('ascii'))
     print(f'aba Missoes: {JOURNAL_RESREF}.lua')
     after = build_fingerprint(live_manifest(ssh, args.game_root))
     if after != before:                       # the tlk is a game file: carry the local caches
         print(f'impressao da instalacao: {before[:19]}... -> {after[:19]}...; caches: '
               f'{rebind(before, after) or "nada"}')
-    print(f'{len(lines)} frases no dialog.tlk; registro: {OUT / (quest.quest_id + ".json")}')
+    print(f'{len(lines)} frases no dialog.tlk; registro: {OUT}')
     print('fixe um manifesto novo antes de reabrir o jogo')
     return 0
 

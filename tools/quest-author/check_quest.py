@@ -24,7 +24,8 @@ sys.path.insert(0, str(ROOT / 'src'))
 
 from infinity_ai.canon.pack import load_partition  # noqa: E402
 from infinity_ai.personality.identity import load_with_campaigns  # noqa: E402
-from infinity_ai.quests.authoring import AuthoringContext, check_quest  # noqa: E402
+from infinity_ai.quests.authoring import AuthoringContext, check_chain, check_quest  # noqa: E402
+from infinity_ai.quests.narrative import QUEST_SCHEMA  # noqa: E402
 
 LOCAL = Path.home() / '.infinity-ai'
 _NAME = re.compile(r"[A-ZÀ-Ý][\wÀ-ÿ'-]{2,}")
@@ -96,7 +97,31 @@ def main() -> int:
         for issue in report.warnings:
             print(f'  aviso {issue}')
         failed += not report.ok
+    chain = _chain_docs(args.files)                  # CR-2026-057: the checks across quests
+    if any(d.get('requires') for d in chain.values()):
+        report = check_chain(chain)
+        mark = 'OK' if report.ok else 'RECUSADA'
+        print(f'\ncadeia de quests ({", ".join(sorted(chain))}): {mark} '
+              f'({len(report.errors)} erros, {len(report.warnings)} avisos)')
+        for issue in report.errors:
+            print(f'  ERRO  {issue}')
+        failed += not report.ok
     return 1 if failed else 0
+
+
+def _chain_docs(files: list[Path]) -> dict[str, dict]:
+    """The quests given and the other quest files of their folders, by quest_id."""
+    out: dict[str, dict] = {}
+    paths = list(files) + [f for d in {Path(x).parent for x in files} for f in sorted(d.glob('*.json'))]
+    for path in paths:
+        try:
+            doc = json.loads(Path(path).read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            continue
+        if isinstance(doc, dict) and doc.get('schema') == QUEST_SCHEMA \
+                and isinstance(doc.get('quest_id'), str):
+            out.setdefault(doc['quest_id'], doc)
+    return out
 
 
 if __name__ == '__main__':

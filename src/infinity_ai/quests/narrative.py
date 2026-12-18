@@ -24,6 +24,9 @@ A narrative quest happens only in conversations: nothing is written to the game.
 - ADR-0148: a presence may be there from the start (`from: START`, before the offer: a giver who is
   a person of ours), may walk to a point once created (`walk_to`), the giver's call may come from
   that presence, and the turn-in may pay (`turn_in.reward`: gold and experience, once).
+- CR-2026-057: a quest may require others resolved first (`requires`: their milestones); until then
+  it is closed on the branch (no offer, no fact, no presence, no step). A presence may stay after
+  the quest ends (`until: NEVER`).
 """
 from __future__ import annotations
 
@@ -54,6 +57,8 @@ _OWN_NAME = re.compile(r'INFAI_[A-Z0-9_]{1,26}')
 _GAME_NAME = re.compile(r'[A-Z0-9_]{1,32}')
 _OUR_AREA = re.compile(r'IA\d{4}')                   # ADR-0146: an area of ours
 START_ACCEPTED, END_RESOLVED = 'ACCEPTED', 'RESOLVED'
+END_NEVER = 'NEVER'                   # CR-2026-057: it stays after the quest ends
+_REQUIRES = re.compile(r'quest:([a-z0-9][a-z0-9-]{0,47}):RESOLVED')
 START_BEGIN = 'START'                 # ADR-0148: from the campaign's start
 MAX_GOLD, MAX_XP = 10000, 50000       # ADR-0148: the turn-in's reward, at most
 TALK, ARRIVE, DEFEATED = 'TALK', 'ARRIVE', 'DEFEATED'
@@ -174,6 +179,7 @@ class NarrativeQuest:
     fail_journal: str | None = None
     fail_hostages: tuple[str, ...] = ()   # presences whose death before the end fails the quest
     dialogue: Dialogue | None = None   # ADR-0153: its conversations in the game's own dialogue
+    requires: tuple[str, ...] = ()     # CR-2026-057: quest ids that must be resolved first
 
 
 def _norm(text: str) -> str:
@@ -208,7 +214,7 @@ def _presence(raw: object, step_ids: set[str]) -> tuple[Presence, ...] | None:
         return ()
     if not isinstance(raw, list):
         return None
-    points = {START_ACCEPTED, START_BEGIN} | step_ids, {END_RESOLVED} | step_ids
+    points = {START_ACCEPTED, START_BEGIN} | step_ids, {END_RESOLVED, END_NEVER} | step_ids
     out: list[Presence] = []
     for item in raw:
         if not isinstance(item, dict):
@@ -502,6 +508,21 @@ def _step(s: object, earlier: set[str]) -> Step | None:
     return Step(sid, npc, cues, fact, journal, TALK, area, False, after)
 
 
+def _requires(raw: object, qid: str) -> tuple[str, ...] | None:
+    """CR-2026-057: the milestones of the quests this one comes after, as their quest ids."""
+    if raw is None:
+        return ()
+    if not isinstance(raw, list) or not raw or len(raw) > 8:
+        return None
+    out: list[str] = []
+    for item in raw:
+        m = _REQUIRES.fullmatch(item) if isinstance(item, str) else None
+        if m is None or m.group(1) == qid or m.group(1) in out:
+            return None
+        out.append(m.group(1))
+    return tuple(out)
+
+
 def parse_quest(doc: object) -> NarrativeQuest | None:
     """A checked, strictly valid quest, or None."""
     if not isinstance(doc, dict) or doc.get('schema') != QUEST_SCHEMA:
@@ -516,6 +537,9 @@ def parse_quest(doc: object) -> NarrativeQuest | None:
                 not isinstance(area, str) or not _AREA.fullmatch(area))):
         return None
     if doc.get('milestone') != f'quest:{qid}:RESOLVED':
+        return None
+    requires = _requires(doc.get('requires'), qid)
+    if requires is None:
         return None
     raw_steps = doc.get('steps')
     if not isinstance(raw_steps, list) or not raw_steps:
@@ -560,7 +584,7 @@ def parse_quest(doc: object) -> NarrativeQuest | None:
     return NarrativeQuest(qid, title, area, giver_id, offer_cues, offer_fact, accept_cues,
                           waiting, accept_journal, tuple(steps), turn_cues, turn_fact,
                           turn_journal, doc['milestone'], presence, call or None, passages,
-                          reward[0], reward[1], fail[0], fail[1], fail[2], dialogue)
+                          reward[0], reward[1], fail[0], fail[1], fail[2], dialogue, requires)
 
 
 def load_quests(base: Path = DEFAULT_QUEST_DIR) -> dict[str, NarrativeQuest]:
@@ -603,6 +627,18 @@ def state_of(store: CampaignStore, branch_id: str, quest_id: str) -> QuestState:
                       bool(seen[RESOLVED]), bool(seen[FAILED]))
 
 
+def is_open(store: CampaignStore, branch_id: str, quest: NarrativeQuest) -> bool:
+    """CR-2026-057: every quest it requires is resolved on this branch (a quest not loaded never
+    is, so the quest stays closed)."""
+    return all(state_of(store, branch_id, r).resolved for r in quest.requires)
+
+
+def open_only(store: CampaignStore, branch_id: str,
+              quests: dict[str, NarrativeQuest]) -> dict[str, NarrativeQuest]:
+    """CR-2026-057: the quests that are open on this branch."""
+    return {q: v for q, v in quests.items() if is_open(store, branch_id, v)}
+
+
 @dataclass(frozen=True)
 class QuestTurn:
     facts: tuple[str, ...] = ()        # what this person may tell this turn (SOBRE VOCÊ)
@@ -633,6 +669,7 @@ def offer_in_focus(store: CampaignStore, branch_id: str, quests: dict[str, Narra
     when there is no such offer, or when the player is asking for a new one right now (that
     new offer takes the turn). Only the quest in focus can be accepted, and only its offer is
     told: a plain "yes" no longer accepts an old offer too (lab, 2026-11-27)."""
+    quests = open_only(store, branch_id, quests)          # CR-2026-057
     pending: list[tuple[int, NarrativeQuest]] = []
     for quest in quests.values():
         if quest.giver != speaker or (quest.area is not None and area != quest.area):
@@ -667,6 +704,7 @@ def advance(store: CampaignStore, branch_id: str, quests: dict[str, NarrativeQue
     changes: list[str] = []
     milestones: list[str] = []
     states: list[str] = []
+    quests = open_only(store, branch_id, quests)          # CR-2026-057: a closed quest is silent
     focus = None if closed else offer_in_focus(store, branch_id, quests, speaker=speaker,
                                                 text=text, area=area)
     for quest in quests.values():
@@ -761,7 +799,7 @@ def arrive(store: CampaignStore, branch_id: str, quests: dict[str, NarrativeQues
     done: list[str] = []
     if not area:
         return ()
-    for quest in quests.values():
+    for quest in open_only(store, branch_id, quests).values():
         if quest.area is not None and area != quest.area:
             continue
         for step in quest.steps:
@@ -786,7 +824,7 @@ def waited(store: CampaignStore, branch_id: str, quests: dict[str, NarrativeQues
     if game_time is None:
         return ()
     done: list[str] = []
-    for quest in quests.values():
+    for quest in open_only(store, branch_id, quests).values():
         waits = [s for s in quest.steps if s.kind == WAIT]
         if not waits:
             continue

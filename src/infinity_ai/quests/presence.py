@@ -53,8 +53,8 @@ from ..actions.gateway import (
 from ..state.store import CampaignStore
 from .clock import is_night
 from .narrative import (
-    ARRIVE, DEFEATED, END_RESOLVED, MAX_ASSAULT, LEAVE_DOOR, LEAVE_ESCAPE, REACH, START_ACCEPTED, START_BEGIN, WHEN_NIGHT, WHEN_NIGHT_UNTIL_ACCEPTED,
-    NarrativeQuest, Presence, QuestState, fail_quest, mark_step, state_of,
+    ARRIVE, DEFEATED, END_NEVER, END_RESOLVED, MAX_ASSAULT, LEAVE_DOOR, LEAVE_ESCAPE, REACH, START_ACCEPTED, START_BEGIN, WHEN_NIGHT, WHEN_NIGHT_UNTIL_ACCEPTED,
+    NarrativeQuest, Presence, QuestState, fail_quest, is_open, mark_step, open_only, state_of,
     ACCEPTED as Q_ACCEPTED, OFFERED as Q_OFFERED,
     RESOLVED as Q_RESOLVED, TALK as TALK_KIND, JOURNAL_SHOWN, _record,
     STEP_DONE as Q_STEP_DONE, FAILED as Q_FAILED,
@@ -97,9 +97,12 @@ SYNC_EVERY = 90           # ADR-0153: ticks between reading a quest's variables 
 
 
 def wanted(state: QuestState, presence: Presence, game_time: int | None = None, *,
-           hostage: bool = False) -> bool:
+           hostage: bool = False, opened: bool = True) -> bool:
     """Between its two points of the quest; a NIGHT presence only at night (ADR-0139). ADR-0152:
-    a failed quest wants neither its lookouts nor its hostages any more."""
+    a failed quest wants neither its lookouts nor its hostages any more. CR-2026-057: nothing of
+    a closed quest (one it requires is not resolved), and `until: NEVER` stays after the end."""
+    if not opened:
+        return False
     if presence.when == WHEN_NIGHT and not is_night(game_time):
         return False
     if presence.when == WHEN_NIGHT_UNTIL_ACCEPTED and not state.accepted \
@@ -110,7 +113,8 @@ def wanted(state: QuestState, presence: Presence, game_time: int | None = None, 
     started = True if presence.start == START_BEGIN \
         else state.accepted if presence.start == START_ACCEPTED \
         else presence.start in state.steps_done
-    ended = state.resolved if presence.end == END_RESOLVED else presence.end in state.steps_done
+    ended = False if presence.end == END_NEVER \
+        else state.resolved if presence.end == END_RESOLVED else presence.end in state.steps_done
     return started and not ended
 
 
@@ -276,7 +280,8 @@ def decide(store: CampaignStore, branch_id: str, quests: dict[str, NarrativeQues
                          and s.presence_id == presence.presence_id), None)
             fallen = fall is not None and fall.step_id in state.steps_done
             hostage = presence.presence_id in quest.fail_hostages
-            window = wanted(state, presence, game_time, hostage=hostage)
+            window = wanted(state, presence, game_time, hostage=hostage,
+                            opened=is_open(store, branch_id, quest))
             want = window and not fallen
             status = status_of(store, branch_id, quest.quest_id, presence)
             if not status.made_hostile and status.placed_by_quest \
@@ -524,7 +529,8 @@ def arrival_plan(store: CampaignStore, branch_id: str, quests: dict[str, Narrati
             fall = next((s for s in quest.steps if s.kind == DEFEATED
                          and s.presence_id == p.presence_id), None)
             hostage = p.presence_id in quest.fail_hostages
-            if not wanted(state, p, game_time, hostage=hostage) \
+            if not wanted(state, p, game_time, hostage=hostage,
+                          opened=is_open(store, branch_id, quest)) \
                     or (fall is not None and fall.step_id in state.steps_done):
                 continue
             status = status_of(store, branch_id, quest.quest_id, p)
@@ -584,7 +590,7 @@ def open_passages(store: CampaignStore, branch_id: str, quests: dict[str, Narrat
     """ADR-0146: the passages the quests have opened on this branch (accepted, not resolved, and
     their steps done), each with a stable id for the module's answers."""
     out: list[PassageEntry] = []
-    for quest in quests.values():
+    for quest in open_only(store, branch_id, quests).values():   # CR-2026-057
         if not quest.passages:
             continue
         state = state_of(store, branch_id, quest.quest_id)
@@ -616,7 +622,7 @@ def fighting_presences(store: CampaignStore, branch_id: str, quests: dict[str, N
     anywhere with `seen`, else by the step's point: the deck, off the boat): the module sees every area with someone of the party, the service only the shown one
     (Imoen went down alone, came out of the shadows, and nobody reacted)."""
     out: list[tuple] = []
-    for quest in quests.values():
+    for quest in open_only(store, branch_id, quests).values():   # CR-2026-057
         state = state_of(store, branch_id, quest.quest_id)
         if not state.accepted or state.resolved or state.failed:
             continue
@@ -650,7 +656,7 @@ def call_due(store: CampaignStore, branch_id: str, quests: dict[str, NarrativeQu
         return None
     entries = [e.seq for t in ENTRY_EVENTS for e in store.visible_events(branch_id, t)]
     last_entry = max(entries, default=-1)
-    for quest in quests.values():
+    for quest in open_only(store, branch_id, quests).values():   # CR-2026-057
         call = quest.call
         if call is None or call.area != area:
             continue
@@ -766,7 +772,7 @@ def reach_due(store: CampaignStore, branch_id: str, quests: dict[str, NarrativeQ
     """ADR-0152: the first open `reach` step in the party's area (quest, step), or None."""
     if not area:
         return None
-    for quest in quests.values():
+    for quest in open_only(store, branch_id, quests).values():   # CR-2026-057
         st = state_of(store, branch_id, quest.quest_id)
         if not st.accepted or st.resolved or st.failed:
             continue
@@ -962,7 +968,7 @@ def reward_due(store: CampaignStore, branch_id: str, quests: dict[str, Narrative
                ) -> NarrativeQuest | None:
     """ADR-0148: a resolved quest with a reward never asked on this branch (never twice: an
     unconfirmed payment stays held)."""
-    for quest in quests.values():
+    for quest in open_only(store, branch_id, quests).values():   # CR-2026-057
         if quest.dialogue is not None:            # ADR-0153: the dialogue itself pays
             continue
         if (quest.reward_gold or quest.reward_xp) \

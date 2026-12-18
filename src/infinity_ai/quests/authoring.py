@@ -16,10 +16,10 @@ from dataclasses import dataclass, field
 from .dialogue import DialogueError, parse_dialogue
 from .narrative import (
     CAST_TARGETS, MAX_CASTS,
-    END_RESOLVED, LEAVE_DESPAWN, LEAVE_DOOR, LEAVE_ESCAPE, MAX_FACT, MAX_GOLD, MAX_JOURNAL, MAX_RADIUS,
+    END_NEVER, END_RESOLVED, LEAVE_DESPAWN, LEAVE_DOOR, LEAVE_ESCAPE, MAX_FACT, MAX_GOLD, MAX_JOURNAL, MAX_RADIUS,
     MAX_ASSAULT, MAX_ASSAULT_RANDOM, MAX_REACH, MAX_ROUNDS, MAX_XP, MIN_RADIUS,
     QUEST_SCHEMA, START_ACCEPTED, START_BEGIN, WHEN_ANY, WHEN_NIGHT, WHENS, _AREA, _CRE, _GAME_NAME, _ID,
-    _NPC, _OUR_AREA, _OWN_NAME, parse_quest,
+    _NPC, _OUR_AREA, _OWN_NAME, _REQUIRES, parse_quest,
 )
 
 MAX_CUE = 40
@@ -229,7 +229,7 @@ def _presences(r: Report, raw: object, step_ids: list[str], steps: list[dict],
     if not isinstance(raw, list):
         r.error('PRESENCE', 'presence', 'precisa ser uma lista')
         return {}
-    starts, ends = {START_ACCEPTED, START_BEGIN, *step_ids}, {END_RESOLVED, *step_ids}
+    starts, ends = {START_ACCEPTED, START_BEGIN, *step_ids}, {END_RESOLVED, END_NEVER, *step_ids}
     found: dict[str, dict] = {}
     order = {sid: i for i, sid in enumerate(step_ids)}
     ids, names = set(), set()
@@ -266,7 +266,7 @@ def _presences(r: Report, raw: object, step_ids: list[str], steps: list[dict],
         if start not in starts:
             r.error('WINDOW', where, f'`from` precisa ser START, ACCEPTED ou um passo: {start!r}')
         if end not in ends:
-            r.error('WINDOW', where, f'`until` precisa ser RESOLVED ou um passo: {end!r}')
+            r.error('WINDOW', where, f'`until` precisa ser RESOLVED, NEVER ou um passo: {end!r}')
         if start == end:
             r.error('WINDOW', where, '`from` e `until` não podem ser o mesmo ponto')
         elif start in order and end in order and order[end] < order[start]:
@@ -518,6 +518,93 @@ def _orders(r: 'Report', where: str, text: object) -> None:
             return
 
 
+def _requires(r: Report, raw: object, qid: object) -> None:
+    """CR-2026-057: the milestones of the quests this one comes after."""
+    if raw is None:
+        return
+    if not isinstance(raw, list) or not raw or len(raw) > 8:
+        r.error('REQUIRES', 'requires', 'uma lista de 1 a 8 marcos quest:<id>:RESOLVED')
+        return
+    seen: set[str] = set()
+    for item in raw:
+        m = _REQUIRES.fullmatch(item) if isinstance(item, str) else None
+        if m is None:
+            r.error('REQUIRES', 'requires', f'precisa ser quest:<id>:RESOLVED: {item!r}')
+        elif m.group(1) == qid:
+            r.error('REQUIRES', 'requires', 'a quest não pode exigir a si mesma')
+        elif m.group(1) in seen:
+            r.error('REQUIRES', 'requires', f'repetido: {item}')
+        else:
+            seen.add(m.group(1))
+
+
+def _required_ids(doc: dict) -> list[str]:
+    out = []
+    for item in doc.get('requires') or []:
+        m = _REQUIRES.fullmatch(item) if isinstance(item, str) else None
+        if m:
+            out.append(m.group(1))
+    return out
+
+
+def _speakers(doc: dict) -> set[str]:
+    """Who talks in the quest: the giver, the talk steps and the dialogue trees."""
+    out = {(doc.get('giver') or {}).get('npc_id')}
+    out |= {s.get('npc_id') for s in doc.get('steps') or [] if isinstance(s, dict)}
+    out |= {k for k in (doc.get('dialogue') or {}) if k != 'var'}
+    return {x for x in out if isinstance(x, str) and x.startswith('npc:infai_')}
+
+
+def check_chain(docs: dict[str, dict]) -> Report:
+    """CR-2026-057: the checks across quests (`docs`: quest_id -> file). Each required quest must be
+    there; no cycle; two quests never share the dialogue variable; a person of ours who talks in a
+    quest without a presence there must be placed by a quest it requires, and stay (`until: NEVER`)."""
+    r = Report()
+    for qid, doc in docs.items():
+        for req in _required_ids(doc):
+            if req not in docs:
+                r.error('REQUIRES', f'{qid}.requires', f'a quest {req} não está entre as carregadas: '
+                                                       'esta fica fechada para sempre')
+    for start in docs:                       # a cycle: walking `requires` comes back to the start
+        seen, todo = set(), list(_required_ids(docs[start]))
+        while todo:
+            q = todo.pop()
+            if q == start:
+                r.error('REQUIRES', f'{start}.requires', 'ciclo: as quests exigem uma à outra')
+                break
+            if q in seen or q not in docs:
+                continue
+            seen.add(q)
+            todo += _required_ids(docs[q])
+    owner: dict[str, str] = {}
+    for qid, doc in docs.items():
+        var = (doc.get('dialogue') or {}).get('var')
+        if isinstance(var, str):
+            if var in owner:
+                r.error('DIALOGUE', f'{qid}.dialogue.var', f'{var} já é de {owner[var]}')
+            owner.setdefault(var, qid)
+
+    def placed(doc: dict) -> dict[str, dict]:
+        return {str(p.get('name', '')).lower(): p for p in doc.get('presence') or []
+                if isinstance(p, dict)}
+    for qid, doc in docs.items():
+        here = placed(doc)
+        for npc in sorted(_speakers(doc)):
+            if npc[4:] in here:
+                continue
+            by = [(q, placed(docs[q]).get(npc[4:])) for q in _required_ids(doc) if q in docs]
+            by = [(q, p) for q, p in by if p is not None]
+            if not by:
+                if doc.get('requires'):
+                    r.error('PRESENCE', f'{qid}: {npc}', 'não tem presença nesta quest nem numa '
+                                                         'das quests exigidas')
+                continue
+            if not any(p.get('until') == END_NEVER for _, p in by):
+                r.error('PRESENCE', f'{qid}: {npc}', f'a presença em {by[0][0]} precisa de '
+                                                     '`until: NEVER` para continuar no mundo')
+    return r
+
+
 def check_quest(doc: object, context: AuthoringContext | None = None) -> Report:
     """Errors and warnings of one quest file (SPEC-013)."""
     r = Report()
@@ -537,6 +624,7 @@ def check_quest(doc: object, context: AuthoringContext | None = None) -> Report:
     elif doc.get('milestone') != f'quest:{qid}:RESOLVED':
         r.error('MILESTONE', 'milestone', f'precisa ser quest:{qid}:RESOLVED')
     _text(r, 'title', doc.get('title'), 80)
+    _requires(r, doc.get('requires'), qid)
     if doc.get('area') is not None:
         _area(r, 'area', doc.get('area'), context)
     steps = _steps(r, doc.get('steps'), context)
@@ -579,7 +667,8 @@ def check_quest(doc: object, context: AuthoringContext | None = None) -> Report:
     found = _presences(r, doc.get('presence'), step_ids, steps, context, tuple(told))
     presences = set(found)
     giver_id = giver.get('npc_id') if isinstance(giver, dict) else None
-    if isinstance(giver_id, str) and giver_id.startswith('npc:infai_') and not any(
+    if isinstance(giver_id, str) and giver_id.startswith('npc:infai_') and not doc.get('requires') \
+            and not any(
             str(p.get('name', '')).lower() == giver_id[4:] and p.get('from') == START_BEGIN
             for p in found.values()):
         r.warn('GIVER_PRESENCE', 'giver', f'{giver_id} é uma pessoa nossa: sem uma presença '
@@ -622,4 +711,4 @@ def rejected_quests(base) -> dict[str, list[str]]:
     return out
 
 
-__all__ = ['AuthoringContext', 'Issue', 'Report', 'check_quest', 'rejected_quests']
+__all__ = ['AuthoringContext', 'Issue', 'Report', 'check_chain', 'check_quest', 'rejected_quests']

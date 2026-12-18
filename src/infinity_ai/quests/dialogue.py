@@ -189,12 +189,14 @@ def journal_table(quests: list[tuple[int, list[int]]]) -> str:
 
 def compile_tree(d: Dialogue, npc_id: str, steps: list[str], strref: dict[str, int],
                  journals: dict[str, str], reward: tuple[int, int], *,
-                 hostile_at: str | None = None) -> list[State]:
+                 hostile_at: str | None = None, requires: tuple[str, ...] = ()) -> list[State]:
     """The person's states for build_dlg. `steps`: the quest's step ids in order (their index
     names the variable); `journals`: effect -> journal line; `reward`: (gold, xp) on resolve.
     CR-2026-051: `hostile_at`, the step from which the speaker's own presence fights
     (`hostile_from`): the reply reaching it also turns the speaker hostile (Enemy()) at once,
-    instead of waiting for the service's next cycle."""
+    instead of waiting for the service's next cycle.
+    CR-2026-057: `requires`, the dialogue variables of the quests this one comes after: every
+    root also asks that each of them is resolved (`Global("INFAI_Q_<var>","GLOBAL",2)`)."""
     nodes = d.trees[npc_id]
     index = {n.node_id: i for i, n in enumerate(nodes)}
     q = quest_var(d.var)
@@ -210,7 +212,9 @@ def compile_tree(d: Dialogue, npc_id: str, steps: list[str], strref: dict[str, i
                 + tuple(f'Global("{var_of(s)}","GLOBAL",1)' for s in n.when.done) \
                 + tuple(f'Global("{var_of(s)}","GLOBAL",0)' for s in n.when.open) \
                 + tuple(f'Exists("{x}")' for x in n.when.here) \
-                + tuple(f'!Exists("{x}")' for x in n.when.away)
+                + tuple(f'!Exists("{x}")' for x in n.when.away) \
+                + tuple(f'Global("{quest_var(v)}","GLOBAL",{STATE_VALUE[RESOLVED]})'
+                        for v in requires)
         replies = []
         for a in n.replies:
             action: tuple[str, ...] = ()
@@ -234,3 +238,36 @@ def compile_tree(d: Dialogue, npc_id: str, steps: list[str], strref: dict[str, i
                                  index[a.to] if a.to else None))
         states.append(State(strref[n.say], tuple(replies), trigger))
     return states
+
+
+def merge_trees(parts: list[tuple[str, str, tuple[str, ...], list[State]]]) -> list[State]:
+    """CR-2026-057: one creature's states from several quests, in one DLG. `parts`: (quest_id, the
+    quest's dialogue var, the quest ids it requires, its states). The quests that come later in
+    the chain go first, and a root of an earlier quest that only waits for its own end (state
+    RESOLVED) is closed while a later quest of the same creature has a root for its current state:
+    the roots never overlap, whatever order the engine reads them in. Each part keeps its own
+    variables; the `to` of every reply moves with its part."""
+    ids = {qid for qid, *_ in parts}
+    req = {qid: set(r) & ids for qid, _, r, _ in parts}
+
+    def depth(qid: str, seen: frozenset = frozenset()) -> int:
+        return 0 if qid in seen else max((1 + depth(r, seen | {qid}) for r in req[qid]), default=0)
+    ordered = sorted(parts, key=lambda t: (-depth(t[0]), t[0]))
+    resolved_root = f',"GLOBAL",{STATE_VALUE[RESOLVED]})'
+    out: list[State] = []
+    for qid, var, _, states in ordered:
+        later = [(v, st) for q, v, r, st in ordered if qid in set(r)]
+        guards: list[str] = []
+        for v, st in later:                  # the later quest's states that have a root here
+            values = sorted({int(t[0].rsplit(',', 1)[1].rstrip(')')) for t in
+                             (x.trigger for x in st) if t and t[0].startswith(f'Global("{quest_var(v)}"')})
+            guards += [f'!Global("{quest_var(v)}","GLOBAL",{n})' for n in values]
+        base = len(out)
+        for state in states:
+            trigger = state.trigger
+            if guards and trigger and trigger[0] == f'Global("{quest_var(var)}"{resolved_root}':
+                trigger = trigger + tuple(guards)
+            replies = tuple(Reply(a.text, a.journal, a.journal_done, a.trigger, a.action,
+                                  None if a.to is None else a.to + base) for a in state.replies)
+            out.append(State(state.text, replies, trigger))
+    return out

@@ -1,0 +1,40 @@
+{
+  "schema": "infinity-ai.canon-entry.v1",
+  "id": "char:dundast-hultel",
+  "kind": "CHARACTER",
+  "partition_year_dr": 1369,
+  "title": "Dundast Hultel",
+  "summary": "Lorde humano de Corm Orp, homem bom e justo, que treina e comanda a milícia de 30 homens da vila. Diante dos ataques pagos pelos Zhentarim, pediu ajuda a Hill's Edge e aos Harpistas de Berdusk. Obedece em tudo à matriarca Alliya Macanester.",
+  "valid_from_dr": 1369,
+  "valid_to_dr": 1370,
+  "date_precision": "RANGE",
+  "region_id": "region:sunset-vale",
+  "area_resrefs": [],
+  "source_refs": [
+    {
+      "source_id": "fr-campaign-setting-1993",
+      "locator": "p. 90, \"Corm Orp\" (PDF p. 92)"
+    },
+    {
+      "source_id": "volos-guide-to-the-sword-coast",
+      "locator": "p. 175, \"Corm Orp\" (PDF p. 176)"
+    },
+    {
+      "source_id": "demihuman-deities",
+      "locator": "p. 213, nomeia o lorde que obedece a Alliya (PDF p. 222)"
+    }
+  ],
+  "verification_status": "SOURCE_CHECKED",
+  "access_scope": "COMMON_REGIONAL",
+  "knowledge_layers": {
+    "POPULAR": "O lorde humano de Corm Orp, que comanda a milícia da vila.",
+    "INFORMED": "É bom e justo, mas obedece em tudo à matriarca Alliya.",
+    "STUDIED": "Por causa dos ataques pagos pelos Zhentarim, ele pediu ajuda a Hill's Edge e aos Harpistas de Berdusk."
+  },
+  "curation": {
+    "curated_by": "claude-code",
+    "curated_at": "2026-12-18",
+    "checked_by": "mantenedor",
+    "checked_at": "2026-12-18"
+  }
+}

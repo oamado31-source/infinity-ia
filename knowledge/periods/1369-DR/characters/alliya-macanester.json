@@ -1,0 +1,40 @@
+{
+  "schema": "infinity-ai.canon-entry.v1",
+  "id": "char:alliya-macanester",
+  "kind": "CHARACTER",
+  "partition_year_dr": 1369,
+  "title": "Alliya Macanester, a Velha Senhora de Corm Orp",
+  "summary": "A Honrada Mãe Alliya Macanester, sacerdotisa halfling de Sheela Peryroyl, governa Corm Orp de fato: o lorde humano lhe obedece. Salvou as colheitas na seca de 1322 DR e na Grande Geada de 1346 DR. Inimiga dos Zhentarim, aceita até venenos contra Darkhold, a Sombra Devoradora.",
+  "valid_from_dr": 1369,
+  "valid_to_dr": 1370,
+  "date_precision": "RANGE",
+  "region_id": "region:sunset-vale",
+  "area_resrefs": [],
+  "source_refs": [
+    {
+      "source_id": "volos-guide-to-the-sword-coast",
+      "locator": "p. 176 e 211, templo de Sheela e \"Honored Mother Alliya Macanester\" (PDF p. 177 e 212)"
+    },
+    {
+      "source_id": "demihuman-deities",
+      "locator": "p. 212–213 (PDF p. 221–222)"
+    },
+    {
+      "source_id": "fr-campaign-setting-1993",
+      "locator": "p. 90, \"Corm Orp\": sacerdotisa de 12º nível, Sab 20 (PDF p. 92)"
+    }
+  ],
+  "verification_status": "SOURCE_CHECKED",
+  "access_scope": "COMMON_REGIONAL",
+  "knowledge_layers": {
+    "POPULAR": "A Velha Senhora de Corm Orp, matriarca do templo de Sheela, respeitada por halflings e humanos.",
+    "INFORMED": "É ela quem manda de fato em Corm Orp; o lorde humano lhe obedece. Ela odeia os Zhentarim.",
+    "STUDIED": "Salvou as colheitas na Grande Geada de 1346 DR e na seca de 1322 DR; chama Darkhold de Sombra Devoradora."
+  },
+  "curation": {
+    "curated_by": "claude-code",
+    "curated_at": "2026-12-18",
+    "checked_by": "mantenedor",
+    "checked_at": "2026-12-18"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "schema": "infinity-ai.canon-entry.v1",
+  "id": "place:darkhold",
+  "kind": "PLACE",
+  "partition_year_dr": 1369,
+  "title": "Darkhold",
+  "summary": "Fortaleza de pedra negra num esporão do Vigia Cinzento (Grey Watcher), nas Far Hills, à vista de Hluthvar. Os Zhentarim a tomaram em 1312 DR; 1.000 homens de armas sob o mago Sememmon. Suas patrulhas brigam com os Mantos Vermelhos e com a milícia de Corm Orp.",
+  "valid_from_dr": 1369,
+  "valid_to_dr": 1370,
+  "date_precision": "RANGE",
+  "region_id": "region:sunset-vale",
+  "area_resrefs": [],
+  "source_refs": [
+    {
+      "source_id": "fr-campaign-setting-1993",
+      "locator": "p. 90–91, \"Darkhold\" (PDF p. 92–93)"
+    },
+    {
+      "source_id": "fr-campaign-setting-1993",
+      "locator": "p. 95, \"Hluthvar\", à vista do Darkhold (PDF p. 97)"
+    }
+  ],
+  "verification_status": "SOURCE_CHECKED",
+  "access_scope": "COMMON_REGIONAL",
+  "knowledge_layers": {
+    "POPULAR": "Uma fortaleza negra nas Far Hills, ninho dos Zhentarim.",
+    "INFORMED": "Os Zhentarim a tomaram em 1312 DR; suas patrulhas brigam com os Mantos Vermelhos e com a milícia de Corm Orp.",
+    "STUDIED": "Tem 1.000 homens de armas sob o mago Sememmon."
+  },
+  "curation": {
+    "curated_by": "claude-code",
+    "curated_at": "2026-12-18",
+    "checked_by": "mantenedor",
+    "checked_at": "2026-12-18"
+  }
+}

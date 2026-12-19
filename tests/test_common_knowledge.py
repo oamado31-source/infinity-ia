@@ -75,8 +75,12 @@ LOTE_H_WORLD = {'char:elminster', 'char:azoun', 'topic:heartlands-renown'}
 LOTE_I_WORLD = {'char:simbul', 'char:lolth', 'topic:east-renown'}
 LOTE_J_WORLD = {'event:crown-wars', 'event:descent-of-the-drow', 'event:standing-stone',
                 'event:myth-drannor-founded', 'event:imaskar', 'event:jhaamdath'}
+# Sunset Vale (quest 2 of the maintainer's campaign): the halfling goddess is known everywhere; the
+# Vale's own places and people are regional (region:sunset-vale) and never reach Amn.
+LOTE_VALE_WORLD = {'char:sheela-peryroyl'}
 WORLD = (LOTE_B_WORLD | LOTE_C_WORLD | LOTE_C2_WORLD | LOTE_E_WORLD | LOTE_F_WORLD
-         | LOTE_G_WORLD | LOTE_H_WORLD | LOTE_I_WORLD | LOTE_J_WORLD)   # everyone placed knows it
+         | LOTE_G_WORLD | LOTE_H_WORLD | LOTE_I_WORLD | LOTE_J_WORLD
+         | LOTE_VALE_WORLD)   # everyone placed knows it
 LOTE_A_AMN = LOTE_A_AMN | WORLD | {'topic:faiths-of-amn', 'topic:tymora-pearls-in-amn',
                                    'org:knights-of-the-shield'}
 COUNTRY = {'region:faerun', 'region:amn', 'org:cowled-wizards'} | LOTE_A_AMN

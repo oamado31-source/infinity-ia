@@ -1,0 +1,56 @@
+{
+  "schema": "infinity-ai.canon-entry.v1",
+  "id": "place:corm-orp",
+  "kind": "PLACE",
+  "partition_year_dr": 1369,
+  "title": "Corm Orp",
+  "summary": "Aldeia halfling na Estrada do Crepúsculo, entre Hluthvar e Hill's Edge, a que mais cresce ao norte de Luiren. O lorde humano Dundast Hultel obedece à matriarca Alliya Macanester, do templo de Sheela. Famosa pela cerâmica vermelha, cogumelos e porcos; Darkhold paga quem a ataca.",
+  "valid_from_dr": 1369,
+  "valid_to_dr": 1370,
+  "date_precision": "RANGE",
+  "region_id": "region:sunset-vale",
+  "area_resrefs": [],
+  "source_refs": [
+    {
+      "source_id": "fr-campaign-setting-1993",
+      "locator": "p. 90, \"Corm Orp\" (PDF p. 92)"
+    },
+    {
+      "source_id": "volos-guide-to-the-sword-coast",
+      "locator": "p. 175–176, \"Corm Orp\" (PDF p. 176–177)"
+    },
+    {
+      "source_id": "demihuman-deities",
+      "locator": "p. 212, Corm Orp sob a sombra de Darkhold (PDF p. 221)"
+    },
+    {
+      "source_id": "volos-guide-to-the-sword-coast",
+      "locator": "p. 211, \"Honored Mother Alliya Macanester\": a verdadeira governante (PDF p. 212)"
+    },
+    {
+      "source_id": "demihuman-deities",
+      "locator": "p. 213, o lorde Dundast Hultel obedece a Alliya (PDF p. 222)"
+    },
+    {
+      "source_id": "elminsters-forgotten-realms",
+      "locator": "p. 90–91, \"Hearth and Home\": uvas, vinho e o queijo Orthin de Corm Orp (PDF p. 91–92); só culinária"
+    },
+    {
+      "source_id": "volos-guide-to-the-sword-coast",
+      "locator": "p. 176, \"The Hungry Halfling\" (PDF p. 177)"
+    }
+  ],
+  "verification_status": "SOURCE_CHECKED",
+  "access_scope": "COMMON_REGIONAL",
+  "knowledge_layers": {
+    "POPULAR": "Uma aldeia de halflings na Estrada do Crepúsculo, famosa pela cerâmica vermelha, pelos cogumelos e pelos porcos.",
+    "INFORMED": "As tocas ficam nas colinas a leste; o lorde Dundast Hultel comanda 30 milicianos de faixa verde, mas quem manda é a matriarca de Sheela. Darkhold paga quem ataca a vila.",
+    "STUDIED": "É a comunidade halfling que mais cresce ao norte de Luiren."
+  },
+  "curation": {
+    "curated_by": "claude-code",
+    "curated_at": "2026-12-18",
+    "checked_by": "mantenedor",
+    "checked_at": "2026-12-18"
+  }
+}

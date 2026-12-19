@@ -100,8 +100,9 @@ def wanted(state: QuestState, presence: Presence, game_time: int | None = None, 
            hostage: bool = False, opened: bool = True) -> bool:
     """Between its two points of the quest; a NIGHT presence only at night (ADR-0139). ADR-0152:
     a failed quest wants neither its lookouts nor its hostages any more. CR-2026-057: nothing of
-    a closed quest (one it requires is not resolved), and `until: NEVER` stays after the end."""
-    if not opened:
+    a closed quest (one it requires is not resolved), and `until: NEVER` stays after the end.
+    CR-2026-058: the scenery (`before_open`) is there even while the quest is closed."""
+    if not opened and not presence.before_open:
         return False
     if presence.when == WHEN_NIGHT and not is_night(game_time):
         return False

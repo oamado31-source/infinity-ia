@@ -339,6 +339,15 @@ def _presences(r: Report, raw: object, step_ids: list[str], steps: list[dict],
                 r.error('ASSAULT', where, '`assault` é {"targets": [presenças], "pick": ORDER ou '
                                           f'RANDOM}}: de 1 a {MAX_ASSAULT}, ou a '
                                           f'{MAX_ASSAULT_RANDOM} com o sorteio (CR-2026-055)')
+        before = p.get('before_open', False)
+        if not isinstance(before, bool):
+            r.error('BEFORE_OPEN', where, '`before_open` é true ou false (CR-2026-058)')
+        elif before and (start != START_BEGIN or end != END_NEVER or hostile is not None
+                         or look is not None or p.get('assault') is not None
+                         or p.get('cast') is not None):
+            r.error('BEFORE_OPEN', where, '`before_open` é só para o cenário: `from: START`, '
+                                          '`until: NEVER`, sem `hostile_from`, `lookout`, '
+                                          '`assault` nem `cast` (CR-2026-058)')
         cast = p.get('cast')
         if cast is not None:                         # ADR-0160: magias num ponto da quest
             spells = cast.get('spells') if isinstance(cast, dict) else None
@@ -680,6 +689,15 @@ def check_quest(doc: object, context: AuthoringContext | None = None) -> Report:
             r.error('DEFEATED', f'derrota de {f}', 'a presença não existe na quest')
     if len(fallen) != len(set(fallen)):
         r.error('DEFEATED', 'steps', 'a mesma presença tem dois passos de derrota')
+    scenery = {pid for pid, p in found.items() if p.get('before_open') is True}
+    raw_fail = doc.get('fail')
+    hostages = raw_fail.get('hostages') if isinstance(raw_fail, dict) else None
+    for pid in sorted(scenery & (set(fallen) | set(hostages if isinstance(hostages, list) else []))):
+        r.error('BEFORE_OPEN', f'presença {pid}', 'o cenário (`before_open`) não é refém nem '
+                                                 'tem passo de derrota (CR-2026-058)')
+    if scenery and not doc.get('requires'):
+        r.warn('BEFORE_OPEN', 'presence', 'sem `requires`, a quest nunca fica fechada: '
+                                          '`before_open` não muda nada (CR-2026-058)')
     _call(r, doc.get('call'), context,
           {str(p.get('name', '')).upper() for p in found.values()})
     _passages(r, doc.get('passages'), step_ids, context)

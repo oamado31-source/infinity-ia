@@ -27,6 +27,9 @@ A narrative quest happens only in conversations: nothing is written to the game.
 - CR-2026-057: a quest may require others resolved first (`requires`: their milestones); until then
   it is closed on the branch (no offer, no fact, no presence, no step). A presence may stay after
   the quest ends (`until: NEVER`).
+- CR-2026-058: a presence of the scenery (`before_open: true`: from START, until NEVER, never
+  fighting) is there even while the quest is closed, so the place has its people before the
+  quest opens.
 """
 from __future__ import annotations
 
@@ -127,6 +130,7 @@ class Presence:
     cast_at: str | None = None        # ADR-0160: from this point (ACCEPTED or a step), once
     casts: tuple[tuple[str, str], ...] = ()   # ADR-0160: (SPL resref, NEAREST_ENEMY|SELF)
     assault_random: bool = False      # CR-2026-055: the targets drawn per branch, up to 4 sent
+    before_open: bool = False         # CR-2026-058: scenery, there while the quest is closed
 
 
 @dataclass(frozen=True)
@@ -234,6 +238,7 @@ def _presence(raw: object, step_ids: set[str]) -> tuple[Presence, ...] | None:
         assault = _assault(item.get('assault'))
         cast = _cast(item.get('cast'), points[0])
         spots = _spots(item.get('spots'), copies)
+        before_open = item.get('before_open', False)
         if spots and x < 0:                   # the first spot is the presence's point
             x, y = spots[0]
         numbers = (x, y, facing, copies)
@@ -250,14 +255,18 @@ def _presence(raw: object, step_ids: set[str]) -> tuple[Presence, ...] | None:
                 and walk is not None and (walk == (-1, -1) or x >= 0)
                 and look is not None and (look[0] is None or hostile_from is None)
                 and assault is not None
-                and spots is not None and cast is not None):
+                and spots is not None and cast is not None
+                and isinstance(before_open, bool)
+                and (not before_open or (start == START_BEGIN and end == END_NEVER
+                                         and hostile_from is None and look[0] is None
+                                         and not assault[0] and cast[0] is None))):
             return None
         if pid in {o.presence_id for o in out} or name in {o.name for o in out}:
             return None
         out.append(Presence(pid, cre, name, area, start, end, x, y, facing, when, copies,
                             hostile_from, leave, walk[0], walk[1], *look, assault[0], spots,
                             shout if isinstance(shout, int) and not isinstance(shout, bool) else -1,
-                            cast[0], cast[1], assault[1]))
+                            cast[0], cast[1], assault[1], before_open))
     by_id = {o.presence_id: o for o in out}
     for o in out:                          # ADR-0152: it watches another presence of its area
         if o.lookout_watch is not None and (

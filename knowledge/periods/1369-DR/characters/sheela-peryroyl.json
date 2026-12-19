@@ -1,0 +1,32 @@
+{
+  "schema": "infinity-ai.canon-entry.v1",
+  "id": "char:sheela-peryroyl",
+  "kind": "CHARACTER",
+  "partition_year_dr": 1369,
+  "title": "Sheela Peryroyl",
+  "summary": "Sheela Peryroyl, a Irmã Verde, a Sábia, a Mãe Vigilante, é a deusa halfling da natureza, da agricultura, do tempo, do canto, da dança, da beleza e do amor romântico; seu símbolo é a margarida. Serve sob Yondalla e é aliada de Chauntea e de Mielikki; Talos é seu inimigo.",
+  "valid_from_dr": 1369,
+  "valid_to_dr": 1370,
+  "date_precision": "RANGE",
+  "region_id": "region:faerun",
+  "area_resrefs": [],
+  "source_refs": [
+    {
+      "source_id": "demihuman-deities",
+      "locator": "p. 210, \"Sheela Peryroyl\" (PDF p. 219)"
+    }
+  ],
+  "verification_status": "SOURCE_CHECKED",
+  "access_scope": "COMMON_REGIONAL",
+  "knowledge_layers": {
+    "POPULAR": "A deusa halfling das plantações e da natureza; seu símbolo é a margarida.",
+    "INFORMED": "É chamada de Irmã Verde e Mãe Vigilante, e também cuida do tempo, do canto, da dança e do amor.",
+    "STUDIED": "Serve sob Yondalla, tem Chauntea e Mielikki como aliadas e Talos como inimigo."
+  },
+  "curation": {
+    "curated_by": "claude-code",
+    "curated_at": "2026-12-18",
+    "checked_by": "mantenedor",
+    "checked_at": "2026-12-18"
+  }
+}

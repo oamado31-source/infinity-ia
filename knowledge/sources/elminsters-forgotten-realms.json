@@ -1,0 +1,14 @@
+{
+  "schema": "infinity-ai.source.v1",
+  "source_id": "elminsters-forgotten-realms",
+  "title": "Elminster's Forgotten Realms",
+  "publisher": "Wizards of the Coast",
+  "year": 2012,
+  "edition": "sem edição de regras",
+  "creators": [],
+  "isbn": null,
+  "source_class": "S1_LICENSED",
+  "setting_year_dr": 1479,
+  "bibliographic_status": "TO_CONFIRM",
+  "notes": "Livro de ambientação da época pós-Praga Mágica. Usado só para costumes e culinária que não mudam com a época (decisão D-C5 do mantenedor, 2026-12-18); nunca para fatos datados. Citar pela página impressa; no PDF do mantenedor, a página é a impressa + 1."
+}

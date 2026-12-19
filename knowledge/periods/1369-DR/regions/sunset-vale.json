@@ -1,0 +1,32 @@
+{
+  "schema": "infinity-ai.canon-entry.v1",
+  "id": "region:sunset-vale",
+  "kind": "REGION",
+  "partition_year_dr": 1369,
+  "title": "Vale do Pôr do Sol (Sunset Vale)",
+  "summary": "Terras de fazendas férteis entre o rio Reaching, o alto Chionthar, as Montanhas do Pôr do Sol e as Far Hills, cortadas pela Estrada do Crepúsculo. Berdusk, Iriaebor e Hill's Edge são as maiores cidades. Os Zhentarim de Darkhold atacam o Vale, e os Harpistas lutam contra eles.",
+  "valid_from_dr": 1369,
+  "valid_to_dr": 1370,
+  "date_precision": "RANGE",
+  "region_id": "region:sword-coast",
+  "area_resrefs": [],
+  "source_refs": [
+    {
+      "source_id": "volos-guide-to-the-sword-coast",
+      "locator": "p. 147, \"Sunset Vale\" (PDF p. 148)"
+    }
+  ],
+  "verification_status": "SOURCE_CHECKED",
+  "access_scope": "COMMON_REGIONAL",
+  "knowledge_layers": {
+    "POPULAR": "Terras de fazendas férteis, cortadas pela Estrada do Crepúsculo, que mandam comida a toda parte.",
+    "INFORMED": "Berdusk, Iriaebor e Hill's Edge são as maiores cidades; os Zhentarim de Darkhold atacam o Vale.",
+    "STUDIED": "Os Harpistas lutam abertamente contra os Zhentarim no Vale, que vai do rio Reaching e do alto Chionthar até as Montanhas do Pôr do Sol e as Far Hills."
+  },
+  "curation": {
+    "curated_by": "claude-code",
+    "curated_at": "2026-12-18",
+    "checked_by": "mantenedor",
+    "checked_at": "2026-12-18"
+  }
+}

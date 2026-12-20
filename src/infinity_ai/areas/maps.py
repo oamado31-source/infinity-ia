@@ -88,10 +88,26 @@ def search_map(codes: list[int], width: int, height: int) -> bytes:
     return build_bmp(codes, width, height, 4, VGA16)
 
 
-def height_map(width: int, height: int) -> bytes:
-    return build_bmp([FLAT] * (width * height), width, height, 4, GREYS16)
+def height_map(width: int, height: int, values: list[int] | None = None) -> bytes:
+    """Flat, or the given heights (0..15) of each cell (a collage, ADR-0161)."""
+    pixels = [FLAT] * (width * height) if values is None else [v & 15 for v in values]
+    return build_bmp(pixels, width, height, 4, GREYS16)
 
 
-def light_map(width: int, height: int, rgb: tuple[int, int, int]) -> bytes:
-    palette = [rgb] + [(i, i, i) for i in range(1, 256)]
-    return build_bmp([0] * (width * height), width, height, 8, palette)
+def light_map(width: int, height: int, rgb: tuple[int, int, int],
+              colours: list[tuple[int, int, int]] | None = None) -> bytes:
+    """One colour, or the colour of each cell (a collage, ADR-0161). More than 256 colours are
+    rounded to coarser steps until they fit the palette."""
+    if colours is None:
+        palette = [rgb] + [(i, i, i) for i in range(1, 256)]
+        return build_bmp([0] * (width * height), width, height, 8, palette)
+    step = 1
+    while True:
+        cells = [tuple(min(255, c // step * step + step // 2) for c in col) for col in colours]
+        distinct = sorted(set(cells))
+        if len(distinct) <= 256:
+            break
+        step *= 2
+    index = {c: i for i, c in enumerate(distinct)}
+    palette = distinct + [(0, 0, 0)] * (256 - len(distinct))
+    return build_bmp([index[c] for c in cells], width, height, 8, palette)

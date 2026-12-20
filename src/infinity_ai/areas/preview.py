@@ -42,29 +42,38 @@ def render_area(area: str, fetch: Fetch, *, search: bool = False, walls: bool = 
             pages[page] = read_pvrz(data)
     rgb = bytearray(render_tis(entries, pages, w_tiles, h_tiles, list(wed.lookup)))
     width, height = w_tiles * TILE, h_tiles * TILE
+    codes = None
     if search:
         sr = fetch(f'{wed_name}SR', 'bmp')
         if sr is not None:
-            mw, mh, _bpp, codes = read_bmp(sr)
-            for y in range(height):
-                j = min(mh - 1, y // CELL_H)
-                for x in range(width):
-                    if codes[j * mw + min(mw - 1, x // CELL_W)] in IMPASSABLE:
-                        o = (y * width + x) * 3
-                        rgb[o] = min(255, rgb[o] // 2 + 128)
-                        rgb[o + 1] //= 2
-                        rgb[o + 2] //= 2
-    if walls:
-        for wall in wed.walls:
-            pts = list(wall.points)
-            for (x1, y1), (x2, y2) in zip(pts, pts[1:] + pts[:1]):
-                steps = max(abs(x2 - x1), abs(y2 - y1), 1)
-                for s in range(steps + 1):
-                    x, y = x1 + (x2 - x1) * s // steps, y1 + (y2 - y1) * s // steps
-                    if 0 <= x < width and 0 <= y < height:
-                        o = (y * width + x) * 3
-                        rgb[o:o + 3] = b'\xff\xe0\x20'
+            mw, mh, _bpp, px = read_bmp(sr)
+            codes = (mw, mh, px)
+    mark(rgb, width, height, codes, wed.walls if walls else ())
     return width, height, bytes(rgb)
+
+
+def mark(rgb: bytearray, width: int, height: int, codes, walls) -> None:
+    """Tint the impassable cells red (`codes` = (map width, map height, codes) or None) and
+    outline the walls in yellow, in place."""
+    if codes is not None:
+        mw, mh, px = codes
+        for y in range(height):
+            j = min(mh - 1, y // CELL_H)
+            for x in range(width):
+                if px[j * mw + min(mw - 1, x // CELL_W)] in IMPASSABLE:
+                    o = (y * width + x) * 3
+                    rgb[o] = min(255, rgb[o] // 2 + 128)
+                    rgb[o + 1] //= 2
+                    rgb[o + 2] //= 2
+    for wall in walls:
+        pts = list(wall.points)
+        for (x1, y1), (x2, y2) in zip(pts, pts[1:] + pts[:1]):
+            steps = max(abs(x2 - x1), abs(y2 - y1), 1)
+            for s in range(steps + 1):
+                x, y = x1 + (x2 - x1) * s // steps, y1 + (y2 - y1) * s // steps
+                if 0 <= x < width and 0 <= y < height:
+                    o = (y * width + x) * 3
+                    rgb[o:o + 3] = b'\xff\xe0\x20'
 
 
 def render_minimap(area: str, fetch: Fetch) -> bytes:

@@ -18,7 +18,7 @@ from . import AreaError
 from .dxt import decode_dxt1, decode_dxt5, encode_dxt1
 
 TILE = 64
-PAGE_TILES = 16                # 16x16 tiles = a 1024x1024 page at most
+PAGE_TILES = 15                # 15x15 tiles a block: 960 px, and the page (1024) has a margin
 TIS_HEADER = 0x18
 PVR3 = 0x03525650
 FMT_DXT1, FMT_DXT5 = 7, 11
@@ -70,11 +70,14 @@ def build_tis(name: str, rgb: bytes, w_tiles: int, h_tiles: int
     """(TIS file, {page name: PVRZ}) for a picture of w_tiles x h_tiles tiles, row by row.
 
     Each page holds a block of up to 16x16 tiles exactly as they sit in the picture, so the
-    neighbour of a tile in the page is its neighbour in the picture; past the block's right and
-    bottom edges the edge pixels are repeated. When the engine scales the picture it blends a
-    tile's border with the page's next pixels: tiles laid in a row of 16 regardless of the
-    picture showed lines at every tile seam (lab, 2026-11-27). The game's pages hold blocks too
-    (AR0310, AR0515)."""
+    neighbour of a tile in the page is its neighbour in the picture. A block is 15x15 tiles, so
+    the page always has room past the block's right and bottom edges; that margin holds the
+    picture's next pixels (the next block's first ones), or the edge repeated at the picture's
+    end. When the engine scales the picture it blends a tile's border with the page's next
+    pixels: tiles laid in a row of 16 regardless of the picture showed lines at every tile seam
+    (lab, 2026-11-27), and full 16-tile blocks, with no margin, showed a line at every page
+    seam (IA0102 at x 3072, lab, 2026-12-20). The game's pages hold blocks too (AR0310,
+    AR0515)."""
     width = w_tiles * TILE
     if len(rgb) != width * h_tiles * TILE * 3:
         raise AreaError('BAD_PICTURE', f'{len(rgb)} bytes for {w_tiles}x{h_tiles} tiles')
@@ -85,20 +88,18 @@ def build_tis(name: str, rgb: bytes, w_tiles: int, h_tiles: int
         for bx in range(0, w_tiles, PAGE_TILES):
             bw, bh = min(PAGE_TILES, w_tiles - bx), min(PAGE_TILES, h_tiles - by)
             used_w, used_h = bw * TILE, bh * TILE
-            pw = _pow2(used_w + (MARGIN if used_w % 1024 else 0))
-            ph = _pow2(used_h + (MARGIN if used_h % 1024 else 0))
-            pw, ph = min(pw, 1024), min(ph, 1024)
+            pw, ph = _pow2(used_w + MARGIN), _pow2(used_h + MARGIN)
             page = bytearray(pw * ph * 3)
-            for row in range(used_h):
-                src = ((by * TILE + row) * width + bx * TILE) * 3
-                line = rgb[src:src + used_w * 3]
-                extra = min(MARGIN, pw - used_w)
-                line += line[-3:] * extra                     # repeat the right edge
+            x0 = bx * TILE
+            right = min(pw - used_w, width - x0 - used_w)     # the picture's next columns
+            bottom = min(ph - used_h, h_tiles * TILE - by * TILE - used_h)
+            for row in range(min(ph, used_h + max(bottom, MARGIN))):
+                y = by * TILE + min(row, used_h + bottom - 1)   # past the picture: its last row
+                src = (y * width + x0) * 3
+                line = rgb[src:src + (used_w + right) * 3]
+                line += line[-3:] * min(MARGIN, pw - used_w - right)  # past it: the edge again
                 dst = row * pw * 3
                 page[dst:dst + len(line)] = line
-            last = page[(used_h - 1) * pw * 3:used_h * pw * 3]
-            for row in range(used_h, min(ph, used_h + MARGIN)):  # repeat the bottom edge
-                page[row * pw * 3:(row + 1) * pw * 3] = last
             for ty in range(bh):
                 for tx in range(bw):
                     entries[(by + ty) * w_tiles + bx + tx] = (index, tx * TILE, ty * TILE)

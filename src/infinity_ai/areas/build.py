@@ -22,9 +22,9 @@ from .wed import Wall, build_wed
 MANIFEST_SCHEMA = 'infinity-ai.area-build.v1'
 
 
-def terrain_codes(recipe: Recipe) -> tuple[int, int, list[int]]:
+def terrain_codes(recipe: Recipe, base: list[int] | None = None) -> tuple[int, int, list[int]]:
     """(width, height, codes) of the search map: each cell takes the terrain of the last region
-    that holds its centre, else the floor's."""
+    that holds its centre, else the floor's, or the collage's (`base`, ADR-0161)."""
     mw, mh = map_size(recipe.width_px, recipe.height_px)
     floor = TERRAIN[recipe.floor_terrain]
     shaped = [(r.shape, TERRAIN[r.terrain]) for r in recipe.regions if r.terrain]
@@ -32,7 +32,7 @@ def terrain_codes(recipe: Recipe) -> tuple[int, int, list[int]]:
     for j in range(mh):
         for i in range(mw):
             cx, cy = i * CELL_W + CELL_W / 2, j * CELL_H + CELL_H / 2
-            code = floor
+            code = base[j * mw + i] if base is not None else floor
             for shape, c in shaped:
                 if shape.contains(cx, cy):
                     code = c
@@ -40,18 +40,26 @@ def terrain_codes(recipe: Recipe) -> tuple[int, int, list[int]]:
     return mw, mh, codes
 
 
-def build_area_files(recipe: Recipe, picture: bytes | None = None) -> dict[str, bytes]:
+def build_area_files(recipe: Recipe, picture: bytes | None = None, collage=None
+                     ) -> dict[str, bytes]:
     """`picture`: the RGB of a rendered recipe (ADR-0150), as Blender wrote it; a procedural
-    recipe is drawn here."""
+    recipe is drawn here. `collage`: the composed Collage of a collage recipe (ADR-0161), with
+    its picture, search map and the walls its pieces brought."""
     name = recipe.area
+    if collage is not None:
+        picture = collage.rgb
     if picture is None and recipe.scene_path is not None:
         raise AreaError('NO_PICTURE', f'{name}: renderize a cena antes (render_area.py)')
+    if collage is None and recipe.collage is not None:
+        raise AreaError('NO_PICTURE', f'{name}: componha os recortes antes (build_new_area.py)')
     rgb = picture if picture is not None else draw(recipe)
     if len(rgb) != recipe.width_px * recipe.height_px * 3:
         raise AreaError('BAD_PICTURE', f'o desenho precisa ter {recipe.width_px}x{recipe.height_px}')
     tis, pages = build_tis(name, rgb, recipe.width, recipe.height)
     walls = [Wall(shape.points()) for _id, shape in recipe.walls]
-    mw, mh, codes = terrain_codes(recipe)
+    if collage is not None:
+        walls = [w for _id, w in collage.walls] + walls
+    mw, mh, codes = terrain_codes(recipe, collage.codes if collage is not None else None)
     files = {
         f'{name}.ARE': build_are(name, recipe.kind, [Entrance(e.point_id, e.x, e.y, e.facing)
                                                      for e in recipe.entrances],
@@ -61,8 +69,9 @@ def build_area_files(recipe: Recipe, picture: bytes | None = None) -> dict[str, 
         f'{name}.TIS': tis,
         f'{name}.MOS': build_mos(rgb, recipe.width_px, recipe.height_px),
         f'{name}SR.BMP': search_map(codes, mw, mh),
-        f'{name}HT.BMP': height_map(mw, mh),
-        f'{name}LM.BMP': light_map(mw, mh, recipe.light),
+        f'{name}HT.BMP': height_map(mw, mh, collage.heights if collage is not None else None),
+        f'{name}LM.BMP': light_map(mw, mh, recipe.light,
+                                   collage.lights if collage is not None else None),
     }
     files.update({f'{p}.PVRZ': data for p, data in pages.items()})
     return files

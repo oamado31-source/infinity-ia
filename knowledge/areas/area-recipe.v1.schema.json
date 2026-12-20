@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "infinity-ai.area-recipe.v1",
   "title": "Receita de área do Infinity AI (ADR-0149, SPEC-014)",
-  "description": "Como produzir uma área nossa sem nenhum byte de jogo. O leitor estrito é src/infinity_ai/areas/recipe.py; este esquema documenta o formato. picture procedural (ADR-0149) ou render, com a cena em knowledge/areas/scenes (ADR-0150).",
+  "description": "Como produzir uma área nossa sem nenhum byte de jogo. O leitor estrito é src/infinity_ai/areas/recipe.py; este esquema documenta o formato. picture procedural (ADR-0149) ou render, com a cena em knowledge/areas/scenes (ADR-0150), ou collage, feita de recortes de áreas da build, só com o nome da área e o retângulo de cada recorte (ADR-0161).",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -167,6 +167,227 @@
             "scene": {
               "type": "string",
               "minLength": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "base",
+            "pieces"
+          ],
+          "properties": {
+            "kind": {
+              "const": "collage"
+            },
+            "base": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "source",
+                    "rect"
+                  ],
+                  "properties": {
+                    "source": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_#]{1,8}$"
+                    },
+                    "rect": {
+                      "$ref": "#/$defs/rect"
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "source",
+                    "rects"
+                  ],
+                  "description": "Vários retângulos de chão do mesmo tamanho, sorteados com a semente, cada linha deslocada meio bloco e as costuras fundidas em feather px.",
+                  "properties": {
+                    "source": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_#]{1,8}$"
+                    },
+                    "rects": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "$ref": "#/$defs/rect"
+                      }
+                    },
+                    "seed": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "feather": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 96
+                    },
+                    "scatter": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2000,
+                      "description": "Quantos blocos a mais, esmaecidos em elipse, caem em lugares sorteados por cima da grade (e as linhas se deslocam ao acaso), para os tufos de um retângulo pequeno não se alinharem em fileiras."
+                    },
+                    "rough": {
+                      "type": "integer",
+                      "minimum": 4,
+                      "maximum": 48,
+                      "description": "Borda irregular: onde o esmaecimento linear encontra um ruído suave, o recorte acaba, numa faixa de tantos px em vez do feather inteiro; os dois lados ficam com o contraste cheio e a borda corre como mancha de chão. Precisa de feather. Os mapas seguem o esmaecimento linear."
+                    },
+                    "sharpen": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 3,
+                      "description": "Máscara de nitidez (unsharp, caixa de 5 px): cada valor se afasta da média em volta tantas vezes a distância. Para fontes renderizadas mais macias que as outras."
+                    }
+                  }
+                }
+              ]
+            },
+            "pieces": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "source",
+                  "rect",
+                  "at"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 48
+                  },
+                  "source": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_#]{1,8}$"
+                  },
+                  "rect": {
+                    "$ref": "#/$defs/rect"
+                  },
+                  "at": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/coord"
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  "feather": {
+                    "description": "Quantos px a borda esmaece: um número, ou [esquerda, topo, direita, base] num recorte sem mask.",
+                    "oneOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 96
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 96
+                        },
+                        "minItems": 4,
+                        "maxItems": 4
+                      }
+                    ]
+                  },
+                  "colour": {
+                    "description": "Leva o recorte à luz da base: auto (cada canal escalado para o chão em volta ter a média do que está embaixo, de 0.7 a 1.4) ou um ganho e um deslocamento por canal.",
+                    "oneOf": [
+                      {
+                        "const": "auto"
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "minProperties": 1,
+                        "properties": {
+                          "gain": {
+                            "type": "array",
+                            "items": {
+                              "type": "number",
+                              "minimum": 0.5,
+                              "maximum": 2.0
+                            },
+                            "minItems": 3,
+                            "maxItems": 3
+                          },
+                          "offset": {
+                            "type": "array",
+                            "items": {
+                              "type": "integer",
+                              "minimum": -64,
+                              "maximum": 64
+                            },
+                            "minItems": 3,
+                            "maxItems": 3
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "ground_match": {
+                    "description": "Tira o halo de um recorte com mask: na faixa de até tantos px da borda do mask, cada canal ganha a média e o contraste do que está embaixo (inteiro nos dois primeiros terços, voltando ao recorte no último). Os mapas não mudam.",
+                    "type": "integer",
+                    "minimum": 3,
+                    "maximum": 160
+                  },
+                  "mask": {
+                    "$ref": "#/$defs/polygon"
+                  },
+                  "walls": {
+                    "type": "boolean"
+                  },
+                  "wall_slack": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 32,
+                    "description": "Quantos px uma parede pode passar do mask e ainda vir junto (padrão 16)."
+                  },
+                  "rough": {
+                    "type": "integer",
+                    "minimum": 4,
+                    "maximum": 48,
+                    "description": "Borda irregular: onde o esmaecimento linear encontra um ruído suave, o recorte acaba, numa faixa de tantos px em vez do feather inteiro; os dois lados ficam com o contraste cheio e a borda corre como mancha de chão. Precisa de feather. Os mapas seguem o esmaecimento linear."
+                  },
+                  "sharpen": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 3,
+                    "description": "Máscara de nitidez (unsharp, caixa de 5 px): cada valor se afasta da média em volta tantas vezes a distância. Para fontes renderizadas mais macias que as outras."
+                  },
+                  "solid": {
+                    "type": "array",
+                    "description": "Polígonos (nos pixels do próprio recorte) que nunca esmaecem nem entram no casamento do chão: o prédio, a árvore, a torre. Só o chão em volta se funde.",
+                    "items": {
+                      "type": "array",
+                      "minItems": 3,
+                      "items": {
+                        "type": "array",
+                        "minItems": 2,
+                        "maxItems": 2,
+                        "items": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      }
+                    }
+                  }
+                }
+              }
             }
           }
         }

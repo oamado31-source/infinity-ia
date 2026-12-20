@@ -96,9 +96,18 @@ class TisTests(unittest.TestCase):
         tis, pages = build_tis('IA0091', bytes(17 * 64 * 17 * 64 * 3), 17, 17)
         self.assertEqual(sorted(pages), ['I009100', 'I009101', 'I009102', 'I009103'])
         entries = read_tis(tis)
-        self.assertEqual(entries[16], (1, 0, 0))             # row 0, column 16: the second block
-        self.assertEqual(entries[16 * 17], (2, 0, 0))        # row 16, column 0: the third
-        self.assertEqual(entries[17 * 17 - 1], (3, 0, 0))
+        self.assertEqual(entries[15], (1, 0, 0))             # row 0, column 15: the second block
+        self.assertEqual(entries[15 * 17], (2, 0, 0))        # row 15, column 0: the third
+        self.assertEqual(entries[17 * 17 - 1], (3, 64, 64))
+
+    def test_past_a_block_the_page_holds_the_next_block_of_the_picture(self):
+        rgb = gradient(17 * 64, 2 * 64)
+        _tis, pages = build_tis('IA0092', rgb, 17, 2)
+        w, _h, page = read_pvrz(pages['I009200'])
+        for x in (15 * 64, 15 * 64 + 20):                    # no line where two pages meet
+            src, dst = (10 * 17 * 64 + x) * 3, (10 * w + x) * 3
+            self.assertLess(max(abs(a - b) for a, b in zip(page[dst:dst + 3], rgb[src:src + 3])),
+                            12)
 
 
 class WedTests(unittest.TestCase):

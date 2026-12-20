@@ -6,7 +6,8 @@ in tiles, the floor, the regions (what is drawn and what can be walked), the wal
 the points the quests use, the light and who made it. The picture is `procedural` (drawn by code)
 or `render` (ADR-0150): a scene of ours rendered by Blender, from which the area also takes its
 regions, walls and points (`scene.py`); the recipe names which markers are entrances and passage
-points, and may add regions and walls of its own.
+points, and may add regions and walls of its own. A `collage` (ADR-0161) is made of pieces of the
+build's own areas, named by area and rectangle only (`collage.py`); it is composed in the lab.
 """
 from __future__ import annotations
 
@@ -92,6 +93,7 @@ class Recipe:
     provenance: dict
     scene_path: Path | None = None        # ADR-0150: the scene of a rendered picture
     explored: bool = False                # ADR-0151: handed over already explored (no black fog)
+    collage: object | None = None         # ADR-0161: the CollagePlan of a picture made of pieces
 
     @property
     def width_px(self) -> int:
@@ -161,15 +163,18 @@ def parse_recipe(doc: object, base_dir: Path | str | None = None) -> Recipe:
     tw, th = size['width'], size['height']
     w, h = tw * TILE, th * TILE
     picture = doc.get('picture')
-    rendered = isinstance(picture, dict) and picture.get('kind') == 'render'
+    rendered = isinstance(picture, dict) and picture.get('kind') in ('render', 'collage')
     floor = doc.get('floor')
     if not (isinstance(floor, dict) and floor.get('terrain') in TERRAIN
             and (set(floor) == {'terrain', 'draw'} and floor['draw'] in DRAWS
                  or rendered and set(floor) == {'terrain'})):
         raise AreaError('RECIPE', f'floor = {{terrain: {sorted(TERRAIN)}, draw: {DRAWS}}} '
                                   '(draw não vale para render)')
-    scene = None
-    if rendered:
+    scene = collage = None
+    if isinstance(picture, dict) and picture.get('kind') == 'collage':
+        from .collage import parse_collage
+        collage = parse_collage(picture, w, h)
+    elif rendered:
         if not (set(picture) == {'kind', 'scene'} and isinstance(picture['scene'], str)
                 and base_dir is not None):
             raise AreaError('RECIPE', 'picture = {kind: render, scene: caminho da cena}')
@@ -184,7 +189,8 @@ def parse_recipe(doc: object, base_dir: Path | str | None = None) -> Recipe:
             raise AreaError('SCENE', 'a cena precisa ter a mesma área e o mesmo tamanho')
     elif not (isinstance(picture, dict) and picture.get('kind') == 'procedural'
               and set(picture) <= {'kind', 'seed'} and _int(picture.get('seed', 0), 0, 2 ** 31)):
-        raise AreaError('RECIPE', 'picture = {kind: procedural, seed} ou {kind: render, scene}')
+        raise AreaError('RECIPE', 'picture = {kind: procedural, seed}, {kind: render, scene} ou '
+                                  '{kind: collage, base, pieces}')
     regions = []
     for i, r in enumerate(doc.get('regions', [])):
         where = f'regions[{i}]'
@@ -224,7 +230,7 @@ def parse_recipe(doc: object, base_dir: Path | str | None = None) -> Recipe:
                   floor.get('draw', 'planks'), picture.get('seed', 0), tuple(regions),
                   tuple(walls), entrances, passages, tuple(light['rgb']), dict(prov),
                   (Path(base_dir) / picture['scene']).resolve() if scene is not None else None,
-                  doc.get('explored', False))
+                  doc.get('explored', False), collage)
 
 
 def _marked(raw: object, where: str, key: str, scene) -> tuple[Point, ...]:

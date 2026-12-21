@@ -1,0 +1,36 @@
+{
+  "schema": "infinity-ai.canon-entry.v1",
+  "id": "place:house-of-the-guardian",
+  "kind": "PLACE",
+  "partition_year_dr": 1369,
+  "title": "Casa do Guardião (House of the Guardian)",
+  "summary": "O templo de Helm de Hluthvar, ao norte do mercado, parece uma fortaleza: fosso, cerca de ferro com pontas, balistas e arsenais. No alto, o altar é uma espada em pé com o olho de Helm no pomo. Mais de 20 sacerdotes-guerreiros vivem ali.",
+  "valid_from_dr": 1369,
+  "valid_to_dr": 1370,
+  "date_precision": "RANGE",
+  "region_id": "region:sunset-vale",
+  "area_resrefs": [],
+  "source_refs": [
+    {
+      "source_id": "volos-guide-to-the-sword-coast",
+      "locator": "p. 201, \"The House of the Guardian\" (PDF p. 202)"
+    },
+    {
+      "source_id": "fr-campaign-setting-1993",
+      "locator": "p. 95, o templo de Helm ao norte do mercado (PDF p. 97)"
+    }
+  ],
+  "verification_status": "SOURCE_CHECKED",
+  "access_scope": "COMMON_REGIONAL",
+  "knowledge_layers": {
+    "POPULAR": "O templo de Helm de Hluthvar, que parece uma fortaleza.",
+    "INFORMED": "Mais de 20 sacerdotes-guerreiros vivem ali, sempre de olho em espiões; o templo também aluga quartos simples a 10 de ouro.",
+    "STUDIED": "O altar da câmara mais alta é uma espada em pé, com o olho de Helm brilhando no pomo; dizem que a cerca de ferro pode ser eletrificada por magia."
+  },
+  "curation": {
+    "curated_by": "claude-code",
+    "curated_at": "2026-12-20",
+    "checked_by": "mantenedor",
+    "checked_at": "2026-12-20"
+  }
+}

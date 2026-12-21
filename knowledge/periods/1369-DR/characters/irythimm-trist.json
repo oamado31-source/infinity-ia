@@ -1,0 +1,31 @@
+{
+  "schema": "infinity-ai.canon-entry.v1",
+  "id": "char:irythimm-trist",
+  "kind": "CHARACTER",
+  "partition_year_dr": 1369,
+  "title": "Irythimm Trist",
+  "summary": "Dono dos Selas e Estábulos do Trist, em Hluthvar: homem de nariz fino e olhar atento, que pechincha duro mas nunca engana. A montaria que ele vende é tão boa quanto ele diz.",
+  "valid_from_dr": 1369,
+  "valid_to_dr": 1370,
+  "date_precision": "RANGE",
+  "region_id": "region:sunset-vale",
+  "area_resrefs": [],
+  "source_refs": [
+    {
+      "source_id": "volos-guide-to-the-sword-coast",
+      "locator": "p. 201, \"Trist's Saddles and Stables\" (PDF p. 202)"
+    }
+  ],
+  "verification_status": "SOURCE_CHECKED",
+  "access_scope": "COMMON_REGIONAL",
+  "knowledge_layers": {
+    "POPULAR": "O dono do estábulo de Hluthvar.",
+    "INFORMED": "Ele pechincha duro, mas nunca engana: o animal é tão bom quanto ele diz."
+  },
+  "curation": {
+    "curated_by": "claude-code",
+    "curated_at": "2026-12-20",
+    "checked_by": "mantenedor",
+    "checked_at": "2026-12-20"
+  }
+}

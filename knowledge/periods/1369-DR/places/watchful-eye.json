@@ -1,0 +1,35 @@
+{
+  "schema": "infinity-ai.canon-entry.v1",
+  "id": "place:watchful-eye",
+  "kind": "PLACE",
+  "partition_year_dr": 1369,
+  "title": "Olho Vigilante (Watchful Eye)",
+  "summary": "A única estalagem de Hluthvar, ao sul do mercado: lugar sem alegria, de comida pesada, cerveja aguada e camas duras, mas silencioso.",
+  "valid_from_dr": 1369,
+  "valid_to_dr": 1370,
+  "date_precision": "RANGE",
+  "region_id": "region:sunset-vale",
+  "area_resrefs": [],
+  "source_refs": [
+    {
+      "source_id": "volos-guide-to-the-sword-coast",
+      "locator": "p. 201, \"The Watchful Eye\" (PDF p. 202)"
+    },
+    {
+      "source_id": "fr-campaign-setting-1993",
+      "locator": "p. 95, a estalagem ao sul do mercado (PDF p. 97)"
+    }
+  ],
+  "verification_status": "SOURCE_CHECKED",
+  "access_scope": "COMMON_REGIONAL",
+  "knowledge_layers": {
+    "POPULAR": "A única estalagem de Hluthvar.",
+    "INFORMED": "Tem comida pesada, cerveja aguada e camas duras; pelo menos é quieta."
+  },
+  "curation": {
+    "curated_by": "claude-code",
+    "curated_at": "2026-12-20",
+    "checked_by": "mantenedor",
+    "checked_at": "2026-12-20"
+  }
+}

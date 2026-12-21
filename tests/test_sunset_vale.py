@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
-"""The Sunset Vale (quest 2 of the maintainer's campaign): Corm Orp, Darkhold and their people are
-regional knowledge of the Vale; only the halfling goddess is known everywhere."""
+"""The Sunset Vale (quests 2 and 3 of the maintainer's campaign): Corm Orp, Darkhold, Hluthvar
+and their people are regional knowledge of the Vale; only the halfling goddess is known
+everywhere."""
 import sys
 import unittest
 from pathlib import Path
@@ -15,7 +16,10 @@ from infinity_ai.memory.common_knowledge import identity_knowledge, named_in, re
 PACK = load_partition(1369)
 BUILD = frozenset(a for e in PACK.entries.values() for a in e.area_resrefs)
 VALE = {'region:sunset-vale', 'place:corm-orp', 'place:darkhold', 'char:alliya-macanester',
-        'char:dundast-hultel'}
+        'char:dundast-hultel',
+        # quest 3, A Vigília de Hluthvar (checked 2026-12-20)
+        'place:hluthvar', 'place:house-of-the-guardian', 'place:watchful-eye',
+        'char:maurandyr', 'char:irythimm-trist'}
 
 
 def known(**kw):
@@ -46,7 +50,12 @@ class SunsetValeTests(unittest.TestCase):
     def test_either_name_finds_the_entry(self):
         cases = {'region:sunset-vale': ('Conhece o Vale do Pôr do Sol?', 'E o Sunset Vale?'),
                  'place:corm-orp': ('Já foi a Corm Orp?',),
-                 'place:darkhold': ('O que sabe de Darkhold?',)}
+                 'place:darkhold': ('O que sabe de Darkhold?',),
+                 'place:hluthvar': ('Já foi a Hluthvar?',),
+                 'place:house-of-the-guardian': ('E a Casa do Guardião?',),
+                 'place:watchful-eye': ('Conhece o Olho Vigilante?',),
+                 'char:maurandyr': ('Quem é Maurandyr?',),
+                 'char:irythimm-trist': ('O Trist vende cavalos?',)}
         for entry_id, questions in cases.items():
             for question in questions:
                 with self.subTest(question=question):

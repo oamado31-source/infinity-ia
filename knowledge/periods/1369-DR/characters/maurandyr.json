@@ -1,0 +1,40 @@
+{
+  "schema": "infinity-ai.canon-entry.v1",
+  "id": "char:maurandyr",
+  "kind": "CHARACTER",
+  "partition_year_dr": 1369,
+  "title": "Maurandyr",
+  "summary": "O Mais Vigilante Maurandyr, sumo sacerdote de Helm na Casa do Guardião, é prefeito, magistrado e chefe militar de Hluthvar e quem mais segura os Zhentarim de Darkhold. Ultimamente desmaia e age de modo estranho.",
+  "valid_from_dr": 1369,
+  "valid_to_dr": 1370,
+  "date_precision": "RANGE",
+  "region_id": "region:sunset-vale",
+  "area_resrefs": [],
+  "source_refs": [
+    {
+      "source_id": "volos-guide-to-the-sword-coast",
+      "locator": "p. 221, \"Most Vigilant Maurandyr\" (PDF p. 222)"
+    },
+    {
+      "source_id": "volos-guide-to-the-sword-coast",
+      "locator": "p. 200–201, \"Hluthvar\" (PDF p. 201–202)"
+    },
+    {
+      "source_id": "fr-campaign-setting-1993",
+      "locator": "p. 95, \"Hluthvar\" (PDF p. 97)"
+    }
+  ],
+  "verification_status": "SOURCE_CHECKED",
+  "access_scope": "COMMON_REGIONAL",
+  "knowledge_layers": {
+    "POPULAR": "O sacerdote de Helm que governa Hluthvar e segura os Zhentarim de Darkhold.",
+    "INFORMED": "Ultimamente ele desmaia e fala e age de modo estranho; uns culpam o peso do cargo, outros o desagrado de Helm, e a maioria, magia dos Zhentarim.",
+    "STUDIED": "É um general de valor, que usa muitos itens mágicos de proteção e tem fôlego de leão."
+  },
+  "curation": {
+    "curated_by": "claude-code",
+    "curated_at": "2026-12-20",
+    "checked_by": "mantenedor",
+    "checked_at": "2026-12-20"
+  }
+}

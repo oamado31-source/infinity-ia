@@ -1,0 +1,36 @@
+{
+  "schema": "infinity-ai.canon-entry.v1",
+  "id": "place:hluthvar",
+  "kind": "PLACE",
+  "partition_year_dr": 1369,
+  "title": "Hluthvar",
+  "summary": "Cidade murada de pedra e ardósia na Estrada do Crepúsculo, ao pé das Far Hills e à vista de Darkhold, mais fortaleza que praça de comércio. Ruas em raios a partir do mercado. O sacerdote de Helm Maurandyr governa; mais de 70 milicianos de armadura treinam todo dia.",
+  "valid_from_dr": 1369,
+  "valid_to_dr": 1370,
+  "date_precision": "RANGE",
+  "region_id": "region:sunset-vale",
+  "area_resrefs": [],
+  "source_refs": [
+    {
+      "source_id": "fr-campaign-setting-1993",
+      "locator": "p. 95, \"Hluthvar\" (PDF p. 97)"
+    },
+    {
+      "source_id": "volos-guide-to-the-sword-coast",
+      "locator": "p. 200–201, \"Hluthvar\" (PDF p. 201–202)"
+    }
+  ],
+  "verification_status": "SOURCE_CHECKED",
+  "access_scope": "COMMON_REGIONAL",
+  "knowledge_layers": {
+    "POPULAR": "Uma cidade murada na Estrada do Crepúsculo, de frente para Darkhold, governada pelo templo de Helm.",
+    "INFORMED": "Ela não tem taverna, e forasteiro que se afasta da estalagem ou do mercado é tratado como espião. O templo contrata aventureiros por mês, a 100 de ouro, para patrulhar.",
+    "STUDIED": "Há 30 invernos acharam sob a cidade uma fortaleza anã antiga, hoje provida como abrigo para o povo, se a cidade cair."
+  },
+  "curation": {
+    "curated_by": "claude-code",
+    "curated_at": "2026-12-20",
+    "checked_by": "mantenedor",
+    "checked_at": "2026-12-20"
+  }
+}

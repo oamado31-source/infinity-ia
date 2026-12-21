@@ -81,3 +81,54 @@ def replace_string(data: bytes, strref: int, text: str) -> bytes:
     struct.pack_into('<H8sIIII', out, pos, flags | TEXT_FLAG, sound, volume, pitch,
                      len(data) - base, len(raw))
     return bytes(out) + raw
+
+
+def mirror(male: bytes, female: bytes, check=()) -> bytes:
+    """CR-2026-060: the female TLK (`dialogf.tlk`) kept in step with the default one. The game
+    reads a female protagonist's lines from `dialogf.tlk` and falls back to nothing past its end,
+    so every entry the default TLK has beyond the female's count is copied to the female's end
+    (flags, sound and text), as mods do. The entries in `check` (strings we replaced in the default
+    TLK, the map's "Inacessível" and "Horas") get the default's text when they differ; every other
+    entry stays, since the female text of the game's own lines differs on purpose."""
+    count_m, base_m = _header(male)
+    count_f, _ = _header(female)
+    if count_f > count_m:
+        raise TlkError(f'the female TLK has more entries ({count_f}) than the default ({count_m})')
+    out = female
+    if count_m > count_f:
+        table, blob = bytearray(), bytearray()
+        base_f = HEADER_SIZE + ENTRY_SIZE * count_f
+        end = len(female) - base_f
+        for i in range(count_f, count_m):
+            flags, sound, volume, pitch, start, length = struct.unpack_from(
+                '<H8sIIII', male, HEADER_SIZE + ENTRY_SIZE * i)
+            raw = male[base_m + start:base_m + start + length]
+            table += struct.pack('<H8sIIII', flags, sound, volume, pitch, end + len(blob), len(raw))
+            blob += raw
+        head = bytearray(female[:HEADER_SIZE])
+        struct.pack_into('<II', head, 0x0A, count_m, base_f + ENTRY_SIZE * (count_m - count_f))
+        out = bytes(head) + female[HEADER_SIZE:base_f] + bytes(table) + female[base_f:] + bytes(blob)
+    texts = strings(male)
+    for strref in sorted(set(check)):
+        if not 0 <= strref < count_m:
+            raise TlkError(f'strref {strref} is not in the TLK')
+        out = replace_string(out, strref, texts[strref])
+    return out
+
+
+def plain_tail(male: bytes, female: bytes) -> list[str] | None:
+    """The texts `mirror` appends when they are all plain (text flag, no sound), as the lab's
+    in-VM append writes them; None when one is not, so the caller writes the whole file."""
+    count_m, base_m = _header(male)
+    count_f, _ = _header(female)
+    out = []
+    for i in range(count_f, count_m):
+        flags, sound, volume, pitch, start, length = struct.unpack_from(
+            '<H8sIIII', male, HEADER_SIZE + ENTRY_SIZE * i)
+        if (flags, sound.rstrip(b'\0'), volume, pitch) != (TEXT_FLAG, b'', 0, 0):
+            return None
+        try:
+            out.append(male[base_m + start:base_m + start + length].decode('utf-8'))
+        except UnicodeDecodeError:
+            return None
+    return out

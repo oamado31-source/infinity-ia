@@ -8,7 +8,9 @@ tooltip), read in the VM, unless the maintainer gave one in the local names file
 known, "(Desconhecida)" when not); a locality with neither is listed and gets no label. It also changes two of the game's strings, as D2 decided:
 "Unreachable" (5684) becomes "Inacessível" and the map's "Hours" becomes "Horas". Before
 writing, the current dialog.tlk is copied once to `dialog.tlk.infai-wm-before`; `--revert` puts
-it back, checked by its hash. The strrefs go to a local registry next to the build's reports;
+it back, checked by its hash. CR-2026-060: `dialogf.tlk` (a female protagonist's text) follows:
+the new strings and the two replaced ones are copied to it, its own copy kept once in
+`dialogf.tlk.infai-wm-before`, and `--revert` puts both back. The strrefs go to a local registry next to the build's reports;
 the game's file never comes to this machine to stay. Without --apply it only shows the plan.
 
   python tools/windows-lab/tlk_world_labels.py
@@ -35,6 +37,7 @@ from infinity_ai.geography.world_state import label_texts  # noqa: E402
 from lab_ssh import SshByteSource, run_ps, ssh_from_env, write_file_chunked  # noqa: E402
 from migrate_save_worldmap import game_running  # noqa: E402
 from rebind_caches import other_caches  # noqa: E402
+from tlk_names import sync_female  # noqa: E402
 
 CLASSES = ROOT / 'knowledge' / 'geography' / '1369-DR' / 'classificacao-areas.v1.json'
 CORRECTIONS = ROOT / 'knowledge' / 'geography' / '1369-DR' / 'correcoes-mapa.v1.json'
@@ -110,7 +113,14 @@ $b = '{win}{BACKUP}'
 if ((Get-FileHash -LiteralPath $b -Algorithm SHA256).Hash -ne '{reg['before_sha256'].upper()}') {{ throw 'the backup does not match' }}
 Copy-Item -LiteralPath $b -Destination '{win}' -Force
 """, timeout=120)
-        print('dialog.tlk de volta ao que era antes das legendas do mapa')
+        if reg.get('female_before_sha256'):                          # CR-2026-060
+            fwin = win.replace('dialog.tlk', 'dialogf.tlk')
+            run_ps(ssh, f"""
+$b = '{fwin}{BACKUP}'
+if ((Get-FileHash -LiteralPath $b -Algorithm SHA256).Hash -ne '{reg['female_before_sha256'].upper()}') {{ throw 'the backup does not match' }}
+Copy-Item -LiteralPath $b -Destination '{fwin}' -Force
+""", timeout=120)
+        print('dialog.tlk e dialogf.tlk de volta ao que eram antes das legendas do mapa')
         return 0
 
     tlk = source.read(rel, 0, source.size(rel))
@@ -153,6 +163,10 @@ if (-not (Test-Path -LiteralPath $b)) {{ Copy-Item -LiteralPath '{win}' -Destina
     if source.read(rel, 0, source.size(rel)) != expected:
         sys.exit('ATENÇÃO: o dialog.tlk gravado não confere; rode com --revert')
     old = json.loads(registry.read_text(encoding='utf-8')) if registry.exists() else {}
+    female = {k: old[k] for k in ('female_before_sha256',) if k in old}
+    if not sync_female(ssh, args.game_root, args.language, expected, female,
+                       (args.unreachable_strref, hours[0]), BACKUP, 'female_before_sha256'):
+        sys.exit('ATENÇÃO: o dialogf.tlk gravado não confere; rode com --revert')
     reg = {'schema': 'infinity-ai.world-labels.v1',
            'build_fingerprint': classes['build_fingerprint'],
            'before_sha256': old.get('before_sha256', before),
@@ -160,7 +174,7 @@ if (-not (Test-Path -LiteralPath $b)) {{ Copy-Item -LiteralPath '{win}' -Destina
            'unreachable_strref': args.unreachable_strref, 'hours_strref': hours[0],
            'labels': {k: {'known': refs[label_texts(n)[0]], 'unknown': refs[label_texts(n)[1]]}
                       for k, n in sorted(names.items())},
-           'missing': missing}
+           'missing': missing, **female}
     registry.parent.mkdir(parents=True, exist_ok=True)
     registry.write_text(json.dumps(reg, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(f'dialog.tlk gravado e conferido; registro: {registry}')

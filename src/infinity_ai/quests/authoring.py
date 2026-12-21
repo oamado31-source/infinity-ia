@@ -342,12 +342,13 @@ def _presences(r: Report, raw: object, step_ids: list[str], steps: list[dict],
         before = p.get('before_open', False)
         if not isinstance(before, bool):
             r.error('BEFORE_OPEN', where, '`before_open` é true ou false (CR-2026-058)')
-        elif before and (start != START_BEGIN or end != END_NEVER or hostile is not None
+        elif before and (start != START_BEGIN or hostile is not None
                          or look is not None or p.get('assault') is not None
                          or p.get('cast') is not None):
             r.error('BEFORE_OPEN', where, '`before_open` é só para o cenário: `from: START`, '
-                                          '`until: NEVER`, sem `hostile_from`, `lookout`, '
-                                          '`assault` nem `cast` (CR-2026-058)')
+                                          'sem `hostile_from`, `lookout`, `assault` nem `cast` '
+                                          '(CR-2026-058); o `until` pode ser um passo '
+                                          '(CR-2026-060)')
         cast = p.get('cast')
         if cast is not None:                         # ADR-0160: magias num ponto da quest
             spells = cast.get('spells') if isinstance(cast, dict) else None
@@ -392,8 +393,9 @@ def _presences(r: Report, raw: object, step_ids: list[str], steps: list[dict],
 
 
 def _dialogue(r: Report, raw: object, step_ids: list[str], giver: object,
-              names: set[str] | None = None) -> None:
-    """ADR-0153: the quest's conversations in the game's own dialogue."""
+              names: set[str] | None = None, scenery: set[str] | None = None) -> None:
+    """ADR-0153: the quest's conversations in the game's own dialogue. CR-2026-060: a root of
+    the scenery only in the tree of a person whose presence is scenery (`scenery`: their names)."""
     if raw is None:
         return
     try:
@@ -403,6 +405,11 @@ def _dialogue(r: Report, raw: object, step_ids: list[str], giver: object,
         return
     if d is not None and giver not in d.trees:
         r.error('DIALOGUE', 'dialogue', 'quem dá a quest precisa ter a árvore dela (a oferta)')
+    for npc, nodes in (d.trees.items() if d is not None else ()):
+        if any(n.when is not None and n.when.scenery for n in nodes) \
+                and npc.removeprefix('npc:').upper() not in (scenery or set()):
+            r.error('DIALOGUE', f'dialogue.{npc}', 'só quem é cenário (`before_open`) fala com a '
+                                                  'quest fechada (`scenery`, CR-2026-060)')
 
 
 def _fail(r: Report, raw: object, presences: dict[str, dict]) -> None:
@@ -703,7 +710,8 @@ def check_quest(doc: object, context: AuthoringContext | None = None) -> Report:
     _passages(r, doc.get('passages'), step_ids, context)
     _fail(r, doc.get('fail'), found)
     _dialogue(r, doc.get('dialogue'), step_ids, giver.get('npc_id') if isinstance(giver, dict) else None,
-              {str(p.get('name', '')).upper() for p in found.values()})
+              {str(p.get('name', '')).upper() for p in found.values()},
+              {str(p.get('name', '')).upper() for p in found.values() if p.get('before_open') is True})
     if r.ok and parse_quest(doc) is None:
         r.error('FORMAT', 'arquivo', 'o carregador recusou a quest por um motivo que o '
                                      'verificador não nomeou; avise para incluí-lo')

@@ -83,7 +83,7 @@ def main() -> int:
     reg = json.loads(REGISTRY.read_text()) if REGISTRY.exists() else {}
     new, refs = append_texts(ssh, args.game_root, 'pt_BR', texts, reg)
     if new is None:
-        print('ATENCAO: o dialog.tlk gravado nao confere; rode tlk_names.py --revert')
+        print('ATENCAO: o dialog.tlk ou o dialogf.tlk gravado nao confere; rode tlk_names.py --revert')
         return 1
     REGISTRY.parent.mkdir(parents=True, exist_ok=True)
     REGISTRY.write_text(json.dumps(reg, ensure_ascii=False, indent=2) + '\n')

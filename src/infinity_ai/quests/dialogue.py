@@ -14,6 +14,11 @@ quest's state lives in the save, in variables of ours only: `INFAI_Q_<var>` (0 n
 2 resolved, 3 failed) and `INFAI_S_<var>_<n>` (step n done). A reply's `effect` is one of
 `accept`, `step:<step_id>` or `resolve`; it sets the variables, adds the journal entry (accept,
 the step's, the turn-in's) and, on resolve, pays the reward, all from fixed templates.
+
+CR-2026-060: a root of the scenery (`"scenery": true`, state NEW) talks while the quest is still
+closed (it does not ask for the quests it requires); a root with `"warned": true` opens only when
+the speaker's own script has just marked a warning (`INFAI_AVISO` of the speaker, LOCALS), and
+its replies clear the mark. In a tree with such a root, every other root asks the mark is clear.
 """
 from __future__ import annotations
 
@@ -29,6 +34,7 @@ _VAR = re.compile(r'[A-Z0-9]{1,12}')
 _ID = re.compile(r'[a-z0-9][a-z0-9-]{0,31}')
 _NPC = re.compile(r'npc:[a-z0-9_#*-]{1,40}')
 _NAME = re.compile(r'INFAI_[A-Z0-9_]{1,26}')
+WARNED_VAR = 'INFAI_AVISO'             # CR-2026-060: the speaker's own mark (LOCALS)
 
 
 class DialogueError(ValueError):
@@ -44,6 +50,8 @@ class When:
     # its script name (the game's own Exists()): the sentinel says the captain is out only when he is
     here: tuple[str, ...] = ()
     away: tuple[str, ...] = ()
+    scenery: bool = False                    # CR-2026-060: talks while the quest is closed
+    warned: bool = False                     # CR-2026-060: only right after the speaker's warning
 
 
 @dataclass(frozen=True)
@@ -105,8 +113,14 @@ def parse_dialogue(raw: object, step_ids: list[str],
             if 'when' in n:
                 w = n['when']
                 if not isinstance(w, dict) or w.get('state') not in STATE_VALUE \
-                        or not set(w) <= {'state', 'done', 'open', 'here', 'away'}:
+                        or not set(w) <= {'state', 'done', 'open', 'here', 'away', 'scenery',
+                                          'warned'}:
                     raise DialogueError(f'{npc}/{n["id"]}: `when` needs a state')
+                scenery, warned = w.get('scenery', False), w.get('warned', False)
+                if not isinstance(scenery, bool) or not isinstance(warned, bool) \
+                        or (scenery and w['state'] != NEW):
+                    raise DialogueError(f'{npc}/{n["id"]}: `scenery` and `warned` are true or '
+                                        'false, and the scenery talks only while the quest is NEW')
                 done, opened = tuple(w.get('done', ())), tuple(w.get('open', ()))
                 if any(s not in step_ids for s in done + opened):
                     raise DialogueError(f'{npc}/{n["id"]}: `when` names a step that does not exist')
@@ -117,7 +131,7 @@ def parse_dialogue(raw: object, step_ids: list[str],
                         or set(here) & set(away):
                     raise DialogueError(f'{npc}/{n["id"]}: `here`/`away` name presences of the '
                                         'quest (INFAI_...), never the same in both')
-                when = When(w['state'], done, opened, tuple(here), tuple(away))
+                when = When(w['state'], done, opened, tuple(here), tuple(away), scenery, warned)
             replies = n.get('replies')
             if not isinstance(replies, list) or not replies:
                 raise DialogueError(f'{npc}/{n["id"]}: a node needs replies')
@@ -155,7 +169,7 @@ def parse_dialogue(raw: object, step_ids: list[str],
 
 
 def _exclusive(a: When, b: When) -> bool:
-    return a.state != b.state or bool(set(a.done) & set(b.open)) \
+    return a.state != b.state or a.warned != b.warned or bool(set(a.done) & set(b.open)) \
         or bool(set(a.open) & set(b.done)) or bool(set(a.here) & set(b.away)) \
         or bool(set(a.away) & set(b.here))
 
@@ -196,10 +210,13 @@ def compile_tree(d: Dialogue, npc_id: str, steps: list[str], strref: dict[str, i
     (`hostile_from`): the reply reaching it also turns the speaker hostile (Enemy()) at once,
     instead of waiting for the service's next cycle.
     CR-2026-057: `requires`, the dialogue variables of the quests this one comes after: every
-    root also asks that each of them is resolved (`Global("INFAI_Q_<var>","GLOBAL",2)`)."""
+    root also asks that each of them is resolved (`Global("INFAI_Q_<var>","GLOBAL",2)`).
+    CR-2026-060: a root of the scenery does not ask for them; a `warned` root asks for the
+    speaker's mark and its replies clear it, and the tree's other roots ask the mark is clear."""
     nodes = d.trees[npc_id]
     index = {n.node_id: i for i, n in enumerate(nodes)}
     q = quest_var(d.var)
+    marks = any(n.when is not None and n.when.warned for n in nodes)
 
     def var_of(step_id: str) -> str:
         return step_var(d.var, steps.index(step_id))
@@ -214,7 +231,10 @@ def compile_tree(d: Dialogue, npc_id: str, steps: list[str], strref: dict[str, i
                 + tuple(f'Exists("{x}")' for x in n.when.here) \
                 + tuple(f'!Exists("{x}")' for x in n.when.away) \
                 + tuple(f'Global("{quest_var(v)}","GLOBAL",{STATE_VALUE[RESOLVED]})'
-                        for v in requires)
+                        for v in (() if n.when.scenery else requires)) \
+                + ((f'Global("{WARNED_VAR}","LOCALS",{int(n.when.warned)})',) if marks else ())
+        clear = (f'SetGlobal("{WARNED_VAR}","LOCALS",0)',) \
+            if n.when is not None and n.when.warned else ()
         replies = []
         for a in n.replies:
             action: tuple[str, ...] = ()
@@ -232,6 +252,7 @@ def compile_tree(d: Dialogue, npc_id: str, steps: list[str], strref: dict[str, i
                 action = (f'SetGlobal("{var_of(a.effect[5:])}","GLOBAL",1)',)
                 if hostile_at is not None and a.effect[5:] == hostile_at:
                     action += ('Enemy()',)
+            action = clear + action
             if a.effect in journals:
                 journal = strref[journals[a.effect]]
             replies.append(Reply(strref[a.text] if a.text else -1, journal, done, (), action,

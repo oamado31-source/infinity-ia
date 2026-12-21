@@ -36,6 +36,10 @@ _ALLOWED = (
     re.compile(r'Enemy\(\)'),
     # CR-2026-055: a root node may ask whether one of ours is in the area (a trigger, read only)
     re.compile(rf'!?Exists\({_VAR}\)'),
+    # CR-2026-060: the speaker's own warning mark, set by its script (ours); a root reads it and
+    # the warning's replies clear it. Only this one name and only in the speaker's LOCALS.
+    re.compile(r'Global\("INFAI_AVISO","LOCALS",[01]\)'),
+    re.compile(r'SetGlobal\("INFAI_AVISO","LOCALS",0\)'),
 )
 
 

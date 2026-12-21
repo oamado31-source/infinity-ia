@@ -30,6 +30,8 @@ A narrative quest happens only in conversations: nothing is written to the game.
 - CR-2026-058: a presence of the scenery (`before_open: true`: from START, until NEVER, never
   fighting) is there even while the quest is closed, so the place has its people before the
   quest opens.
+- CR-2026-060: the scenery may also leave at a step of the quest (or when it is resolved) and
+  give way to the people of after, who are ordinary presences from that step.
 """
 from __future__ import annotations
 
@@ -257,7 +259,7 @@ def _presence(raw: object, step_ids: set[str]) -> tuple[Presence, ...] | None:
                 and assault is not None
                 and spots is not None and cast is not None
                 and isinstance(before_open, bool)
-                and (not before_open or (start == START_BEGIN and end == END_NEVER
+                and (not before_open or (start == START_BEGIN
                                          and hostile_from is None and look[0] is None
                                          and not assault[0] and cast[0] is None))):
             return None

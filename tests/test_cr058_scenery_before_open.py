@@ -46,7 +46,7 @@ class FormatTests(unittest.TestCase):
         self.assertNotIn('BEFORE_OPEN', codes(second(SCENERY, HIDDEN)))
 
     def test_only_for_scenery(self):
-        for change in ({'from': 'ACCEPTED'}, {'until': 'RESOLVED'}, {'hostile_from': 'ACCEPTED'},
+        for change in ({'from': 'ACCEPTED'}, {'hostile_from': 'ACCEPTED'},   # until: CR-2026-060
                        {'before_open': 'sim'}, {'before_open': 1},
                        {'cast': {'at': 'ACCEPTED', 'spells': [{'spell': 'SPWI112',
                                                                'target': 'SELF'}]}}):
